@@ -41,6 +41,11 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Prepare & Generate Official MRANTASI Icon & Splash Screen
+        run: |
+          node scripts/prepare-assets.js
+          npx capacitor-assets generate --android --iconBackgroundColor '#0B1426' --iconBackgroundColorDark '#0B1426' --splashBackgroundColor '#0B1426' --splashBackgroundColorDark '#0B1426'
+
       - name: Configure Android Permissions (GPS, Kamera, Mic, TTS, Dialer 112, WA)
         run: |
           node <<'EOF'
