@@ -1,0 +1,21 @@
+{
+  "appId": "id.go.bantulkab.bpbd.mrantasi",
+  "appName": "MRANTASI",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "StatusBar": {
+      "overlaysWebView": false,
+      "backgroundColor": "#0B1426",
+      "style": "DARK"
+    }
+  }
+}
