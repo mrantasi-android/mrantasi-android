@@ -3820,5 +3820,251 @@ function hideLoading() {
 <?!= include('FieldPeristiwaOpenCall'); ?>
 <?!= include('MapReportSheet'); ?>
 
+<!-- PATCH ANDROID MOBILE UX: HEADER ANTI-TUMPUK + PETA LAYAR PENUH 100DVH + HAPUS PIN SIAGA INSTAN -->
+<style>
+  /* 1. Perbaikan Header Mobile: Pil Pribadi & Lembaga turun rapi di baris kedua, tidak menutup judul */
+  @media (max-width: 768px) {
+    .mr-ang-hdr-fix {
+      height: auto !important;
+      min-height: 56px !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: flex-start !important;
+      justify-content: space-between !important;
+      gap: 0.45rem 0.6rem !important;
+      padding: 0.65rem 0.85rem !important;
+      position: relative !important;
+    }
+    .mr-ang-hdr-fix > *:first-child {
+      flex: 1 1 220px !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+    }
+    .mr-ang-hdr-fix h1,
+    .mr-ang-hdr-fix h2,
+    .mr-ang-hdr-fix p,
+    .mr-ang-hdr-fix span {
+      white-space: normal !important;
+      overflow-wrap: break-word !important;
+    }
+    .mr-ang-hdr-pills {
+      position: static !important;
+      transform: none !important;
+      width: 100% !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 0.35rem !important;
+      margin: 0.15rem 0 0 0 !important;
+      padding: 0 !important;
+    }
+    .mr-ang-hdr-pills .ang-siaga-pill,
+    .mr-ang-hdr-pills button,
+    .mr-ang-hdr-pills a {
+      font-size: 0.72rem !important;
+      padding: 0.28rem 0.62rem !important;
+      line-height: 1.25 !important;
+      white-space: nowrap !important;
+    }
+  }
+
+  /* 2. Perbaikan Peta Layar Penuh Sejati (100vw x 100dvh) di WebView Android */
+  body.mrantasi-map-fs-active {
+    overflow: hidden !important;
+  }
+  body.mrantasi-map-fs-active .ang-container,
+  body.mrantasi-map-fs-active .ang-tab-pane,
+  body.mrantasi-map-fs-active .ang-card,
+  body.mrantasi-map-fs-active .main-content,
+  body.mrantasi-map-fs-active main {
+    transform: none !important;
+    animation: none !important;
+    filter: none !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+  .mr-map-fs-box,
+  .map-container.is-fullscreen,
+  .command-split.is-fullscreen,
+  .ang-map-fullscreen {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    z-index: 9990 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: #0f172a !important;
+  }
+  .mr-map-fs-box #anggotaMap,
+  .mr-map-fs-box #angMap,
+  .mr-map-fs-box .leaflet-container,
+  .is-fullscreen #anggotaMap,
+  .is-fullscreen #angMap,
+  .is-fullscreen .leaflet-container {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    flex: 1 1 auto !important;
+    border-radius: 0 !important;
+  }
+  .mr-map-fs-exit-btn {
+    position: fixed !important;
+    top: max(12px, env(safe-area-inset-top, 12px)) !important;
+    right: 12px !important;
+    z-index: 9995 !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(15, 23, 42, 0.92);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+</style>
+
+<script>
+(function initAnggotaAndroidPatches() {
+  // A. Deteksi otomatis kontainer Header + Pil Status agar tidak saling menimpa di layar HP
+  function applyMobileHeaderFix() {
+    var pill = document.getElementById('headerSiagaPill') || document.getElementById('headerSelfSiagaPill');
+    if (!pill) {
+      var allEls = document.querySelectorAll('header span, header button, .topbar span, .topbar button, .ang-header span, .ang-header button');
+      for (var i = 0; i < allEls.length; i++) {
+        var t = (allEls[i].textContent || '').trim();
+        if (t.indexOf('Lembaga:') > -1 || t.indexOf('Pribadi:') > -1 || t.indexOf('Lembaga Siaga') > -1) {
+          pill = allEls[i];
+          break;
+        }
+      }
+    }
+    if (!pill) return;
+    var pillWrap = pill.parentElement;
+    if (pillWrap && pillWrap.tagName !== 'BODY') {
+      pillWrap.classList.add('mr-ang-hdr-pills');
+      var hdr = pillWrap.parentElement;
+      if (hdr && hdr.tagName !== 'BODY') hdr.classList.add('mr-ang-hdr-fix');
+    }
+  }
+
+  // B. Mesin Fullscreen Peta Sejati untuk WebView Android
+  function getAngMapInstance() {
+    if (typeof anggotaMap !== 'undefined' && anggotaMap) return anggotaMap;
+    if (typeof angMap !== 'undefined' && angMap) return angMap;
+    if (window.anggotaMap) return window.anggotaMap;
+    if (window.angMap) return window.angMap;
+    return null;
+  }
+
+  function getAngMapContainerBox() {
+    var mapEl = document.getElementById('anggotaMap') || document.getElementById('angMap');
+    if (!mapEl) return null;
+    return mapEl.closest('.map-container, .command-split, .map-wrapper, .ang-map-wrap') || mapEl;
+  }
+
+  function refreshLeafletSizeSoon() {
+    var m = getAngMapInstance();
+    if (!m || typeof m.invalidateSize !== 'function') return;
+    setTimeout(function() { try { m.invalidateSize(true); } catch (e) {} }, 80);
+    setTimeout(function() { try { m.invalidateSize(true); } catch (e) {} }, 320);
+  }
+
+  function removeFsExitBtn() {
+    var btn = document.getElementById('mrMapFsExitBtn');
+    if (btn && btn.parentNode) btn.parentNode.removeChild(btn);
+  }
+
+  window.mrantasiExitAnyMapFullscreen = function() {
+    var box = document.querySelector('.mr-map-fs-box, .is-fullscreen, .map-fullscreen, .ang-map-fullscreen');
+    if (box) box.classList.remove('mr-map-fs-box', 'is-fullscreen', 'map-fullscreen', 'ang-map-fullscreen');
+    document.body.classList.remove('mrantasi-map-fs-active');
+    removeFsExitBtn();
+    refreshLeafletSizeSoon();
+  };
+
+  window.mrantasiToggleAngMapFullscreen = function(forceState) {
+    var box = getAngMapContainerBox();
+    if (!box) return;
+    var isCurrentlyFs = box.classList.contains('mr-map-fs-box') || box.classList.contains('is-fullscreen');
+    var nextFs = (typeof forceState === 'boolean') ? forceState : !isCurrentlyFs;
+
+    if (nextFs) {
+      box.classList.add('mr-map-fs-box', 'is-fullscreen');
+      document.body.classList.add('mrantasi-map-fs-active');
+      if (!document.getElementById('mrMapFsExitBtn')) {
+        var btn = document.createElement('button');
+        btn.id = 'mrMapFsExitBtn';
+        btn.type = 'button';
+        btn.className = 'mr-map-fs-exit-btn';
+        btn.innerHTML = '<span class="material-icons" style="font-size:16px;">fullscreen_exit</span><span>Tutup Layar Penuh</span>';
+        btn.onclick = window.mrantasiExitAnyMapFullscreen;
+        document.body.appendChild(btn);
+      }
+    } else {
+      window.mrantasiExitAnyMapFullscreen();
+    }
+    refreshLeafletSizeSoon();
+  };
+
+  // Tangkap klik tombol Layar Penuh apa pun yang ada di tab Peta agar selalu memakai Fullscreen 100dvh
+  document.addEventListener('click', function(ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+    if (!btn || btn.id === 'mrMapFsExitBtn') return;
+    var inMapTab = btn.closest('#tab-peta, .map-toolbar, .map-controls, .map-container, .command-split');
+    if (!inMapTab) return;
+    var sig = (
+      (btn.id || '') + ' ' +
+      (btn.title || '') + ' ' +
+      (btn.getAttribute('onclick') || '') + ' ' +
+      (btn.textContent || '')
+    ).toLowerCase();
+    if (sig.indexOf('fullscreen') > -1 || sig.indexOf('layar penuh') > -1) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      window.mrantasiToggleAngMapFullscreen();
+    }
+  }, true);
+
+  // C. Hapus instan pin "Posisi Saya" di peta lokal saat anggota mematikan SIAGA
+  var origToggleSelf = window.toggleSelfSiaga;
+  if (typeof origToggleSelf === 'function') {
+    window.toggleSelfSiaga = function() {
+      var res = origToggleSelf.apply(this, arguments);
+      var tgl = document.getElementById('selfSiagaToggle');
+      if (tgl && !tgl.checked) {
+        var m = getAngMapInstance();
+        if (m && typeof mySiagaMarker !== 'undefined' && mySiagaMarker) {
+          try { m.removeLayer(mySiagaMarker); } catch (e) {}
+          mySiagaMarker = null;
+        }
+      }
+      return res;
+    };
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyMobileHeaderFix);
+  } else {
+    applyMobileHeaderFix();
+  }
+})();
+</script>
 </body>
 </html>
