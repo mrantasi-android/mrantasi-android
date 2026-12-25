@@ -1,0 +1,707 @@
+<!-- ============================================
+     MRANTASI v9.3 — CHECK-IN AUTO-CLOSE, WAJIB SIAGA, & LIVE GPS TRACKING RELAWAN
+     Include di Dashboard.html, AnggotaDashboard.html, & Admin.html tepat sebelum </body>:
+     <?!= include('FieldPeristiwaOpenCall'); ?>
+     ============================================ -->
+<style>
+#asmAutoEventBannerHook {
+  display: none; align-items: center; justify-content: space-between; gap: 0.55rem; flex-wrap: wrap;
+  padding: 0.5rem 1.15rem; background: linear-gradient(90deg, #faf5ff, #f3e8ff);
+  border-bottom: 1px solid #d8b4fe; color: #581c87; font-size: 0.75rem; flex-shrink: 0;
+}
+#asmAutoEventBannerHook.visible { display: flex; }
+
+/* Banner Notifikasi Open Call Aktif + Progress Bar + Live GPS di Atas Dashboard Relawan */
+#focTopBanner {
+  display: none; margin: 0 0 0.9rem; padding: 0.82rem 0.95rem; border-radius: 13px;
+  background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%);
+  border: 1.5px solid #2dd4bf; color: #0f172a;
+  box-shadow: 0 4px 16px rgba(13, 148, 136, 0.16); font-family: 'Inter', sans-serif;
+}
+#focTopBanner.visible { display: block; animation: focSlide 0.25s ease; }
+#focTopBanner.checked-in {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  border-color: #3b82f6; box-shadow: 0 4px 16px rgba(37, 99, 235, 0.16);
+}
+@keyframes focSlide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Multi-Segment Progress Bar Open Call */
+.foc-prog-wrap { margin: 0.45rem 0; }
+.foc-prog-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; flex-wrap: wrap;
+  font-size: 0.74rem; font-weight: 700; color: #0f172a; margin-bottom: 4px;
+}
+.foc-prog-track {
+  width: 100%; height: 10px; border-radius: 999px; background: #e2e8f0;
+  overflow: hidden; display: flex; box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+.foc-prog-seg { height: 100%; transition: width 0.35s ease; }
+.foc-prog-seg.tiba      { background: linear-gradient(90deg, #059669, #10b981); }
+.foc-prog-seg.berangkat { background: linear-gradient(90deg, #2563eb, #3b82f6); }
+.foc-prog-seg.selesai   { background: #0f766e; }
+.foc-prog-seg.menunggu  {
+  background: repeating-linear-gradient(45deg, #f59e0b, #f59e0b 6px, #fbbf24 6px, #fbbf24 12px);
+}
+.foc-prog-legend {
+  display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+  margin-top: 4px; font-size: 0.69rem; color: #475569; font-weight: 600;
+}
+.foc-prog-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 3px; }
+
+/* Live GPS Strip */
+.foc-live-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; flex-wrap: wrap;
+  margin-top: 0.5rem; padding: 0.45rem 0.65rem; border-radius: 9px;
+  background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35);
+  font-size: 0.72rem; color: #065f46; font-weight: 600;
+}
+.foc-live-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: #10b981;
+  display: inline-block; margin-right: 5px; animation: focBlink 1.4s infinite;
+}
+@keyframes focBlink { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(1.25); } }
+
+/* Active Check-in Summary Card (Pengganti Form Setelah Check-in) */
+.foc-status-card {
+  margin-top: 0.65rem; padding: 0.72rem 0.82rem; border-radius: 10px;
+  background: #ffffff; border: 1.5px solid #93c5fd; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+}
+.foc-status-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;
+  padding-bottom: 0.45rem; margin-bottom: 0.45rem; border-bottom: 1px dashed #e2e8f0;
+}
+.foc-status-meta { font-size: 0.75rem; color: #334155; line-height: 1.5; }
+.foc-status-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.6rem; }
+
+.foc-fab {
+  position: fixed; right: 14px; bottom: 16px; z-index: 8100;
+  display: none; align-items: center; gap: 6px; padding: 0.6rem 0.95rem;
+  border-radius: 999px; border: none; background: linear-gradient(135deg, #0d9488, #0f766e);
+  color: #ffffff; font-family: 'Inter', sans-serif; font-size: 0.78rem; font-weight: 800; cursor: pointer;
+  box-shadow: 0 8px 22px rgba(15, 118, 110, 0.42);
+}
+.foc-fab.visible { display: inline-flex; animation: focPop 0.25s ease; }
+.foc-fab.tracking { background: linear-gradient(135deg, #2563eb, #0d9488); }
+.foc-fab-cnt {
+  min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px;
+  background: #f97316; color: #ffffff; font-size: 0.68rem; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+@keyframes focPop { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+#focModalBackdrop {
+  position: fixed; inset: 0; z-index: 9994; background: rgba(9, 19, 34, 0.75);
+  backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 0.75rem;
+}
+#focModalBackdrop.active { display: flex; }
+.foc-modal {
+  width: 100%; max-width: 680px; max-height: 92vh; background: #ffffff; color: #0f172a;
+  border-radius: 16px; display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.42); font-family: 'Inter', sans-serif;
+}
+.foc-head {
+  padding: 0.88rem 1.1rem; background: linear-gradient(135deg, #0f766e, #115e59); color: #ffffff;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+}
+.foc-head h3 { margin: 0; font-size: 0.95rem; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+.foc-body { padding: 0.95rem 1.1rem; overflow-y: auto; flex: 1; }
+.foc-card { border: 1.5px solid #cbd5e1; border-left: 4px solid #0d9488; border-radius: 12px; padding: 0.85rem; margin-bottom: 0.8rem; background: #f8fafc; }
+.foc-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; margin-top: 0.55rem; }
+@media (max-width: 600px) { .foc-grid-2 { grid-template-columns: 1fr; } .foc-inp { font-size: 16px !important; } }
+.foc-inp { width: 100%; padding: 0.48rem 0.65rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 0.8rem; box-sizing: border-box; background: #ffffff; color: #0f172a; }
+.foc-btn { display: inline-flex; align-items: center; gap: 5px; padding: 0.44rem 0.82rem; border-radius: 8px; border: none; font-family: inherit; font-size: 0.76rem; font-weight: 700; cursor: pointer; text-decoration: none; }
+.foc-btn.teal { background: linear-gradient(135deg, #0d9488, #0f766e); color: #ffffff; }
+.foc-btn.blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff; }
+.foc-btn.orange { background: linear-gradient(135deg, #f97316, #ea580c); color: #ffffff; }
+.foc-btn.ghost { background: #ffffff; border: 1px solid #cbd5e1; color: #334155; }
+.foc-pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 0.67rem; font-weight: 700; }
+.foc-pill.menunggu_konfirmasi { background: #fef3c7; color: #92400e; }
+.foc-pill.diterima_berangkat { background: #dbeafe; color: #1d4ed8; }
+.foc-pill.tiba_di_posko { background: #dcfce7; color: #166534; }
+.foc-pill.ditolak_penuh { background: #fee2e2; color: #b91c1c; }
+.foc-pill.selesai_checkout { background: #f1f5f9; color: #475569; }
+.foc-pill.siaga { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+</style>
+
+<!-- TOMBOL FLOATING OPEN CALL (OTOMATIS TAMPIL BAGI FPRB, KOMREL-PB, & MITRA BPBD) -->
+<button type="button" class="foc-fab" id="focOpenCallFab" onclick="MrantasiFieldHub.openModal()">
+  <span class="material-icons" style="font-size:19px;">campaign</span>
+  <span id="focFabLabel">Open Call Relawan</span>
+  <span class="foc-fab-cnt" id="focFabCount">0</span>
+</button>
+
+<!-- MODAL CHECK-IN RELAWAN -->
+<div id="focModalBackdrop" onclick="if(event.target===this) MrantasiFieldHub.closeModal()">
+  <div class="foc-modal">
+    <div class="foc-head">
+      <h3><span class="material-icons" style="font-size:20px;">campaign</span><span>Open Call &amp; Check-in Relawan Terkendali</span></h3>
+      <button type="button" style="width:32px;height:32px;border-radius:8px;border:none;background:rgba(255,255,255,0.16);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;" onclick="MrantasiFieldHub.closeModal()"><span class="material-icons">close</span></button>
+    </div>
+    <div class="foc-body" id="focModalBody"></div>
+  </div>
+</div>
+
+<script>
+window.MrantasiFieldHub = (function() {
+  var st = {
+    activeEvent: null, skipAutoAttach: false, openCalls: [], canCheckin: false,
+    editingOcIds: {}, knownOcIds: {}, knownChkStatus: {}, firstPollDone: false,
+    gpsWatchId: null, livePos: null, lastSentPos: { lat: 0, lng: 0, ts: 0 },
+    activeCheckinId: '', activeOc: null, siagaSyncedForChk: {}
+  };
+
+  function tok() { return typeof window.getSessionToken === 'function' ? window.getSessionToken() : (localStorage.getItem('session_token') || ''); }
+  function role() { return String(localStorage.getItem('user_role') || '').toLowerCase(); }
+  function api(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (window.MrantasiAPI && typeof MrantasiAPI.call === 'function') return MrantasiAPI.call.apply(MrantasiAPI, [fn].concat(args));
+    return new Promise(function(resolve, reject) { var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject); r[fn].apply(r, args); });
+  }
+  function toast(m, t, ti) { if (typeof window.showToast === 'function') window.showToast(m, t || 'info', ti); else alert(m); }
+  function ld(m) { if (typeof window.showLoading === 'function') window.showLoading(m); }
+  function hld() { if (typeof window.hideLoading === 'function') window.hideLoading(); }
+  function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
+  function escJs(s) { return esc(String(s === null || s === undefined ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")); }
+  function distKm(la1, ln1, la2, ln2) {
+    var R = 6371, dLa = (la2 - la1) * Math.PI / 180, dLn = (ln2 - ln1) * Math.PI / 180;
+    var a = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(la1 * Math.PI / 180) * Math.cos(la2 * Math.PI / 180) * Math.sin(dLn / 2) * Math.sin(dLn / 2);
+    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  }
+
+  function playAlertTone() {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      var ctx = new Ctx();
+      if (ctx.state === 'suspended') ctx.resume();
+      var now = ctx.currentTime;
+      [587, 880].forEach(function(freq, i) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.15, now + i * 0.16);
+        g.gain.exponentialRampToValueAtTime(0.005, now + i * 0.16 + 0.28);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + i * 0.16); o.stop(now + i * 0.16 + 0.29);
+      });
+    } catch (e) {}
+  }
+
+  function formatStatusLabel(code) {
+    var map = {
+      menunggu_konfirmasi: 'Menunggu Konfirmasi Pusdalops',
+      diterima_berangkat: 'Disetujui — Menuju Lokasi',
+      tiba_di_posko: 'Tiba di Posko',
+      selesai_checkout: 'Selesai (Check-out)',
+      ditolak_penuh: 'Ditolak / Kuota Penuh'
+    };
+    return map[String(code || '').toLowerCase()] || String(code || '').replace(/_/g, ' ');
+  }
+
+  function buildFieldProgressBarHtml(oc) {
+    var kuota = Math.max(1, Number(oc.kuota_personel) || 20);
+    var tiba = Number(oc.tiba_personel) || 0;
+    var ber = Number(oc.berangkat_personel) || 0;
+    var sel = Number(oc.selesai_personel) || 0;
+    var men = Number(oc.menunggu_personel) || 0;
+    var terisi = Number(oc.terisi_personel) || (tiba + ber + sel);
+    var sisa = Math.max(0, kuota - terisi);
+    var pct = Math.min(100, Math.round((terisi / kuota) * 100));
+
+    var wTiba = Math.min(100, (tiba / kuota) * 100);
+    var wBer  = Math.min(Math.max(0, 100 - wTiba), (ber / kuota) * 100);
+    var wSel  = Math.min(Math.max(0, 100 - wTiba - wBer), (sel / kuota) * 100);
+    var wMen  = Math.min(Math.max(0, 100 - wTiba - wBer - wSel), (men / kuota) * 100);
+
+    return (
+      '<div class="foc-prog-wrap">' +
+        '<div class="foc-prog-head">' +
+          '<span>Progress Kuota: <strong style="color:#0f766e;">' + terisi + ' / ' + kuota + ' pers (' + pct + '%)</strong></span>' +
+          '<span style="color:' + (sisa === 0 ? '#dc2626' : '#0369a1') + ';">' + (sisa === 0 ? 'Penuh' : ('Sisa ' + sisa + ' pers')) + '</span>' +
+        '</div>' +
+        '<div class="foc-prog-track">' +
+          (wTiba > 0 ? '<div class="foc-prog-seg tiba" style="width:' + wTiba.toFixed(1) + '%;"></div>' : '') +
+          (wBer  > 0 ? '<div class="foc-prog-seg berangkat" style="width:' + wBer.toFixed(1) + '%;"></div>' : '') +
+          (wSel  > 0 ? '<div class="foc-prog-seg selesai" style="width:' + wSel.toFixed(1) + '%;"></div>' : '') +
+          (wMen  > 0 ? '<div class="foc-prog-seg menunggu" style="width:' + wMen.toFixed(1) + '%;"></div>' : '') +
+        '</div>' +
+        '<div class="foc-prog-legend">' +
+          '<span><i class="foc-prog-dot" style="background:#10b981;"></i>Tiba: <strong>' + tiba + '</strong></span>' +
+          '<span><i class="foc-prog-dot" style="background:#3b82f6;"></i>Berangkat: <strong>' + ber + '</strong></span>' +
+          '<span><i class="foc-prog-dot" style="background:#f59e0b;"></i>Menunggu: <strong>' + men + '</strong></span>' +
+          (sel > 0 ? '<span><i class="foc-prog-dot" style="background:#0f766e;"></i>Selesai: <strong>' + sel + '</strong></span>' : '') +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  // ---- 1. SINKRONISASI WAJIB SIAGA & LIVE GPS TRACKING MENUJU LOKASI ----
+  function syncWajibSiagaUI(oc, chk) {
+    if (!chk || !chk.id || st.siagaSyncedForChk[chk.id]) return;
+    st.siagaSyncedForChk[chk.id] = true;
+    var note = 'Open Call ' + oc.id + ': ' + String(oc.judul || '').substring(0, 65);
+
+    // AnggotaDashboard.html -> aktifkan UI & pelacakan pribadi
+    if (typeof window.syncSelfSiagaUI === 'function') {
+      try {
+        var curSiaga = { is_siaga: true, status_siaga: 'siaga', siaga_catatan: note, siaga_updated_at: new Date().toISOString(), ttl_hours: 12 };
+        if (typeof myData !== 'undefined' && myData) {
+          myData.kesiapanPribadi = Object.assign({}, myData.kesiapanPribadi || {}, curSiaga);
+          if (myData.anggota) Object.assign(myData.anggota, curSiaga);
+          if (myData.lembaga) myData.lembaga.is_siaga = true;
+        }
+        window.syncSelfSiagaUI(curSiaga);
+        if (typeof window.renderHeaderAndKta === 'function') window.renderHeaderAndKta();
+      } catch (e) {}
+    }
+
+    // Dashboard.html (Koordinator Lembaga) -> segarkan status kesiapan lembaga
+    if (typeof window.loadStatusKesiapan === 'function') {
+      try { window.loadStatusKesiapan(); } catch (e) {}
+    }
+  }
+
+  function formatLiveGpsSummary(oc) {
+    if (!st.livePos || !st.livePos.lat || !st.livePos.lng) {
+      return 'Mendeteksi sinyal GPS posisi Anda...';
+    }
+    var txt = st.livePos.lat.toFixed(5) + ', ' + st.livePos.lng.toFixed(5) + ' (± ' + (st.livePos.accuracy || 0) + 'm)';
+    if (oc && parseFloat(oc.lat) && parseFloat(oc.lng)) {
+      var d = distKm(st.livePos.lat, st.livePos.lng, parseFloat(oc.lat), parseFloat(oc.lng));
+      if (!isNaN(d)) txt += ' • Jarak ke posko: ± ' + d.toFixed(2) + ' km';
+    }
+    return txt;
+  }
+
+  function updateLiveGpsDomLabels() {
+    var topGps = document.getElementById('focTopBannerGps');
+    if (topGps) topGps.textContent = formatLiveGpsSummary(st.activeOc);
+    var modalGps = document.getElementById('focModalLiveGps');
+    if (modalGps) modalGps.textContent = formatLiveGpsSummary(st.activeOc);
+  }
+
+  function pushLiveLocationToServer(lat, lng, acc, force) {
+    if (!st.activeCheckinId || !tok()) return;
+    var now = Date.now();
+    var moved = (st.lastSentPos.lat && st.lastSentPos.lng) ? distKm(st.lastSentPos.lat, st.lastSentPos.lng, lat, lng) : 99;
+    // Hemat kuota GAS: kirim jika berpindah minimal 20 meter ATAU lewat 20 detik
+    if (!force && moved < 0.02 && (now - st.lastSentPos.ts) < 20000) return;
+
+    st.lastSentPos = { lat: lat, lng: lng, ts: now };
+    api('updateCheckinLiveLocation', tok(), st.activeCheckinId, lat, lng, acc || 0)
+      .then(function(res) {
+        if (force && res && res.success) toast('Posisi Live GPS berhasil dikirim ke Pusdalops', 'success');
+      })
+      .catch(function() {});
+  }
+
+  function startCheckinLiveGps(oc, chk) {
+    st.activeCheckinId = chk.id;
+    st.activeOc = oc;
+    syncWajibSiagaUI(oc, chk);
+
+    var fab = document.getElementById('focOpenCallFab');
+    var fabLbl = document.getElementById('focFabLabel');
+    if (fab) fab.classList.add('tracking');
+    if (fabLbl) fabLbl.textContent = 'Live Check-in Aktif';
+
+    if (st.gpsWatchId !== null) {
+      updateLiveGpsDomLabels();
+      return;
+    }
+    if (!navigator.geolocation) return;
+
+    st.gpsWatchId = navigator.geolocation.watchPosition(
+      function(pos) {
+        var lat = pos.coords.latitude;
+        var lng = pos.coords.longitude;
+        var acc = Math.round(pos.coords.accuracy || 0);
+        st.livePos = { lat: lat, lng: lng, accuracy: acc, updatedAt: new Date().toISOString() };
+        updateLiveGpsDomLabels();
+        pushLiveLocationToServer(lat, lng, acc, false);
+      },
+      function() {
+        var topGps = document.getElementById('focTopBannerGps');
+        if (topGps && !st.livePos) topGps.textContent = 'Aktifkan izin GPS perangkat agar pergerakan terpantau live di Peta Pusdalops.';
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
+    );
+  }
+
+  function stopCheckinLiveGps() {
+    if (st.gpsWatchId !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(st.gpsWatchId);
+    }
+    st.gpsWatchId = null;
+    st.activeCheckinId = '';
+    st.activeOc = null;
+    var fab = document.getElementById('focOpenCallFab');
+    var fabLbl = document.getElementById('focFabLabel');
+    if (fab) fab.classList.remove('tracking');
+    if (fabLbl) fabLbl.textContent = 'Open Call Relawan';
+  }
+
+  function forceSendGpsNow() {
+    if (!navigator.geolocation) { toast('Perangkat tidak mendukung GPS', 'warning'); return; }
+    toast('Mengunci posisi GPS terkini...', 'info');
+    navigator.geolocation.getCurrentPosition(
+      function(pos) {
+        var lat = pos.coords.latitude, lng = pos.coords.longitude, acc = Math.round(pos.coords.accuracy || 0);
+        st.livePos = { lat: lat, lng: lng, accuracy: acc, updatedAt: new Date().toISOString() };
+        updateLiveGpsDomLabels();
+        pushLiveLocationToServer(lat, lng, acc, true);
+      },
+      function(err) { toast('Gagal mengunci GPS: ' + err.message, 'error'); },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+
+  // ---- 2. AUTO-ATTACH FALLBACK ----
+  function installAssessmentFallbackHooks() {
+    if (document.getElementById('asmAutoEventBanner')) return;
+    if (window.MrantasiAPI && typeof MrantasiAPI.call === 'function' && !MrantasiAPI.__pocWrapped) {
+      var origCall = MrantasiAPI.call.bind(MrantasiAPI);
+      MrantasiAPI.call = function(action) {
+        var args = Array.prototype.slice.call(arguments);
+        if (action === 'saveAssessment' && args[2] && args[2].kejadian) {
+          args[2].kejadian.skip_auto_attach = !!st.skipAutoAttach;
+        }
+        return origCall.apply(null, args);
+      };
+      MrantasiAPI.__pocWrapped = true;
+    }
+  }
+
+  // ---- 3. BANNER ATAS + NOTIFIKASI OPEN CALL & STATUS CHECK-IN ----
+  function ensureTopBannerDom() {
+    var existing = document.getElementById('focTopBanner');
+    if (existing) return existing;
+    var mainHost = document.querySelector('.dash-main, .ang-main, .main-content, main');
+    if (!mainHost) return null;
+    var banner = document.createElement('div');
+    banner.id = 'focTopBanner';
+    var topbar = mainHost.querySelector('.dash-topbar, .ang-topbar, .dashboard-header, header');
+    if (topbar && topbar.nextSibling) mainHost.insertBefore(banner, topbar.nextSibling);
+    else mainHost.insertBefore(banner, mainHost.firstChild);
+    return banner;
+  }
+
+  function findMyActivePair(calls) {
+    for (var i = 0; i < (calls || []).length; i++) {
+      if (calls[i].my_active_checkin) return { oc: calls[i], chk: calls[i].my_active_checkin };
+    }
+    return null;
+  }
+
+  function renderTopBanner() {
+    var banner = ensureTopBannerDom();
+    if (!banner) return;
+    if (!st.canCheckin || !st.openCalls.length) {
+      banner.classList.remove('visible', 'checked-in');
+      banner.innerHTML = '';
+      return;
+    }
+
+    var activePair = findMyActivePair(st.openCalls);
+    var topOc = activePair ? activePair.oc : st.openCalls[0];
+    var myChk = activePair ? activePair.chk : null;
+
+    banner.classList.add('visible');
+    banner.classList.toggle('checked-in', !!myChk);
+
+    var liveStrip = myChk
+      ? '<div class="foc-live-strip">' +
+          '<div><span class="foc-live-dot"></span><strong>WAJIB SIAGA &amp; LIVE GPS AKTIF:</strong> <span id="focTopBannerGps">' + esc(formatLiveGpsSummary(topOc)) + '</span></div>' +
+          '<button type="button" class="foc-btn ghost" style="padding:2px 8px;font-size:0.7rem;" onclick="MrantasiFieldHub.forceSendGpsNow()"><span class="material-icons" style="font-size:14px;">my_location</span>Update GPS</button>' +
+        '</div>'
+      : '';
+
+    banner.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.35rem;">' +
+        '<div style="min-width:0;flex:1;">' +
+          '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:0.83rem;font-weight:800;color:' + (myChk ? '#1d4ed8' : '#0f766e') + ';">' +
+            '<span class="material-icons" style="font-size:18px;">' + (myChk ? 'where_to_vote' : 'campaign') + '</span>' +
+            '<span>' + (myChk ? 'CHECK-IN OPEN CALL AKTIF' : ('OPEN CALL RELAWAN AKTIF (' + st.openCalls.length + ')')) + '</span>' +
+            (myChk ? '<span class="foc-pill ' + esc(myChk.status_checkin) + '">' + esc(formatStatusLabel(myChk.status_checkin)) + '</span>' : '') +
+          '</div>' +
+          '<div style="font-size:0.77rem;color:#1e293b;margin-top:2px;"><strong>' + esc(topOc.judul) + '</strong> — 📍 ' + esc(topOc.titik_kumpul) + '</div>' +
+        '</div>' +
+        '<button type="button" class="foc-btn ' + (myChk ? 'blue' : 'teal') + '" onclick="MrantasiFieldHub.openModal()"><span class="material-icons" style="font-size:16px;">' + (myChk ? 'visibility' : 'how_to_reg') + '</span>' + (myChk ? 'Status / Perbarui' : 'Check-in Sekarang') + '</button>' +
+      '</div>' +
+      buildFieldProgressBarHtml(topOc) +
+      liveStrip;
+  }
+
+  function processFieldNotifications(calls) {
+    var newOcs = [];
+    var statusChanges = [];
+
+    (calls || []).forEach(function(oc) {
+      if (!st.knownOcIds[oc.id]) { st.knownOcIds[oc.id] = true; newOcs.push(oc); }
+      (oc.checkins || []).forEach(function(c) {
+        var prev = st.knownChkStatus[c.id];
+        var cur = String(c.status_checkin || '').toLowerCase();
+        if (prev && prev !== cur) statusChanges.push({ oc: oc, chk: c, status: cur });
+        st.knownChkStatus[c.id] = cur;
+      });
+    });
+
+    if (newOcs.length > 0 && !findMyActivePair(calls)) {
+      var oc0 = newOcs[0];
+      var msgOc = newOcs.length === 1
+        ? ('Open Call baru dari Pusdalops: "' + oc0.judul + '" di ' + oc0.titik_kumpul + ' (Sisa ' + oc0.sisa_kuota + ' pers).')
+        : ('Ada ' + newOcs.length + ' Open Call pengerahan relawan aktif dari Pusdalops!');
+      toast(msgOc, 'info', '📢 Open Call Relawan');
+      playAlertTone();
+      if (st.firstPollDone && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          var n1 = new Notification('📢 Open Call Relawan — BPBD Bantul', { body: msgOc, tag: 'mrantasi-oc-new' });
+          n1.onclick = function() { window.focus(); openModal(); this.close(); };
+        } catch (e) {}
+      }
+    }
+
+    statusChanges.forEach(function(ev) {
+      var mapMsg = {
+        diterima_berangkat: '✅ Pusdalops MENYETUJUI keberangkatan tim Anda ke ' + ev.oc.titik_kumpul + '! Live GPS terus aktif menuju lokasi.',
+        tiba_di_posko: '📍 Kedatangan tim Anda di posko ' + ev.oc.titik_kumpul + ' telah dikonfirmasi Pusdalops.',
+        selesai_checkout: '🏁 Tugas Open Call selesai (Check-out). Terima kasih atas dedikasi Anda!',
+        ditolak_penuh: '⚠️ Kuota Open Call sudah penuh. Mohon standby menunggu arahan Pusdalops.'
+      };
+      var m = mapMsg[ev.status] || ('Status Check-in diperbarui: ' + formatStatusLabel(ev.status));
+      toast(m, ev.status === 'ditolak_penuh' ? 'warning' : 'success', 'Update Check-in Pusdalops');
+      playAlertTone();
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          var n2 = new Notification('Update Open Call — MRANTASI', { body: m, tag: 'mrantasi-oc-status' });
+          n2.onclick = function() { window.focus(); openModal(); this.close(); };
+        } catch (e) {}
+      }
+    });
+
+    st.firstPollDone = true;
+  }
+
+  function syncActiveCheckinTracking() {
+    var activePair = findMyActivePair(st.openCalls);
+    if (activePair) {
+      startCheckinLiveGps(activePair.oc, activePair.chk);
+    } else {
+      stopCheckinLiveGps();
+    }
+  }
+
+  function fetchFieldOpenCalls(silent) {
+    if (!tok() || role() === 'admin' || role() === 'pimpinan') return;
+    api('getOpenCalls', tok(), {}).then(function(res) {
+      if (!res || !res.success) return;
+      st.canCheckin = !!res.canCheckin;
+      st.openCalls = Array.isArray(res.data) ? res.data : [];
+
+      var fab = document.getElementById('focOpenCallFab');
+      var cnt = document.getElementById('focFabCount');
+      if (fab && cnt) {
+        cnt.textContent = st.openCalls.length;
+        fab.classList.toggle('visible', st.canCheckin && st.openCalls.length > 0);
+      }
+      syncActiveCheckinTracking();
+      renderTopBanner();
+      if (st.canCheckin) processFieldNotifications(st.openCalls);
+      if (!silent && document.getElementById('focModalBackdrop').classList.contains('active')) renderModalBody();
+    }).catch(function() {});
+  }
+
+  // ---- 4. MODAL OPEN CALL & FORM AUTO-CLOSE ----
+  function openModal() {
+    document.getElementById('focModalBackdrop').classList.add('active');
+    document.getElementById('focModalBody').innerHTML = '<div style="text-align:center;padding:2rem;color:#64748b;">Memuat Open Call aktif...</div>';
+    api('getOpenCalls', tok(), {}).then(function(res) {
+      if (res && res.success) {
+        st.openCalls = res.data || [];
+        st.canCheckin = !!res.canCheckin;
+        syncActiveCheckinTracking();
+        renderTopBanner();
+      }
+      renderModalBody();
+    }).catch(function() {
+      document.getElementById('focModalBody').innerHTML = '<div style="text-align:center;padding:1.5rem;color:#dc2626;">Gagal memuat Open Call.</div>';
+    });
+  }
+
+  function closeModal() { document.getElementById('focModalBackdrop').classList.remove('active'); }
+  function startEditCheckin(ocId) { st.editingOcIds[ocId] = true; renderModalBody(); }
+  function cancelEditCheckin(ocId) { delete st.editingOcIds[ocId]; renderModalBody(); }
+
+  function getDefaultContactInfo() {
+    if (typeof myData !== 'undefined' && myData && myData.anggota) {
+      return { nama: myData.anggota.nama || '', hp: myData.anggota.no_hp || '', qty: 1 };
+    }
+    if (typeof currentUser !== 'undefined' && currentUser && currentUser.lembaga) {
+      return { nama: currentUser.lembaga.nama || '', hp: currentUser.lembaga.kontak || '', qty: 3 };
+    }
+    return { nama: '', hp: '', qty: 1 };
+  }
+
+  function renderModalBody() {
+    var box = document.getElementById('focModalBody');
+    if (!box) return;
+    if (!st.openCalls.length) {
+      box.innerHTML = '<div style="text-align:center;padding:2rem;color:#64748b;font-size:0.84rem;">Tidak ada Open Call pengerahan relawan yang aktif saat ini.</div>';
+      return;
+    }
+
+    var def = getDefaultContactInfo();
+    box.innerHTML = st.openCalls.map(function(oc) {
+      var myChk = oc.my_active_checkin || null;
+      var isEditing = !!st.editingOcIds[oc.id];
+      var full = (oc.status === 'penuh' || oc.sisa_kuota <= 0);
+      var navBtn = (oc.lat && oc.lng)
+        ? '<a href="https://www.google.com/maps/dir/?api=1&destination=' + oc.lat + ',' + oc.lng + '" target="_blank" class="foc-btn blue" style="padding:0.38rem 0.72rem;font-size:0.74rem;"><span class="material-icons" style="font-size:15px;">navigation</span>Rute Posko</a>'
+        : '';
+
+      // Bagian Status vs Form Check-in (Form OTOMATIS TERTUTUP bila sudah Check-in kecuali klik Perbarui)
+      var actionAreaHtml = '';
+      if (myChk && !isEditing) {
+        var distLine = (myChk.distance_km !== null && myChk.distance_km !== undefined)
+          ? (' • Jarak: <strong>± ' + myChk.distance_km + ' km</strong>') : '';
+        actionAreaHtml =
+          '<div class="foc-status-card">' +
+            '<div class="foc-status-top">' +
+              '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+                '<span class="foc-pill ' + esc(myChk.status_checkin) + '">' + esc(formatStatusLabel(myChk.status_checkin)) + '</span>' +
+                '<span class="foc-pill siaga">🟢 Wajib Siaga Aktif</span>' +
+              '</div>' +
+              '<span style="font-family:monospace;font-size:0.7rem;color:#64748b;font-weight:700;">' + esc(myChk.id) + '</span>' +
+            '</div>' +
+            '<div class="foc-status-meta">' +
+              '<div><strong>Koordinator / Relawan:</strong> ' + esc(myChk.nama_relawan) + ' (' + esc(myChk.no_hp || '-') + ') • <strong>' + myChk.jumlah_personel + ' personel</strong></div>' +
+              (myChk.peralatan_dibawa ? '<div><strong>Peralatan:</strong> ' + esc(myChk.peralatan_dibawa) + '</div>' : '') +
+              (myChk.estimasi_tiba ? '<div><strong>Estimasi Tiba:</strong> ' + esc(myChk.estimasi_tiba) + distLine + '</div>' : '') +
+              (myChk.catatan_relawan ? '<div><strong>Catatan:</strong> ' + esc(myChk.catatan_relawan) + '</div>' : '') +
+              (myChk.catatan_pusdalops ? '<div style="margin-top:4px;padding:4px 7px;border-radius:6px;background:#fff7ed;color:#9a3412;"><strong>Arahan Pusdalops:</strong> ' + esc(myChk.catatan_pusdalops) + '</div>' : '') +
+            '</div>' +
+            '<div class="foc-live-strip">' +
+              '<div><span class="foc-live-dot"></span><strong>Live GPS:</strong> <span id="focModalLiveGps">' + esc(formatLiveGpsSummary(oc)) + '</span></div>' +
+            '</div>' +
+            '<div class="foc-status-actions">' +
+              '<button type="button" class="foc-btn orange" style="padding:0.38rem 0.72rem;font-size:0.74rem;" onclick="MrantasiFieldHub.startEditCheckin(\'' + escJs(oc.id) + '\')"><span class="material-icons" style="font-size:15px;">edit</span>Perbarui Check-in</button>' +
+              '<button type="button" class="foc-btn teal" style="padding:0.38rem 0.72rem;font-size:0.74rem;" onclick="MrantasiFieldHub.forceSendGpsNow()"><span class="material-icons" style="font-size:15px;">my_location</span>Kirim GPS Sekarang</button>' +
+              navBtn +
+            '</div>' +
+          '</div>';
+      } else if (!myChk && full) {
+        actionAreaHtml = '<div style="margin-top:0.6rem;padding:0.55rem 0.75rem;border-radius:8px;background:#fee2e2;color:#b91c1c;font-size:0.76rem;font-weight:700;">Kuota pengerahan sudah penuh. Mohon standby menunggu arahan Pusdalops berikutnya.</div>';
+      } else {
+        var maxQty = myChk ? Math.max(myChk.jumlah_personel, oc.sisa_kuota + (myChk.status_checkin !== 'menunggu_konfirmasi' ? myChk.jumlah_personel : 0)) : oc.sisa_kuota;
+        var vNama = myChk ? myChk.nama_relawan : def.nama;
+        var vHp   = myChk ? myChk.no_hp : def.hp;
+        var vQty  = myChk ? myChk.jumlah_personel : Math.min(def.qty, Math.max(1, oc.sisa_kuota));
+        var vEta  = myChk ? (myChk.estimasi_tiba || '') : '';
+        var vAlat = myChk ? (myChk.peralatan_dibawa || '') : '';
+        var vNote = myChk ? (myChk.catatan_relawan || '') : '';
+
+        actionAreaHtml =
+          '<div style="margin-top:0.65rem;padding-top:0.6rem;border-top:1px dashed #cbd5e1;">' +
+            '<div style="font-size:0.76rem;font-weight:800;color:#0f766e;">' + (myChk ? 'Perbarui Data Check-in Aktif' : ('Form Check-in Keberangkatan (Sisa Kuota: ' + oc.sisa_kuota + ' pers)')) + '</div>' +
+            '<div style="font-size:0.71rem;color:#0369a1;margin-top:2px;">ℹ️ Setelah Check-in, status <strong>SIAGA</strong> &amp; <strong>Live GPS</strong> menuju lokasi otomatis aktif agar terpantau di Peta Pusdalops.</div>' +
+            '<div class="foc-grid-2">' +
+              '<input id="focNama_' + esc(oc.id) + '" class="foc-inp" placeholder="Nama Koordinator / Relawan *" value="' + esc(vNama) + '" />' +
+              '<input id="focHp_' + esc(oc.id) + '" class="foc-inp" placeholder="No. HP / WA *" value="' + esc(vHp) + '" />' +
+              '<input id="focQty_' + esc(oc.id) + '" type="number" min="1" max="' + Math.max(1, maxQty) + '" class="foc-inp" placeholder="Jumlah Personel" value="' + esc(vQty) + '" />' +
+              '<input id="focEta_' + esc(oc.id) + '" class="foc-inp" placeholder="Estimasi tiba (mis: 20 menit)" value="' + esc(vEta) + '" />' +
+            '</div>' +
+            '<div class="foc-grid-2">' +
+              '<input id="focAlat_' + esc(oc.id) + '" class="foc-inp" placeholder="Peralatan dibawa (Chainsaw, APD, dll)" value="' + esc(vAlat) + '" />' +
+              '<input id="focNote_' + esc(oc.id) + '" class="foc-inp" placeholder="Keahlian / Catatan tambahan" value="' + esc(vNote) + '" />' +
+            '</div>' +
+            '<div style="display:flex;justify-content:flex-end;gap:0.4rem;flex-wrap:wrap;margin-top:0.6rem;">' +
+              (myChk ? '<button type="button" class="foc-btn ghost" onclick="MrantasiFieldHub.cancelEditCheckin(\'' + escJs(oc.id) + '\')">Batal</button>' : navBtn) +
+              '<button type="button" class="foc-btn teal" onclick="MrantasiFieldHub.submitCheckin(\'' + escJs(oc.id) + '\',\'' + escJs(myChk ? myChk.id : '') + '\')"><span class="material-icons" style="font-size:16px;">how_to_reg</span>' + (myChk ? 'Simpan Perubahan' : 'Kirim Check-in &amp; Aktifkan Siaga') + '</button>' +
+            '</div>' +
+          '</div>';
+      }
+
+      // Riwayat tim lain di lembaga sendiri (jika ada anggota lain dari lembaga yang sama)
+      var otherMyOrg = (oc.checkins || []).filter(function(c) { return !myChk || String(c.id) !== String(myChk.id); });
+      var otherHtml = otherMyOrg.length
+        ? '<div style="margin-top:0.55rem;padding:0.5rem 0.65rem;border-radius:8px;background:#ffffff;border:1px solid #e2e8f0;font-size:0.73rem;"><strong>Riwayat Check-in Lain (Lembaga Anda):</strong>' +
+            otherMyOrg.map(function(c) {
+              return '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap;"><span>• ' + esc(c.nama_relawan) + ' (' + c.jumlah_personel + ' pers)</span><span class="foc-pill ' + esc(c.status_checkin) + '">' + esc(formatStatusLabel(c.status_checkin)) + '</span></div>';
+            }).join('') + '</div>'
+        : '';
+
+      return '<div class="foc-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;flex-wrap:wrap;">' +
+          '<div><span style="font-family:monospace;font-size:0.72rem;font-weight:800;color:#475569;">' + esc(oc.id) + '</span>' + (oc.kejadian_induk_id ? (' • <span style="font-family:monospace;font-size:0.71rem;color:#6b21a8;font-weight:700;">🔗 ' + esc(oc.kejadian_induk_id) + '</span>') : '') +
+          '<h4 style="margin:2px 0 0;font-size:0.94rem;font-weight:800;color:#0f172a;">' + esc(oc.judul) + '</h4></div>' +
+        '</div>' +
+        buildFieldProgressBarHtml(oc) +
+        '<div style="font-size:0.77rem;color:#334155;line-height:1.45;margin-top:0.35rem;">' +
+          '<div><strong>📍 Titik Kumpul:</strong> ' + esc(oc.titik_kumpul) + '</div>' +
+          '<div><strong>🛠️ Keahlian Butuh:</strong> ' + esc(oc.kompetensi_dibutuhkan || '-') + '</div>' +
+          (oc.instruksi ? '<div><strong>⚠️ Instruksi / APD:</strong> ' + esc(oc.instruksi) + '</div>' : '') +
+          '<div><strong>📞 Korlap:</strong> ' + esc(oc.korlap_nama || 'Pusdalops') + (oc.korlap_hp ? (' (' + esc(oc.korlap_hp) + ')') : '') + '</div>' +
+        '</div>' +
+        actionAreaHtml + otherHtml +
+      '</div>';
+    }).join('');
+  }
+
+  function submitCheckin(ocId, existingCheckinId) {
+    var nama = (document.getElementById('focNama_' + ocId) ? document.getElementById('focNama_' + ocId).value : '').trim();
+    var hp   = (document.getElementById('focHp_' + ocId) ? document.getElementById('focHp_' + ocId).value : '').trim();
+    var qty  = parseInt(document.getElementById('focQty_' + ocId) ? document.getElementById('focQty_' + ocId).value : '1', 10) || 1;
+    var eta  = (document.getElementById('focEta_' + ocId) ? document.getElementById('focEta_' + ocId).value : '').trim();
+    var alat = (document.getElementById('focAlat_' + ocId) ? document.getElementById('focAlat_' + ocId).value : '').trim();
+    var note = (document.getElementById('focNote_' + ocId) ? document.getElementById('focNote_' + ocId).value : '').trim();
+    if (!nama || !hp) { toast('Nama koordinator/relawan dan No. HP wajib diisi', 'warning'); return; }
+
+    var doSend = function(lat, lng, acc) {
+      ld(existingCheckinId ? 'Memperbarui Check-in...' : 'Mengirim Check-in & mengaktifkan Siaga...');
+      api('checkinOpenCallRelawan', tok(), {
+        open_call_id: ocId, checkin_id: existingCheckinId || '',
+        nama_relawan: nama, no_hp: hp, jumlah_personel: qty,
+        estimasi_tiba: eta, peralatan_dibawa: alat, catatan_relawan: note,
+        lat: lat || 0, lng: lng || 0, gps_accuracy: acc || 0
+      }).then(function(res) {
+        hld();
+        if (res && res.success) {
+          delete st.editingOcIds[ocId]; // Otomatis tutup form setelah Check-in / Update
+          toast(res.message, 'success', 'Check-in & Siaga Aktif');
+          openModal();
+        } else {
+          toast((res && res.message) || 'Gagal Check-in', 'error');
+        }
+      }).catch(function(e) { hld(); toast('Error: ' + (e && e.message ? e.message : 'Gagal'), 'error'); });
+    };
+
+    // Sertakan koordinat GPS seketika agar langsung muncul di Peta Live Pusdalops
+    if (st.livePos && st.livePos.lat && st.livePos.lng) {
+      doSend(st.livePos.lat, st.livePos.lng, st.livePos.accuracy);
+    } else if (navigator.geolocation) {
+      ld('Mengunci GPS awal untuk Check-in...');
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          st.livePos = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 0), updatedAt: new Date().toISOString() };
+          doSend(st.livePos.lat, st.livePos.lng, st.livePos.accuracy);
+        },
+        function() { doSend(0, 0, 0); },
+        { enableHighAccuracy: true, timeout: 6000, maximumAge: 10000 }
+      );
+    } else {
+      doSend(0, 0, 0);
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', function() {
+    setTimeout(installAssessmentFallbackHooks, 400);
+    setTimeout(function() { fetchFieldOpenCalls(true); }, 1300);
+    setInterval(function() { if (!document.hidden) fetchFieldOpenCalls(true); }, 20000);
+  });
+
+  return {
+    openModal: openModal, closeModal: closeModal,
+    startEditCheckin: startEditCheckin, cancelEditCheckin: cancelEditCheckin,
+    submitCheckin: submitCheckin, forceSendGpsNow: forceSendGpsNow
+  };
+})();
+</script>
