@@ -16,6 +16,16 @@
       "overlaysWebView": false,
       "backgroundColor": "#0B1426",
       "style": "DARK"
+    },
+    "SplashScreen": {
+      "launchShowDuration": 1600,
+      "launchAutoHide": true,
+      "backgroundColor": "#0B1426",
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": true
     }
   }
 }
