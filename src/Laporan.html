@@ -1,0 +1,3545 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B1426">
+<title>Layanan Pelaporan - MRANTASI BPBD Bantul</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<?!= include('Styles'); ?>
+<?!= include('ApiClient'); ?>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<style>
+/* ============================================
+   MRANTASI LAPORAN MULTI-LAYANAN v6.5
+   COMPACT 1-SCREEN MOBILE + INKLUSIF DISABILITAS + VOICE GUIDE ID
+   ============================================ */
+:root {
+  --bg-deep: #0B1426;
+  --bg-surface: #111D35;
+  --bg-elevated: #182842;
+  --bg-glass: rgba(255, 255, 255, 0.06);
+  --bg-glass-strong: rgba(255, 255, 255, 0.12);
+
+  --brand-100: #FFEDD5;
+  --brand-300: #FDBA74;
+  --brand-400: #FB923C;
+  --brand-500: #F97316;
+  --brand-600: #EA580C;
+
+  --danger-100: #FEE2E2;
+  --danger-400: #F87171;
+  --danger-500: #EF4444;
+  --danger-600: #DC2626;
+
+  --success-400: #4ADE80;
+  --success-500: #22C55E;
+  --success-600: #16A34A;
+
+  --warning-400: #FBBF24;
+  --warning-500: #F59E0B;
+
+  --info-400: #60A5FA;
+  --info-500: #3B82F6;
+
+  --teal-400: #2DD4BF;
+  --teal-500: #14B8A6;
+  --purple-400: #C084FC;
+  --purple-500: #A855F7;
+
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --text-tertiary: #64748B;
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-light: rgba(255, 255, 255, 0.14);
+  --border-medium: rgba(255, 255, 255, 0.22);
+
+  --gradient-brand: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+  --gradient-danger: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+  --gradient-success: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+  --gradient-info: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+  --gradient-teal: linear-gradient(135deg, #14B8A6 0%, #0D9488 100%);
+  --gradient-purple: linear-gradient(135deg, #A855F7 0%, #7C3AED 100%);
+  --gradient-dark: linear-gradient(180deg, #0B1426 0%, #14223B 55%, #1E293B 100%);
+  --gradient-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.04) 100%);
+
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.45);
+  --shadow-brand: 0 6px 22px rgba(249, 115, 22, 0.3);
+  --shadow-danger: 0 6px 22px rgba(239, 68, 68, 0.34);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-12: 3rem;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 15px;
+  --radius-xl: 18px;
+  --radius-2xl: 22px;
+  --radius-full: 9999px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; font-size: 16px; }
+html.a11y-large { font-size: 19px; }
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  min-height: 100vh;
+  min-height: 100dvh;
+  line-height: 1.5;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid #FACC15 !important;
+  outline-offset: 2px;
+}
+
+.bg-atmosphere { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--gradient-dark); }
+.bg-atmosphere::before {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(at 20% 80%, rgba(249, 115, 22, 0.08) 0%, transparent 50%),
+    radial-gradient(at 80% 20%, rgba(59, 130, 246, 0.07) 0%, transparent 50%),
+    radial-gradient(at 50% 45%, rgba(20, 184, 166, 0.05) 0%, transparent 50%);
+}
+.orb { position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.34; pointer-events: none; z-index: 0; }
+.orb-1 { width: 340px; height: 340px; background: radial-gradient(circle, rgba(249, 115, 22, 0.16), transparent 70%); top: -100px; right: -100px; }
+.orb-2 { width: 300px; height: 300px; background: radial-gradient(circle, rgba(59, 130, 246, 0.12), transparent 70%); bottom: -80px; left: -80px; }
+
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulseRing { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
+@keyframes radarPing { 0% { transform: scale(0.8); opacity: 1; border-color: rgba(239, 68, 68, 0.6); } 100% { transform: scale(1.5); opacity: 0; border-color: rgba(239, 68, 68, 0); } }
+@keyframes successPop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+
+/* Mode Kurangi Animasi (Aksesibilitas Vestibular) */
+html.a11y-reduce-motion *, html.a11y-reduce-motion *::before, html.a11y-reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Mode Kontras Tinggi (Low Vision / Disabilitas Netra Parsial) */
+html.a11y-contrast {
+  --bg-deep: #000000;
+  --bg-surface: #0A0A0A;
+  --bg-elevated: #141414;
+  --bg-glass: #0A0A0A;
+  --bg-glass-strong: #1A1A1A;
+  --text-primary: #FFFFFF;
+  --text-secondary: #F8FAFC;
+  --text-tertiary: #E2E8F0;
+  --border-subtle: #FACC15;
+  --border-light: #FACC15;
+  --border-medium: #FFFFFF;
+}
+html.a11y-contrast .bg-atmosphere, html.a11y-contrast .orb { display: none; }
+html.a11y-contrast .triage-card,
+html.a11y-contrast .section-card,
+html.a11y-contrast .cond-box,
+html.a11y-contrast .a11y-sheet {
+  background: #000000 !important;
+  border: 2px solid #FACC15 !important;
+  box-shadow: none !important;
+}
+html.a11y-contrast .triage-card-title,
+html.a11y-contrast .triage-card-desc,
+html.a11y-contrast .triage-card-label { color: #FFFFFF !important; opacity: 1 !important; }
+html.a11y-contrast .triage-card-emergency { border-color: #FF5555 !important; }
+html.a11y-contrast .choice-pill.active { background: #FACC15 !important; color: #000000 !important; border-color: #FFFFFF !important; }
+
+/* ============================================
+   1. SCREEN 1: COMPACT 1-SCREEN MOBILE TRIAGE
+   ============================================ */
+.triage-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(0.65rem + env(safe-area-inset-top)) 0.85rem calc(0.7rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.55rem;
+  position: relative;
+  z-index: 10;
+  animation: fadeInUp 0.35s var(--ease-out);
+}
+@media (min-width: 640px) {
+  .triage-screen {
+    justify-content: center;
+    padding: 1.5rem 1.25rem;
+    gap: 1rem;
+  }
+}
+html.a11y-large .triage-screen {
+  height: auto;
+  justify-content: flex-start;
+  gap: 0.75rem;
+}
+
+.triage-topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.45rem;
+  max-width: 640px; width: 100%; margin: 0 auto;
+}
+.triage-top-left, .triage-top-right { display: flex; align-items: center; gap: 0.4rem; }
+
+.triage-back, .report-back, .qr-close {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: var(--bg-glass); border: 1px solid var(--border-light);
+  color: var(--text-primary); cursor: pointer; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: all 0.2s var(--ease-out); backdrop-filter: blur(10px);
+}
+.triage-back:hover, .report-back:hover, .qr-close:hover { background: var(--bg-glass-strong); }
+
+.triage-brand-mini {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 10px 4px 5px;
+  background: var(--bg-glass); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+}
+.triage-brand-icon {
+  width: 26px; height: 26px; border-radius: 7px; background: var(--gradient-brand);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.triage-brand-icon svg { width: 15px; height: 15px; }
+.triage-brand-name { font-size: 0.76rem; font-weight: 800; color: var(--text-primary); line-height: 1.1; }
+.triage-brand-sub { font-size: 0.62rem; color: var(--text-secondary); font-weight: 600; display: block; line-height: 1.1; }
+
+.tool-pill-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 36px; padding: 0 10px; border-radius: var(--radius-full);
+  background: var(--bg-glass-strong); border: 1px solid var(--border-medium);
+  color: var(--text-primary); font-family: inherit; font-size: 0.72rem; font-weight: 700;
+  cursor: pointer; white-space: nowrap; transition: all 0.2s;
+}
+.tool-pill-btn .material-icons-round { font-size: 17px; }
+.tool-pill-btn.speaking {
+  background: var(--gradient-brand); border-color: transparent; color: #FFFFFF;
+  box-shadow: var(--shadow-brand);
+}
+.tool-pill-btn.a11y-on {
+  background: rgba(250, 204, 21, 0.2); border-color: #FACC15; color: #FEF08A;
+}
+
+.triage-hero {
+  text-align: center; max-width: 640px; width: 100%; margin: 0 auto;
+}
+.triage-title {
+  font-size: clamp(1.22rem, 4.6vw, 1.85rem); font-weight: 800;
+  color: var(--text-primary); letter-spacing: -0.025em; line-height: 1.18;
+}
+.triage-title .highlight {
+  background: var(--gradient-brand); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.triage-subtitle { font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px; }
+
+/* Grid Kompak 2 Kolom (Pas 1 Layar HP Penuh Tanpa Scroll) */
+.triage-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+  flex: 1;
+  align-content: center;
+}
+@media (min-width: 640px) {
+  .triage-grid { gap: 0.8rem; flex: 0 0 auto; }
+}
+
+.triage-card {
+  position: relative; width: 100%; text-align: left; font-family: inherit;
+  background: var(--gradient-glass); border: 1.5px solid var(--border-subtle);
+  border-radius: 16px; cursor: pointer; transition: all 0.2s var(--ease-out);
+  display: flex; overflow: hidden; backdrop-filter: blur(16px); text-decoration: none;
+  color: var(--text-primary);
+}
+.triage-card:hover { transform: translateY(-2px); border-color: var(--border-medium); box-shadow: var(--shadow-lg); }
+.triage-card:active { transform: scale(0.985); }
+
+/* 1. Banner Kebakaran Full-Width (Prioritas Darurat Paling Atas) */
+.triage-card-full {
+  grid-column: 1 / -1;
+  flex-direction: row; align-items: center; gap: 0.8rem;
+  padding: 0.78rem 0.9rem; min-height: 76px;
+}
+
+/* 2. Kartu Tile 2x2 (Bencana, Animal, Human, Lain-Lain) */
+.triage-card-tile {
+  flex-direction: column; align-items: flex-start; justify-content: space-between;
+  gap: 0.42rem; padding: 0.75rem 0.8rem; min-height: 112px;
+}
+.triage-tile-top {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+
+/* 3. Baris Bawah Kompak (Lacak Tiket & Telepon 112) */
+.triage-card-mini {
+  flex-direction: row; align-items: center; gap: 0.55rem;
+  padding: 0.62rem 0.75rem; min-height: 54px;
+}
+
+.triage-card-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #FFFFFF;
+}
+.triage-card-icon .material-icons-round { font-size: 23px; }
+.triage-card-tile .triage-card-icon { width: 38px; height: 38px; border-radius: 11px; }
+.triage-card-tile .triage-card-icon .material-icons-round { font-size: 21px; }
+.triage-card-mini .triage-card-icon { width: 34px; height: 34px; border-radius: 10px; }
+.triage-card-mini .triage-card-icon .material-icons-round { font-size: 18px; }
+
+.triage-card-content { flex: 1; min-width: 0; width: 100%; }
+.triage-card-label { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; line-height: 1.1; }
+.triage-card-title { font-size: 0.93rem; font-weight: 800; line-height: 1.2; margin-top: 2px; }
+.triage-card-full .triage-card-title { font-size: 1.02rem; }
+.triage-card-mini .triage-card-title { font-size: 0.84rem; margin-top: 0; }
+.triage-card-desc {
+  font-size: 0.7rem; line-height: 1.32; opacity: 0.88; margin-top: 2px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.triage-card-mini .triage-card-desc { font-size: 0.65rem; -webkit-line-clamp: 1; margin-top: 1px; }
+
+.triage-card-arrow {
+  width: 30px; height: 30px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.triage-card-arrow .material-icons-round { font-size: 17px; }
+
+.emergency-badge-tag {
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px;
+  background: rgba(239, 68, 68, 0.28); border-radius: var(--radius-full);
+  font-size: 0.6rem; font-weight: 800; color: #FECACA; text-transform: uppercase; margin-left: 6px;
+  vertical-align: middle;
+}
+.emergency-badge-tag .material-icons-round { font-size: 11px; }
+
+/* Tema Warna 7 Kartu */
+.triage-card-emergency { background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(220, 38, 38, 0.07)); border-color: rgba(239, 68, 68, 0.42); }
+.triage-card-emergency .triage-card-icon { background: var(--gradient-danger); box-shadow: var(--shadow-danger); }
+.triage-card-emergency .triage-card-label { color: #FCA5A5; }
+.triage-card-emergency .triage-card-title { color: #FFFFFF; }
+.triage-card-emergency .triage-card-desc { color: #FECACA; }
+.triage-card-emergency .triage-card-arrow { background: rgba(239, 68, 68, 0.22); color: #FCA5A5; }
+
+.triage-card-bencana { background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(37, 99, 235, 0.05)); border-color: rgba(59, 130, 246, 0.3); }
+.triage-card-bencana .triage-card-icon { background: var(--gradient-info); }
+.triage-card-bencana .triage-card-label { color: var(--info-400); }
+.triage-card-bencana .triage-card-title { color: #EFF6FF; }
+.triage-card-bencana .triage-card-desc { color: #BFDBFE; }
+
+.triage-card-animal { background: linear-gradient(135deg, rgba(20, 184, 166, 0.14), rgba(13, 148, 136, 0.05)); border-color: rgba(20, 184, 166, 0.3); }
+.triage-card-animal .triage-card-icon { background: var(--gradient-teal); }
+.triage-card-animal .triage-card-label { color: var(--teal-400); }
+.triage-card-animal .triage-card-title { color: #F0FDFA; }
+.triage-card-animal .triage-card-desc { color: #99F6E4; }
+
+.triage-card-human { background: linear-gradient(135deg, rgba(168, 85, 247, 0.14), rgba(124, 58, 237, 0.05)); border-color: rgba(168, 85, 247, 0.3); }
+.triage-card-human .triage-card-icon { background: var(--gradient-purple); }
+.triage-card-human .triage-card-label { color: var(--purple-400); }
+.triage-card-human .triage-card-title { color: #FAF5FF; }
+.triage-card-human .triage-card-desc { color: #E9D5FF; }
+
+.triage-card-lain { background: linear-gradient(135deg, rgba(148, 163, 184, 0.14), rgba(100, 116, 139, 0.05)); border-color: rgba(148, 163, 184, 0.28); }
+.triage-card-lain .triage-card-icon { background: linear-gradient(135deg, #64748B, #475569); }
+.triage-card-lain .triage-card-label { color: #CBD5E1; }
+.triage-card-lain .triage-card-title { color: #F8FAFC; }
+.triage-card-lain .triage-card-desc { color: #CBD5E1; }
+
+.triage-card-track { background: linear-gradient(135deg, rgba(249, 115, 22, 0.14), rgba(234, 88, 12, 0.05)); border-color: rgba(249, 115, 22, 0.32); }
+.triage-card-track .triage-card-icon { background: var(--gradient-brand); }
+.triage-card-track .triage-card-title { color: var(--brand-100); }
+.triage-card-track .triage-card-desc { color: #FED7AA; }
+
+.triage-card-call { background: linear-gradient(135deg, rgba(34, 197, 94, 0.14), rgba(22, 163, 74, 0.05)); border-color: rgba(34, 197, 94, 0.32); }
+.triage-card-call .triage-card-icon { background: var(--gradient-success); }
+.triage-card-call .triage-card-title { color: #DCFCE7; }
+.triage-card-call .triage-card-desc { color: #BBF7D0; }
+
+.triage-footer-strip {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 0.45rem 0.75rem; background: var(--bg-glass);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-full);
+  max-width: 640px; width: 100%; margin: 0 auto;
+  font-size: 0.69rem; color: var(--text-secondary); text-align: center;
+}
+.triage-footer-strip .material-icons-round { font-size: 15px; color: var(--info-400); flex-shrink: 0; }
+.triage-footer-strip strong { color: var(--text-primary); }
+
+@media (max-height: 670px) and (max-width: 639px) {
+  .triage-screen { padding-top: 0.45rem; padding-bottom: 0.5rem; gap: 0.4rem; }
+  .triage-grid { gap: 0.45rem; }
+  .triage-card-full { min-height: 64px; padding: 0.6rem 0.8rem; }
+  .triage-card-tile { min-height: 94px; padding: 0.6rem 0.7rem; gap: 0.25rem; }
+  .triage-card-mini { min-height: 48px; padding: 0.5rem 0.65rem; }
+  .triage-subtitle { display: none; }
+}
+
+/* ============================================
+   2. MODAL PANEL AKSESIBILITAS (DISABILITAS)
+   ============================================ */
+.a11y-modal {
+  position: fixed; inset: 0; z-index: 10050;
+  background: rgba(5, 10, 22, 0.78); backdrop-filter: blur(6px);
+  display: none; align-items: flex-end; justify-content: center; padding: 0.75rem;
+}
+@media (min-width: 600px) { .a11y-modal { align-items: center; } }
+.a11y-modal.active { display: flex; animation: fadeIn 0.2s ease; }
+.a11y-sheet {
+  width: 100%; max-width: 460px; background: var(--bg-surface);
+  border: 1.5px solid var(--border-medium); border-radius: 20px;
+  padding: 1.1rem; box-shadow: var(--shadow-xl);
+}
+.a11y-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 0.75rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-subtle);
+}
+.a11y-head-title { display: flex; align-items: center; gap: 8px; font-size: 0.96rem; font-weight: 800; }
+.a11y-head-title .material-icons-round { color: var(--brand-400); }
+.a11y-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.a11y-item {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  padding: 0.7rem 0.85rem; border-radius: 12px; text-align: left; font-family: inherit;
+  background: var(--bg-elevated); border: 1.5px solid var(--border-light);
+  color: var(--text-primary); cursor: pointer; transition: all 0.18s;
+}
+.a11y-item.active { border-color: #FACC15; background: rgba(250, 204, 21, 0.14); }
+.a11y-item-left { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
+.a11y-item-left .material-icons-round { font-size: 21px; color: var(--brand-400); flex-shrink: 0; }
+.a11y-item-name { font-size: 0.83rem; font-weight: 700; display: block; }
+.a11y-item-desc { font-size: 0.7rem; color: var(--text-secondary); display: block; margin-top: 1px; }
+.a11y-pill-state {
+  padding: 3px 9px; border-radius: 999px; font-size: 0.68rem; font-weight: 800;
+  background: rgba(148, 163, 184, 0.2); color: var(--text-secondary); flex-shrink: 0;
+}
+.a11y-item.active .a11y-pill-state { background: #FACC15; color: #000000; }
+.a11y-voice-bar {
+  display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; margin-top: 0.8rem;
+  padding-top: 0.75rem; border-top: 1px solid var(--border-subtle);
+}
+
+/* ============================================
+   3. FORM LAPORAN MULTI-LAYANAN KONDISIONAL
+   ============================================ */
+.report-wrapper {
+  min-height: 100vh;
+  padding: var(--space-4) var(--space-4) calc(var(--space-12) + 84px);
+  position: relative; z-index: 10; display: none;
+}
+.report-wrapper.active { display: block; animation: fadeInUp 0.35s var(--ease-out); }
+.report-container { width: 100%; max-width: 680px; margin: 0 auto; }
+
+.report-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+  margin-bottom: var(--space-4); padding: var(--space-1) 0; flex-wrap: wrap;
+}
+.report-header-left { display: flex; align-items: center; gap: 0.75rem; min-width: 0; flex: 1; }
+.report-header-right { display: flex; align-items: center; gap: 0.4rem; }
+.report-title-group h1 { font-size: 1.12rem; font-weight: 800; color: var(--text-primary); letter-spacing: -0.02em; }
+.report-title-group p { font-size: 0.76rem; color: var(--text-secondary); margin-top: 1px; }
+
+.report-progress {
+  display: flex; align-items: center; gap: 5px; padding: 6px 10px;
+  background: var(--bg-glass); border: 1px solid var(--border-subtle); border-radius: var(--radius-full); flex-shrink: 0;
+}
+.progress-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-medium); transition: all 0.25s; }
+.progress-dot.active { background: var(--brand-500); box-shadow: 0 0 8px rgba(249, 115, 22, 0.6); }
+.progress-dot.completed { background: var(--success-500); }
+.progress-line { width: 14px; height: 2px; background: var(--border-light); border-radius: 2px; }
+
+.rumpun-switcher {
+  display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 4px; margin-bottom: var(--space-4); scrollbar-width: none;
+}
+.rumpun-switcher::-webkit-scrollbar { display: none; }
+.rumpun-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 0.45rem 0.8rem; border-radius: var(--radius-full);
+  background: var(--bg-surface); border: 1.5px solid var(--border-light);
+  color: var(--text-secondary); font-family: inherit; font-size: 0.76rem; font-weight: 700;
+  white-space: nowrap; cursor: pointer; transition: all 0.2s;
+}
+.rumpun-chip .material-icons-round { font-size: 16px; }
+.rumpun-chip.active { background: var(--gradient-brand); border-color: transparent; color: #FFFFFF; box-shadow: var(--shadow-brand); }
+.rumpun-chip.active[data-r="animal_rescue"] { background: var(--gradient-teal); }
+.rumpun-chip.active[data-r="human_rescue"] { background: var(--gradient-purple); }
+.rumpun-chip.active[data-r="bencana"] { background: var(--gradient-info); }
+
+.section-card {
+  background: var(--bg-glass); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-2xl); padding: var(--space-5); margin-bottom: var(--space-5);
+  backdrop-filter: blur(20px);
+}
+@media (min-width: 640px) { .section-card { padding: var(--space-6); } }
+
+.section-header {
+  display: flex; align-items: center; gap: 0.8rem;
+  margin-bottom: var(--space-5); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border-subtle);
+}
+.section-icon {
+  width: 42px; height: 42px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #FFFFFF;
+}
+.section-icon .material-icons-round { font-size: 21px; }
+.section-icon-brand { background: var(--gradient-brand); box-shadow: var(--shadow-brand); }
+.section-icon-info { background: var(--gradient-info); }
+.section-icon-purple { background: var(--gradient-purple); }
+.section-title-group { flex: 1; min-width: 0; }
+.section-title-group h2 { font-size: 1.02rem; font-weight: 800; color: var(--text-primary); margin-bottom: 2px; }
+.section-title-group p { font-size: 0.76rem; color: var(--text-secondary); }
+
+.sec-voice-btn {
+  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+  background: var(--bg-surface); border: 1px solid var(--border-medium); color: var(--brand-300);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.sec-voice-btn:hover { background: var(--bg-elevated); color: #FFFFFF; }
+.sec-voice-btn .material-icons-round { font-size: 19px; }
+
+.report-wrapper .form-group,
+.tracker-screen .form-group { position: static; margin-bottom: var(--space-4); }
+.report-wrapper .form-label,
+.tracker-screen .form-label {
+  position: static !important; left: auto !important; top: auto !important; transform: none !important;
+  pointer-events: auto !important; background: transparent !important; padding: 0 !important;
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.45rem;
+}
+.form-label .required { color: var(--danger-400); }
+.form-label .material-icons-round { font-size: 16px; color: var(--text-tertiary); }
+
+.dictate-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  flex-wrap: wrap; margin-bottom: 0.45rem;
+}
+.dictate-row .form-label { margin-bottom: 0 !important; }
+.btn-dictate {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border-radius: var(--radius-full);
+  background: rgba(59, 130, 246, 0.16); border: 1px solid rgba(96, 165, 250, 0.4);
+  color: #BFDBFE; font-family: inherit; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+}
+.btn-dictate .material-icons-round { font-size: 15px; }
+.btn-dictate.listening {
+  background: var(--gradient-danger); border-color: transparent; color: #FFFFFF;
+}
+
+.form-row { display: grid; grid-template-columns: 1fr; gap: var(--space-3); }
+@media (min-width: 500px) { .form-row { grid-template-columns: 1fr 1fr; } }
+
+.input-field { position: relative; width: 100%; }
+.input-field input,
+.input-field select,
+.input-field textarea {
+  width: 100%; padding: 0.8rem 1rem; font-size: 1rem; font-family: inherit;
+  color: var(--text-primary); background: var(--bg-surface);
+  border: 1.5px solid var(--border-light); border-radius: var(--radius-md);
+  outline: none; transition: all 0.2s var(--ease-out); -webkit-appearance: none; appearance: none;
+}
+@media (min-width: 640px) {
+  .input-field input, .input-field select, .input-field textarea { font-size: 0.9rem; }
+}
+.input-field input::placeholder, .input-field textarea::placeholder { color: var(--text-tertiary); }
+.input-field input:focus, .input-field select:focus, .input-field textarea:focus {
+  border-color: var(--brand-500); background: var(--bg-elevated);
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.14);
+}
+.input-field textarea { min-height: 90px; resize: vertical; line-height: 1.55; }
+.input-field select {
+  cursor: pointer; padding-right: 2.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.85rem center; background-size: 18px 18px;
+}
+.input-field select:disabled { color: var(--text-tertiary); opacity: 0.72; cursor: not-allowed; font-style: italic; }
+.input-field select.placeholder-state { color: var(--text-tertiary); font-style: italic; }
+.input-field select.has-value { color: var(--text-primary); font-style: normal; }
+.input-field select option { background: var(--bg-surface); color: var(--text-primary); font-style: normal; }
+.input-field select option[hidden] { display: none; }
+
+.input-field-icon .input-icon-left,
+.textarea-field .input-icon-left {
+  position: absolute; left: 0.85rem; color: var(--text-tertiary); font-size: 19px; pointer-events: none; z-index: 2;
+}
+.input-field-icon .input-icon-left { top: 50%; transform: translateY(-50%); }
+.textarea-field .input-icon-left { top: 0.85rem; }
+.input-field-icon input, .textarea-field textarea { padding-left: 2.75rem; }
+
+.choice-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.choice-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 0.52rem 0.85rem; border-radius: 10px;
+  background: var(--bg-surface); border: 1.5px solid var(--border-light);
+  color: var(--text-secondary); font-family: inherit; font-size: 0.8rem; font-weight: 600;
+  cursor: pointer; transition: all 0.16s ease;
+}
+.choice-pill:hover { border-color: var(--brand-400); color: var(--text-primary); }
+.choice-pill.active {
+  background: rgba(249, 115, 22, 0.2); border-color: var(--brand-500);
+  color: #FFFFFF; box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.35);
+}
+.choice-pill.active.teal { background: rgba(20, 184, 166, 0.22); border-color: var(--teal-400); }
+.choice-pill.active.danger { background: rgba(239, 68, 68, 0.24); border-color: var(--danger-400); color: #FEE2E2; }
+.choice-pill.active.info { background: rgba(59, 130, 246, 0.24); border-color: var(--info-400); color: #EFF6FF; }
+
+.tawon-notice {
+  display: none; align-items: flex-start; gap: 0.7rem;
+  padding: 0.85rem 1rem; margin-bottom: var(--space-4);
+  border-radius: 12px; background: rgba(245, 158, 11, 0.14);
+  border: 1.5px solid rgba(251, 191, 36, 0.4); color: #FEF3C7; font-size: 0.8rem; line-height: 1.5;
+}
+.tawon-notice.active { display: flex; }
+.tawon-notice .material-icons-round { color: var(--warning-400); font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+
+.cond-box {
+  background: rgba(15, 23, 42, 0.42); border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg); padding: 1rem; margin-bottom: var(--space-4);
+}
+.cond-box-title {
+  font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--teal-400); margin-bottom: 0.7rem; display: flex; align-items: center; gap: 6px;
+}
+.cond-box.inclusive .cond-box-title { color: var(--info-400); }
+
+.char-counter { display: flex; justify-content: flex-end; margin-top: 4px; font-size: 0.72rem; color: var(--text-tertiary); }
+.char-counter.warning { color: var(--warning-400); }
+.char-counter.danger { color: var(--danger-400); }
+
+.location-display {
+  display: none; align-items: center; gap: 0.85rem; padding: 0.85rem 1rem;
+  background: rgba(34, 197, 94, 0.09); border: 1px solid rgba(34, 197, 94, 0.25);
+  border-radius: var(--radius-lg); margin-bottom: var(--space-4);
+}
+.location-display.active { display: flex; }
+.location-display-icon {
+  width: 38px; height: 38px; border-radius: 10px; background: var(--gradient-success);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #FFFFFF;
+}
+.location-display-label { font-size: 0.66rem; font-weight: 700; color: var(--success-400); text-transform: uppercase; letter-spacing: 0.05em; }
+.location-display-coords { font-size: 0.84rem; font-weight: 700; font-family: ui-monospace, Menlo, monospace; }
+.location-display-status { display: inline-flex; align-items: center; gap: 4px; font-size: 0.73rem; font-weight: 600; color: var(--success-400); margin-top: 2px; }
+.location-display-status.invalid { color: var(--danger-400); }
+.location-display-status .material-icons-round { font-size: 14px; }
+
+.loc-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+@media (max-width: 460px) { .loc-btn-row { grid-template-columns: 1fr; } }
+.gps-button, .map-button {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0.85rem 1rem; border-radius: var(--radius-md); font-size: 0.86rem; font-weight: 700;
+  font-family: inherit; cursor: pointer; transition: all 0.2s;
+}
+.gps-button { background: var(--bg-surface); border: 1.5px dashed var(--border-medium); color: var(--text-primary); }
+.gps-button:hover { border-color: var(--brand-500); color: var(--brand-400); }
+.gps-button.loading { pointer-events: none; border-style: solid; border-color: var(--brand-500); color: var(--brand-400); }
+.gps-button.loading .material-icons-round { animation: spin 1s linear infinite; }
+.map-button { background: var(--gradient-info); border: none; color: #FFFFFF; box-shadow: 0 4px 14px rgba(59, 130, 246, 0.28); }
+.map-button:hover { transform: translateY(-1px); }
+
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; margin-bottom: var(--space-4); }
+.photo-slot {
+  aspect-ratio: 1; border-radius: var(--radius-lg); background: var(--bg-surface);
+  border: 2px dashed var(--border-light); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; cursor: pointer; position: relative; overflow: hidden;
+  transition: all 0.2s; font-family: inherit; color: var(--text-secondary);
+}
+.photo-slot:hover { border-color: var(--brand-400); background: rgba(249, 115, 22, 0.06); }
+.photo-slot .material-icons-round { font-size: 26px; color: var(--text-tertiary); margin-bottom: 4px; }
+.photo-slot span:not(.material-icons-round) { font-size: 0.68rem; font-weight: 700; color: var(--text-secondary); }
+.photo-slot.filled { border-style: solid; border-color: var(--brand-500); }
+.photo-slot.filled .material-icons-round, .photo-slot.filled span:not(.material-icons-round) { display: none; }
+.photo-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.photo-slot-remove {
+  position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--danger-600); border: none; color: #FFFFFF; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; z-index: 2;
+}
+.photo-slot-remove .material-icons-round { font-size: 14px; margin: 0; color: #FFFFFF; display: block !important; }
+
+.info-banner {
+  display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.8rem 0.95rem;
+  background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: var(--radius-md); margin-bottom: var(--space-4); font-size: 0.78rem; color: var(--text-secondary);
+}
+.info-banner .material-icons-round { color: var(--info-400); font-size: 18px; flex-shrink: 0; }
+.info-banner strong { color: var(--text-primary); }
+
+.checkbox-field {
+  display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.85rem 1rem;
+  background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-md); cursor: pointer;
+}
+.checkbox-field input {
+  width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border-medium);
+  background: transparent; cursor: pointer; flex-shrink: 0; margin-top: 1px;
+  -webkit-appearance: none; appearance: none; position: relative;
+}
+.checkbox-field input:checked { background: var(--brand-500); border-color: var(--brand-500); }
+.checkbox-field input:checked::after {
+  content: ''; position: absolute; left: 6px; top: 2px; width: 6px; height: 11px;
+  border: solid #FFFFFF; border-width: 0 2.2px 2.2px 0; transform: rotate(45deg);
+}
+.checkbox-field label { font-size: 0.82rem; color: var(--text-secondary); cursor: pointer; }
+.checkbox-field label strong { color: var(--text-primary); }
+
+.submit-bar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100; display: none;
+  padding: 0.9rem 1rem calc(0.9rem + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--bg-deep) 68%, transparent);
+}
+.submit-bar.active { display: block; }
+.submit-bar-inner { max-width: 680px; margin: 0 auto; }
+.submit-btn {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0.95rem 1.25rem; background: var(--gradient-brand); border: none;
+  border-radius: var(--radius-lg); color: #FFFFFF; font-size: 0.96rem; font-weight: 800;
+  font-family: inherit; cursor: pointer; box-shadow: var(--shadow-brand); transition: all 0.2s;
+}
+.submit-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.submit-btn.loading .material-icons-round { animation: spin 1s linear infinite; }
+
+/* ============================================
+   4. SUCCESS SCREEN, TRACKER, QUICK REPORT, & MAP MODAL
+   ============================================ */
+.success-screen, .tracker-screen {
+  display: none; min-height: 100vh; padding: var(--space-5) var(--space-4) var(--space-12);
+  position: relative; z-index: 10;
+}
+.success-screen.active { display: flex; align-items: center; justify-content: center; animation: fadeInUp 0.4s var(--ease-out); }
+.tracker-screen.active { display: block; animation: fadeInUp 0.35s var(--ease-out); }
+.success-container { width: 100%; max-width: 490px; text-align: center; }
+.tracker-container { width: 100%; max-width: 640px; margin: 0 auto; }
+
+.success-icon {
+  width: 82px; height: 82px; border-radius: 50%; background: var(--gradient-success);
+  margin: 0 auto var(--space-5); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 12px 32px rgba(34, 197, 94, 0.35); animation: successPop 0.55s var(--ease-spring);
+}
+.success-icon .material-icons-round { font-size: 40px; color: #FFFFFF; }
+.success-title { font-size: 1.5rem; font-weight: 800; margin-bottom: 6px; }
+.success-message { font-size: 0.88rem; color: var(--text-secondary); margin-bottom: var(--space-5); }
+
+.report-id-card {
+  background: var(--bg-glass); border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl); padding: 1.15rem; margin-bottom: var(--space-5);
+}
+.report-id-label { font-size: 0.7rem; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.08em; }
+.report-id-value { font-size: 1.4rem; font-weight: 800; color: var(--brand-400); font-family: ui-monospace, Menlo, monospace; margin-top: 4px; }
+.ticket-copy-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.85rem; }
+.btn-copy-chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 0.6rem 0.85rem; border-radius: 10px; background: var(--bg-surface);
+  border: 1px solid var(--border-medium); color: var(--text-primary);
+  font-family: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+}
+.btn-copy-chip:hover { border-color: var(--brand-400); color: var(--brand-300); }
+.btn-copy-chip .material-icons-round { font-size: 15px; }
+
+.success-actions { display: flex; flex-direction: column; gap: 0.6rem; }
+.btn-primary-solid {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 0.85rem 1.1rem; background: var(--gradient-brand); border: none; border-radius: 12px;
+  color: #FFFFFF; font-size: 0.9rem; font-weight: 700; font-family: inherit; cursor: pointer; box-shadow: var(--shadow-brand);
+}
+.btn-secondary-ghost {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 0.8rem 1.1rem; background: transparent; border: 1.5px solid var(--border-medium);
+  border-radius: 12px; color: var(--text-secondary); font-size: 0.88rem; font-weight: 600;
+  font-family: inherit; cursor: pointer;
+}
+.btn-secondary-ghost:hover { background: var(--bg-glass); color: var(--text-primary); }
+
+.tracker-search-row { display: flex; gap: 0.6rem; margin-bottom: 0.85rem; }
+@media (max-width: 480px) { .tracker-search-row { flex-direction: column; } }
+.tracker-input {
+  flex: 1; padding: 0.85rem 1rem; font-size: 1rem; font-weight: 700;
+  font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--text-primary); background: var(--bg-surface);
+  border: 1.5px solid var(--border-light); border-radius: 12px; outline: none;
+}
+.tracker-input:focus { border-color: var(--brand-500); }
+.tracker-recent-bar { display: none; align-items: center; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 1rem; font-size: 0.74rem; color: var(--text-tertiary); }
+.tracker-recent-bar.active { display: flex; }
+.tracker-chip {
+  padding: 4px 10px; border-radius: 999px; background: var(--bg-surface);
+  border: 1px solid var(--border-light); color: var(--brand-300);
+  font-family: ui-monospace, Menlo, monospace; font-size: 0.73rem; font-weight: 700; cursor: pointer;
+}
+.tracker-status-hero {
+  border-radius: 14px; padding: 1rem 1.15rem; margin-bottom: 1rem;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; color: #FFFFFF;
+}
+.tracker-status-hero.st-menunggu_verifikasi { background: var(--gradient-danger); }
+.tracker-status-hero.st-terverifikasi { background: var(--gradient-info); }
+.tracker-status-hero.st-terjadwal { background: var(--gradient-purple); }
+.tracker-status-hero.st-ditindaklanjuti { background: linear-gradient(135deg, #F59E0B, #D97706); }
+.tracker-status-hero.st-selesai { background: var(--gradient-success); }
+.tracker-status-hero.st-ditolak { background: linear-gradient(135deg, #475569, #334155); }
+
+.tracker-alert-box {
+  background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35);
+  color: var(--danger-100); border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 1rem; font-size: 0.84rem;
+}
+.tracker-schedule-box {
+  background: rgba(168, 85, 247, 0.16); border: 1px solid rgba(192, 132, 252, 0.4);
+  color: #F3E8FF; border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 1rem; font-size: 0.84rem;
+}
+.tracker-tl-list { position: relative; padding-left: 1.65rem; margin: 0.85rem 0 1.1rem; }
+.tracker-tl-list::before { content: ''; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: var(--border-light); }
+.tracker-tl-step { position: relative; padding-bottom: 1rem; }
+.tracker-tl-step:last-child { padding-bottom: 0; }
+.tracker-tl-dot {
+  position: absolute; left: -1.65rem; top: 4px; width: 15px; height: 15px; border-radius: 50%;
+  background: var(--bg-elevated); border: 2.5px solid var(--text-tertiary);
+}
+.tracker-tl-step.done .tracker-tl-dot { background: var(--success-500); border-color: var(--success-400); }
+.tracker-tl-step.rejected .tracker-tl-dot { background: var(--danger-500); border-color: var(--danger-400); }
+.tracker-tl-title { font-size: 0.86rem; font-weight: 700; color: var(--text-primary); }
+.tracker-tl-time { font-size: 0.7rem; color: var(--text-tertiary); margin-left: 6px; font-weight: 500; }
+.tracker-tl-desc { font-size: 0.79rem; color: var(--text-secondary); margin-top: 2px; }
+.tracker-unit-card {
+  background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px;
+  padding: 0.8rem 0.95rem; margin-top: 0.55rem; display: flex; align-items: center;
+  justify-content: space-between; gap: 0.65rem; flex-wrap: wrap;
+}
+
+.quick-report-modal { position: fixed; inset: 0; background: var(--bg-deep); z-index: 9999; display: none; flex-direction: column; }
+.quick-report-modal.active { display: flex; animation: fadeIn 0.25s ease; }
+.qr-header {
+  display: flex; align-items: center; justify-content: space-between; padding: 0.85rem 1.05rem;
+  background: rgba(239, 68, 68, 0.1); border-bottom: 1px solid rgba(239, 68, 68, 0.22);
+}
+.qr-header-left { display: flex; align-items: center; gap: 0.7rem; }
+.qr-header-icon {
+  width: 38px; height: 38px; border-radius: 10px; background: var(--gradient-danger);
+  display: flex; align-items: center; justify-content: center; color: #FFFFFF;
+}
+.qr-header-title { font-size: 0.96rem; font-weight: 800; }
+.qr-header-subtitle { font-size: 0.72rem; color: var(--danger-400); font-weight: 600; }
+.qr-body { flex: 1; padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.95rem; padding-bottom: 165px; max-width: 560px; width: 100%; margin: 0 auto; }
+.qr-step { background: var(--bg-glass); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 1.1rem; }
+.qr-step-header { display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.85rem; }
+.qr-step-number { width: 28px; height: 28px; border-radius: 50%; background: var(--gradient-danger); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; color: #FFFFFF; }
+.qr-step-title { font-size: 0.94rem; font-weight: 700; }
+.gps-radar-container { text-align: center; padding: 0.75rem 0; }
+.gps-radar { width: 112px; height: 112px; margin: 0 auto 0.8rem; position: relative; border-radius: 50%; background: radial-gradient(circle, rgba(239, 68, 68, 0.12), transparent 70%); display: flex; align-items: center; justify-content: center; }
+.gps-radar::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; border: 2px solid rgba(239, 68, 68, 0.28); }
+.gps-radar.scanning::before { animation: radarPing 1.9s ease-out infinite; }
+.gps-radar-icon { width: 50px; height: 50px; border-radius: 50%; background: var(--gradient-danger); display: flex; align-items: center; justify-content: center; color: #FFFFFF; z-index: 2; }
+.gps-radar.locked .gps-radar-icon { background: var(--gradient-success); }
+.gps-radar.locked::before { display: none; }
+.gps-status-text { font-size: 1.05rem; font-weight: 800; margin-bottom: 4px; }
+.gps-status-text.searching { color: var(--warning-400); }
+.gps-status-text.locked { color: var(--success-400); }
+.gps-status-text.error { color: var(--danger-400); }
+.gps-status-hint { font-size: 0.78rem; color: var(--text-secondary); }
+.qr-camera-area {
+  width: 100%; aspect-ratio: 4/3; background: var(--bg-surface); border-radius: 14px;
+  border: 2px dashed var(--border-light); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; cursor: pointer; position: relative; overflow: hidden;
+  margin-bottom: 1rem; font-family: inherit; color: var(--text-secondary);
+}
+.qr-camera-area.captured { border-style: solid; border-color: var(--success-500); }
+.qr-camera-area .material-icons-round { font-size: 36px; color: var(--text-tertiary); margin-bottom: 6px; }
+.qr-camera-area img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.qr-camera-badge { position: absolute; bottom: 10px; right: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; background: var(--success-500); border-radius: 999px; font-size: 0.72rem; font-weight: 700; color: #FFFFFF; }
+.qr-camera-badge .material-icons-round { font-size: 14px; margin: 0; color: #FFFFFF; }
+.qr-footer {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 10000;
+  padding: 0.9rem 1rem calc(0.9rem + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--bg-deep) 74%, transparent);
+  display: flex; flex-direction: column; align-items: center; gap: 0.55rem;
+}
+.qr-loading-info { display: none; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: rgba(239, 68, 68, 0.14); color: var(--danger-400); font-size: 0.78rem; font-weight: 700; }
+.qr-loading-info.active { display: flex; }
+.qr-loading-info .material-icons-round { font-size: 15px; animation: spin 1.2s linear infinite; }
+.qr-submit-btn {
+  width: 100%; max-width: 440px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0.95rem 1.25rem; background: var(--gradient-danger); border: none; border-radius: 14px;
+  color: #FFFFFF; font-size: 0.96rem; font-weight: 800; font-family: inherit; cursor: pointer;
+  box-shadow: var(--shadow-danger); text-transform: uppercase; letter-spacing: 0.04em;
+}
+.qr-submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.qr-submit-btn.is-loading .material-icons-round { animation: spin 1s linear infinite; }
+.qr-success-screen { display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem 1.25rem; flex: 1; }
+.qr-success-screen.active { display: flex; }
+
+.map-modal { position: fixed; inset: 0; background: var(--bg-deep); z-index: 9995; display: none; flex-direction: column; }
+.map-modal.active { display: flex; animation: fadeIn 0.25s ease; }
+.map-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 0.85rem 1.1rem; background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle); }
+.map-modal-title { display: flex; align-items: center; gap: 8px; font-size: 0.96rem; font-weight: 700; }
+.map-modal-title .material-icons-round { color: var(--brand-500); }
+.map-modal .map-container { flex: 1; position: relative; }
+#mapPicker { width: 100%; height: 100%; }
+.map-crosshair { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 900; }
+.map-crosshair::before, .map-crosshair::after { content: ''; position: absolute; background: var(--brand-500); border-radius: 2px; box-shadow: 0 0 0 2px #FFFFFF; }
+.map-crosshair::before { width: 3px; height: 30px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.map-crosshair::after { width: 30px; height: 3px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.map-crosshair-dot { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; background: var(--brand-500); border: 3px solid #FFFFFF; border-radius: 50%; z-index: 901; pointer-events: none; }
+.map-modal-footer { padding: 0.85rem 1.1rem; background: var(--bg-surface); border-top: 1px solid var(--border-subtle); }
+.map-coords-display { padding: 0.65rem 0.9rem; background: var(--bg-elevated); border-radius: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 0.82rem; text-align: center; margin-bottom: 0.75rem; }
+.map-coords-display.valid { background: rgba(34, 197, 94, 0.12); color: var(--success-400); }
+.map-coords-display.invalid { background: rgba(239, 68, 68, 0.12); color: var(--danger-400); }
+.map-actions { display: flex; gap: 0.65rem; }
+.map-actions button { flex: 1; padding: 0.8rem; border-radius: 12px; font-size: 0.9rem; font-weight: 700; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.map-btn-cancel { background: var(--bg-elevated); border: 1px solid var(--border-light); color: var(--text-secondary); }
+.map-btn-confirm { background: var(--gradient-brand); border: none; color: #FFFFFF; }
+
+.loading-overlay { position: fixed; inset: 0; background: rgba(11, 20, 38, 0.88); backdrop-filter: blur(8px); z-index: 99999; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 1rem; }
+.loading-overlay.active { display: flex; }
+.loading-spinner { width: 44px; height: 44px; border: 3px solid var(--border-light); border-top-color: var(--brand-500); border-radius: 50%; animation: spin 0.8s linear infinite; }
+.loading-text { font-size: 0.9rem; color: var(--text-secondary); }
+.toast-container { position: fixed; top: 1rem; right: 1rem; left: 1rem; z-index: 999999; display: flex; flex-direction: column; gap: 0.6rem; pointer-events: none; }
+@media (min-width: 480px) { .toast-container { left: auto; max-width: 380px; } }
+.toast { display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.85rem 1rem; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-left: 4px solid; border-radius: 14px; box-shadow: var(--shadow-xl); pointer-events: auto; }
+.toast-success { border-left-color: var(--success-500); }
+.toast-error { border-left-color: var(--danger-500); }
+.toast-warning { border-left-color: var(--warning-500); }
+.toast-info { border-left-color: var(--info-500); }
+.toast-icon { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #FFFFFF; }
+.toast-success .toast-icon { background: var(--success-500); }
+.toast-error .toast-icon { background: var(--danger-500); }
+.toast-warning .toast-icon { background: var(--warning-500); }
+.toast-info .toast-icon { background: var(--info-500); }
+.toast-icon .material-icons-round { font-size: 15px; }
+.toast-title { font-size: 0.84rem; font-weight: 700; color: var(--text-primary); }
+.toast-message { font-size: 0.78rem; color: var(--text-secondary); }
+.toast-close { background: none; border: none; color: var(--text-tertiary); cursor: pointer; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="bg-atmosphere"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<!-- ============================================
+     SCREEN 1: TRIAGE LANDING KOMPAK (1 LAYAR HP PENUH TANPA SCROLL)
+     ============================================ -->
+<main class="triage-screen" id="triageScreen" aria-label="Pilih Jenis Layanan Darurat BPBD Bantul">
+  <header class="triage-topbar">
+    <div class="triage-top-left">
+      <button type="button" class="triage-back" onclick="navigateTo('login')" aria-label="Kembali ke halaman login">
+        <span class="material-icons-round">arrow_back</span>
+      </button>
+      <div class="triage-brand-mini">
+        <div class="triage-brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L3 7V12C3 17.55 6.84 22.74 12 24C17.16 22.74 21 17.55 21 12V7L12 2Z" fill="white" opacity="0.95"/>
+            <path d="M11 7H13V11H17V13H13V17H11V13H7V11H11V7Z" fill="#C2410C"/>
+          </svg>
+        </div>
+        <div>
+          <span class="triage-brand-name">MRANTASI</span>
+          <span class="triage-brand-sub">BPBD Bantul</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="triage-top-right">
+      <button type="button" class="tool-pill-btn" id="btnVoiceGuideMain" onclick="toggleVoiceCurrentScreen()" aria-label="Putar atau hentikan petunjuk suara bahasa Indonesia">
+        <span class="material-icons-round">volume_up</span><span>Panduan</span>
+      </button>
+      <button type="button" class="tool-pill-btn" id="btnA11yMain" onclick="openA11yModal()" aria-label="Buka pengaturan aksesibilitas untuk kelompok disabilitas">
+        <span class="material-icons-round">accessibility_new</span><span>Akses</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="triage-hero">
+    <h1 class="triage-title">Pilih <span class="highlight">Jenis Layanan</span></h1>
+    <p class="triage-subtitle">Kebencanaan, kebakaran, &amp; penyelamatan (rescue) BPBD Bantul</p>
+  </div>
+
+  <nav class="triage-grid" aria-label="Daftar layanan pelaporan">
+    <!-- 1. Kebakaran (Darurat Cepat — Banner Penuh) -->
+    <button type="button" class="triage-card triage-card-full triage-card-emergency" onclick="selectReportType('kebakaran')" aria-label="Darurat Cepat Kebakaran, kunci GPS dan foto">
+      <div class="triage-card-icon"><span class="material-icons-round">local_fire_department</span></div>
+      <div class="triage-card-content">
+        <div class="triage-card-label">Darurat Cepat <span class="emergency-badge-tag"><span class="material-icons-round">bolt</span>GPS + Foto</span></div>
+        <div class="triage-card-title">Kebakaran</div>
+        <div class="triage-card-desc">Api aktif rumah, bangunan, lahan, atau kendaraan</div>
+      </div>
+      <div class="triage-card-arrow"><span class="material-icons-round">arrow_forward</span></div>
+    </button>
+
+    <!-- 2. Kejadian Bencana -->
+    <button type="button" class="triage-card triage-card-tile triage-card-bencana" onclick="selectReportType('bencana')" aria-label="Lapor Kejadian Bencana seperti banjir, longsor, pohon tumbang, angin, gempa">
+      <div class="triage-tile-top">
+        <div class="triage-card-icon"><span class="material-icons-round">flood</span></div>
+        <span class="triage-card-label">Kebencanaan</span>
+      </div>
+      <div class="triage-card-content">
+        <div class="triage-card-title">Kejadian Bencana</div>
+        <div class="triage-card-desc">Banjir, longsor, pohon tumbang, angin, gempa</div>
+      </div>
+    </button>
+
+    <!-- 3. Animal Rescue -->
+    <button type="button" class="triage-card triage-card-tile triage-card-animal" onclick="selectReportType('animal_rescue')" aria-label="Animal Rescue untuk evakuasi ular, sarang tawon, biawak, kucing">
+      <div class="triage-tile-top">
+        <div class="triage-card-icon"><span class="material-icons-round">pets</span></div>
+        <span class="triage-card-label">Evakuasi Hewan</span>
+      </div>
+      <div class="triage-card-content">
+        <div class="triage-card-title">Animal Rescue</div>
+        <div class="triage-card-desc">Ular, sarang tawon, biawak, kucing, dll</div>
+      </div>
+    </button>
+
+    <!-- 4. Human Rescue -->
+    <button type="button" class="triage-card triage-card-tile triage-card-human" onclick="selectReportType('human_rescue')" aria-label="Human Rescue untuk pelepasan cincin, orang terjebak, kecelakaan, SAR">
+      <div class="triage-tile-top">
+        <div class="triage-card-icon"><span class="material-icons-round">health_and_safety</span></div>
+        <span class="triage-card-label">Penyelamatan</span>
+      </div>
+      <div class="triage-card-content">
+        <div class="triage-card-title">Human Rescue</div>
+        <div class="triage-card-desc">Lepas cincin, terjebak, kecelakaan, SAR</div>
+      </div>
+    </button>
+
+    <!-- 5. Lain-Lain -->
+    <button type="button" class="triage-card triage-card-tile triage-card-lain" onclick="selectReportType('lain_lain')" aria-label="Layanan Lain-Lain untuk bantuan darurat umum">
+      <div class="triage-tile-top">
+        <div class="triage-card-icon"><span class="material-icons-round">support_agent</span></div>
+        <span class="triage-card-label">Umum</span>
+      </div>
+      <div class="triage-card-content">
+        <div class="triage-card-title">Layanan Lain</div>
+        <div class="triage-card-desc">Bantuan darurat non-bencana lainnya</div>
+      </div>
+    </button>
+
+    <!-- 6. Lacak Tiket -->
+    <button type="button" class="triage-card triage-card-mini triage-card-track" onclick="openTicketTracker()" aria-label="Lacak progres tiket laporan Anda">
+      <div class="triage-card-icon"><span class="material-icons-round">confirmation_number</span></div>
+      <div class="triage-card-content">
+        <div class="triage-card-title">Lacak Tiket</div>
+        <div class="triage-card-desc">Pantau status &amp; tim</div>
+      </div>
+    </button>
+
+    <!-- 7. Telepon 112 -->
+    <a href="tel:112" class="triage-card triage-card-mini triage-card-call" aria-label="Hubungi panggilan darurat 112 Bantul Siaga 24 Jam">
+      <div class="triage-card-icon"><span class="material-icons-round">call</span></div>
+      <div class="triage-card-content">
+        <div class="triage-card-title">Telepon 112</div>
+        <div class="triage-card-desc">Darurat 24 Jam</div>
+      </div>
+    </a>
+  </nav>
+
+  <footer class="triage-footer-strip">
+    <span class="material-icons-round">shield</span>
+    <span><strong>Layanan Gratis 24 Jam</strong> &bull; Data pelapor aman &amp; khusus koordinasi petugas</span>
+  </footer>
+</main>
+
+<!-- ============================================
+     SCREEN 1B: LACAK TIKET LAPORAN (PUBLIK)
+     ============================================ -->
+<div class="tracker-screen" id="ticketTrackerScreen">
+  <div class="tracker-container">
+    <div class="report-header">
+      <div class="report-header-left">
+        <button type="button" class="report-back" onclick="closeTicketTracker()" aria-label="Kembali ke pilihan layanan">
+          <span class="material-icons-round">arrow_back</span>
+        </button>
+        <div class="report-title-group">
+          <h1>Lacak Tiket Layanan</h1>
+          <p>Pantau verifikasi Pusdalops, jadwal, &amp; tim lapangan</p>
+        </div>
+      </div>
+      <div class="report-header-right">
+        <button type="button" class="tool-pill-btn" onclick="toggleVoiceCurrentScreen()" aria-label="Dengarkan panduan lacak tiket">
+          <span class="material-icons-round">volume_up</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-icon section-icon-brand"><span class="material-icons-round">confirmation_number</span></div>
+        <div class="section-title-group">
+          <h2>Masukkan Nomor Tiket</h2>
+          <p>Contoh: LP-..., KB-..., AR-..., HR-..., atau LL-...</p>
+        </div>
+      </div>
+
+      <div class="tracker-search-row">
+        <input type="text" id="ticketSearchInput" class="tracker-input" placeholder="CONTOH: AR-20261216-001" aria-label="Nomor tiket laporan" onkeydown="if(event.key==='Enter'){event.preventDefault();runTicketTracking();}" />
+        <button type="button" id="ticketSearchBtn" class="btn-primary-solid" onclick="runTicketTracking()" style="padding: 0 1.4rem;">
+          <span class="material-icons-round">search</span><span>Lacak</span>
+        </button>
+      </div>
+
+      <div class="tracker-recent-bar" id="ticketRecentWrap"></div>
+      <div id="ticketResultContainer" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     SCREEN 2: FORM LAPORAN MULTI-LAYANAN KONDISIONAL
+     ============================================ -->
+<div class="report-wrapper" id="reportWrapper">
+  <div class="report-container">
+    <div class="report-header">
+      <div class="report-header-left">
+        <button type="button" class="report-back" onclick="backToTriage()" aria-label="Kembali ke pilihan layanan">
+          <span class="material-icons-round">arrow_back</span>
+        </button>
+        <div class="report-title-group">
+          <h1 id="formPageTitle">Lapor Kejadian</h1>
+          <p id="formPageSubtitle">Isi formulir agar petugas segera menindaklanjuti</p>
+        </div>
+      </div>
+      <div class="report-header-right">
+        <button type="button" class="tool-pill-btn" id="btnVoiceGuideForm" onclick="toggleVoiceCurrentScreen()" aria-label="Putar petunjuk suara formulir">
+          <span class="material-icons-round">volume_up</span>
+        </button>
+        <button type="button" class="tool-pill-btn" id="btnA11yForm" onclick="openA11yModal()" aria-label="Pengaturan aksesibilitas">
+          <span class="material-icons-round">accessibility_new</span>
+        </button>
+        <div class="report-progress" title="Progres Pengisian" aria-hidden="true">
+          <div class="progress-dot active" id="dot1"></div>
+          <div class="progress-line"></div>
+          <div class="progress-dot" id="dot2"></div>
+          <div class="progress-line"></div>
+          <div class="progress-dot" id="dot3"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rumpun-switcher" id="rumpunSwitcherBar" role="tablist" aria-label="Ganti jenis layanan">
+      <button type="button" class="rumpun-chip active" data-r="bencana" onclick="switchFormRumpun('bencana')"><span class="material-icons-round">flood</span>Bencana</button>
+      <button type="button" class="rumpun-chip" data-r="animal_rescue" onclick="switchFormRumpun('animal_rescue')"><span class="material-icons-round">pets</span>Animal Rescue</button>
+      <button type="button" class="rumpun-chip" data-r="human_rescue" onclick="switchFormRumpun('human_rescue')"><span class="material-icons-round">health_and_safety</span>Human Rescue</button>
+      <button type="button" class="rumpun-chip" data-r="lain_lain" onclick="switchFormRumpun('lain_lain')"><span class="material-icons-round">support_agent</span>Lain-Lain</button>
+    </div>
+
+    <form id="reportForm" onsubmit="event.preventDefault(); handleSubmit();">
+      <!-- SECTION 1: INFORMASI KEJADIAN / LAYANAN -->
+      <div class="section-card" id="sectionInfo">
+        <div class="section-header">
+          <div class="section-icon section-icon-brand" id="sec1IconBox">
+            <span class="material-icons-round" id="sec1Icon">report</span>
+          </div>
+          <div class="section-title-group">
+            <h2 id="sec1Title">Informasi Kejadian</h2>
+            <p id="sec1Subtitle">Detail kejadian yang Anda laporkan</p>
+          </div>
+          <button type="button" class="sec-voice-btn" onclick="speakSectionHelp('info')" aria-label="Dengarkan petunjuk pengisian informasi kejadian" title="Dengarkan petunjuk">
+            <span class="material-icons-round">volume_up</span>
+          </button>
+        </div>
+
+        <!-- A. Dropdown Jenis Kejadian -->
+        <div class="form-group" id="groupJenisSelect">
+          <label class="form-label" for="jenisBencana">
+            <span class="material-icons-round">category</span>
+            <span id="lblJenisSelect">Jenis Kejadian</span> <span class="required">*</span>
+          </label>
+          <div class="input-field">
+            <select id="jenisBencana" onchange="onJenisSelectChange()">
+              <option value="" disabled selected>Pilih jenis kejadian</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- B. Blok Kondisional: ANIMAL RESCUE -->
+        <div class="cond-box hidden" id="animalRescueBox">
+          <div class="cond-box-title">
+            <span class="material-icons-round" style="font-size:17px;">pets</span>
+            <span>Detail Evakuasi Hewan (Animal Rescue)</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Jenis Hewan <span class="required">*</span></label>
+            <div class="choice-pills" id="animalTypePills">
+              <button type="button" class="choice-pill" data-val="Ular" onclick="selectAnimalType('Ular', this)">🐍 Ular</button>
+              <button type="button" class="choice-pill" data-val="Sarang Tawon" onclick="selectAnimalType('Sarang Tawon', this)">🐝 Sarang Tawon</button>
+              <button type="button" class="choice-pill" data-val="Biawak" onclick="selectAnimalType('Biawak', this)">🦎 Biawak</button>
+              <button type="button" class="choice-pill" data-val="Kucing" onclick="selectAnimalType('Kucing', this)">🐈 Kucing</button>
+              <button type="button" class="choice-pill" data-val="Lainnya" onclick="selectAnimalType('Lainnya', this)">🐾 Hewan Lainnya</button>
+            </div>
+          </div>
+
+          <div class="form-group hidden" id="animalOtherGroup">
+            <label class="form-label" for="animalOtherInput">Sebutkan Jenis Hewan <span class="required">*</span></label>
+            <div class="input-field">
+              <input type="text" id="animalOtherInput" placeholder="Contoh: Musang, Anjing terjebak, Kera, dll" oninput="updateProgressDots()" />
+            </div>
+          </div>
+
+          <div class="form-group hidden" id="tawonHeightGroup">
+            <label class="form-label">Ketinggian Sarang (Khusus Tawon) <span class="required">*</span></label>
+            <div class="choice-pills" id="tawonHeightPills">
+              <button type="button" class="choice-pill" data-val="< 3 meter" onclick="selectTawonHeight('< 3 meter', this)">&lt; 3 meter</button>
+              <button type="button" class="choice-pill" data-val="3 - 5 meter" onclick="selectTawonHeight('3 - 5 meter', this)">3 – 5 meter</button>
+              <button type="button" class="choice-pill" data-val="> 5 meter (Atap / Pohon Tinggi)" onclick="selectTawonHeight('> 5 meter (Atap / Pohon Tinggi)', this)">&gt; 5 meter (Atap / Pohon)</button>
+            </div>
+          </div>
+
+          <div class="tawon-notice" id="tawonNoticeBox">
+            <span class="material-icons-round">nights_stay</span>
+            <div>
+              <strong>KHUSUS TAWON:</strong> Penanganan dilaksanakan pada <strong>MALAM HARI</strong> untuk mengurangi risiko sengatan terhadap warga &amp; petugas. Sebelum berangkat, petugas akan menghubungi Anda via WhatsApp terlebih dahulu.
+            </div>
+          </div>
+        </div>
+
+        <!-- C. Input Manual Sub-Jenis untuk Layanan Lain-Lain -->
+        <div class="form-group hidden" id="lainLainSubGroup">
+          <label class="form-label" for="lainLainSubInput">
+            <span class="material-icons-round">edit_note</span>
+            Kebutuhan Layanan / Kejadian <span class="required">*</span>
+          </label>
+          <div class="input-field">
+            <input type="text" id="lainLainSubInput" placeholder="Contoh: Pohon rawan tumbang, kunci jatuh ke selokan, dll" oninput="updateProgressDots()" />
+          </div>
+        </div>
+
+        <!-- D. Akses Jalan Mobil Truk Besar -->
+        <div class="form-group">
+          <label class="form-label">
+            <span class="material-icons-round">local_shipping</span>
+            Apakah Akses Jalan Bisa Dilalui Mobil Truk Besar? <span class="required">*</span>
+          </label>
+          <div class="choice-pills" id="aksesTrukPills">
+            <button type="button" class="choice-pill" data-val="Bisa dilalui truk besar" onclick="selectAksesTruk('Bisa dilalui truk besar', this)">🚛 Bisa Truk Besar</button>
+            <button type="button" class="choice-pill" data-val="Hanya mobil kecil / pikap" onclick="selectAksesTruk('Hanya mobil kecil / pikap', this)">🚐 Hanya Mobil Kecil</button>
+            <button type="button" class="choice-pill" data-val="Gang sempit (motor / jalan kaki)" onclick="selectAksesTruk('Gang sempit (motor / jalan kaki)', this)">🛵 Gang Sempit / Motor</button>
+          </div>
+        </div>
+
+        <!-- E. Status Korban -->
+        <div class="form-group" id="korbanGroup">
+          <label class="form-label">
+            <span class="material-icons-round">medical_services</span>
+            <span id="lblKorbanQuestion">Apakah Ada Korban Terdampak / Terluka?</span>
+          </label>
+          <div class="choice-pills" id="korbanPills">
+            <button type="button" class="choice-pill active" data-val="Tidak" onclick="selectAdaKorban('Tidak', this)">Tidak Ada</button>
+            <button type="button" class="choice-pill" data-val="Ya" onclick="selectAdaKorban('Ya', this)">⚠️ Ya, Ada Korban</button>
+          </div>
+          <div class="input-field hidden" id="jumlahKorbanWrap" style="margin-top: 0.6rem;">
+            <input type="number" id="jumlahKorban" min="1" max="500" placeholder="Jumlah korban (misal: 1)" />
+          </div>
+        </div>
+
+        <!-- F. Kebutuhan Khusus & Inklusif Disabilitas (Opsional) -->
+        <div class="cond-box inclusive">
+          <div class="cond-box-title">
+            <span class="material-icons-round" style="font-size:17px;">accessible</span>
+            <span>Kebutuhan Evakuasi &amp; Komunikasi Inklusif (Opsional)</span>
+          </div>
+          <div class="choice-pills" id="inclusivePills">
+            <button type="button" class="choice-pill" id="pillEvakuasiDisabilitas" onclick="toggleInclusiveFlag('evakuasi', this)">♿ Ada Disabilitas / Lansia di Lokasi</button>
+            <button type="button" class="choice-pill" id="pillTeksWaOnly" onclick="toggleInclusiveFlag('teksWa', this)">🤟 Hubungi via Teks WA Saja (Tuli/Wicara)</button>
+          </div>
+        </div>
+
+        <!-- Tanggal & Waktu -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="tanggalKejadian"><span class="material-icons-round">calendar_today</span>Tanggal <span class="required">*</span></label>
+            <div class="input-field"><input type="date" id="tanggalKejadian" required onchange="updateProgressDots()" /></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="waktuKejadian"><span class="material-icons-round">schedule</span>Waktu <span class="required">*</span></label>
+            <div class="input-field"><input type="time" id="waktuKejadian" required onchange="updateProgressDots()" /></div>
+          </div>
+        </div>
+
+        <!-- Nama Pelapor & No WA -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="namaPelapor"><span class="material-icons-round">person</span>Nama Lengkap Pelapor <span class="required">*</span></label>
+            <div class="input-field input-field-icon">
+              <span class="material-icons-round input-icon-left">person</span>
+              <input type="text" id="namaPelapor" placeholder="Nama lengkap Anda" required oninput="updateProgressDots()" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="noWa"><span class="material-icons-round">phone</span>Nomor WhatsApp Aktif <span class="required">*</span></label>
+            <div class="input-field input-field-icon">
+              <span class="material-icons-round input-icon-left">phone</span>
+              <input type="tel" id="noWa" placeholder="081234567890" required oninput="updateProgressDots()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Deskripsi + Tombol Dikte Suara Bahasa Indonesia -->
+        <div class="form-group" style="margin-bottom:0;">
+          <div class="dictate-row">
+            <label class="form-label" for="deskripsi">
+              <span class="material-icons-round">description</span>
+              <span id="lblDeskripsi">Deskripsi Kejadian</span>
+              <span class="required" id="reqDeskripsiStar">*</span>
+            </label>
+            <button type="button" class="btn-dictate" id="btnDictateDesc" onclick="toggleVoiceDictation('deskripsi', 'btnDictateDesc')" aria-label="Isi deskripsi menggunakan suara bahasa Indonesia">
+              <span class="material-icons-round">mic</span><span>Isi dengan Suara</span>
+            </button>
+          </div>
+          <div class="input-field textarea-field">
+            <span class="material-icons-round input-icon-left">description</span>
+            <textarea id="deskripsi" placeholder="Ceritakan kronologi, dampak, atau posisi spesifik objek..." rows="3" maxlength="500" oninput="onDeskripsiInput()"></textarea>
+          </div>
+          <div class="char-counter" id="charCounter"><span id="charCount">0</span>/500 karakter</div>
+        </div>
+      </div>
+
+      <!-- SECTION 2: LOKASI KEJADIAN -->
+      <div class="section-card" id="sectionLokasi">
+        <div class="section-header">
+          <div class="section-icon section-icon-info"><span class="material-icons-round">location_on</span></div>
+          <div class="section-title-group">
+            <h2>Lokasi Kejadian</h2>
+            <p>GPS, geser peta, atau tempel koordinat (otomatis deteksi wilayah)</p>
+          </div>
+          <button type="button" class="sec-voice-btn" onclick="speakSectionHelp('lokasi')" aria-label="Dengarkan petunjuk pengisian lokasi kejadian" title="Dengarkan petunjuk">
+            <span class="material-icons-round">volume_up</span>
+          </button>
+        </div>
+
+        <div class="location-display" id="locationBox" aria-live="polite">
+          <div class="location-display-icon"><span class="material-icons-round">my_location</span></div>
+          <div style="flex:1;min-width:0;">
+            <div class="location-display-label">Koordinat Terpilih</div>
+            <div class="location-display-coords" id="coordsDisplay">-</div>
+            <div class="location-display-status" id="coordsStatus">
+              <span class="material-icons-round">check_circle</span><span>Wilayah Bantul</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="loc-btn-row">
+          <button type="button" class="gps-button" id="getLocationBtn">
+            <span class="material-icons-round">gps_fixed</span><span>Lokasi GPS Saya</span>
+          </button>
+          <button type="button" class="map-button" id="openMapBtn">
+            <span class="material-icons-round">map</span><span>Pilih di Peta</span>
+          </button>
+        </div>
+
+        <div class="form-row" style="margin-top: var(--space-4);">
+          <div class="form-group" style="margin-bottom: var(--space-2);">
+            <label class="form-label" for="inputLat"><span class="material-icons-round">explore</span>Latitude <span class="required">*</span></label>
+            <div class="input-field">
+              <input type="text" id="inputLat" inputmode="decimal" placeholder="-7.895000" autocomplete="off" oninput="handleManualCoordInput(this)" onchange="handleManualCoordInput(this, true)" />
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom: var(--space-2);">
+            <label class="form-label" for="inputLng"><span class="material-icons-round">explore</span>Longitude <span class="required">*</span></label>
+            <div class="input-field">
+              <input type="text" id="inputLng" inputmode="decimal" placeholder="110.350000" autocomplete="off" oninput="handleManualCoordInput(this)" onchange="handleManualCoordInput(this, true)" />
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.65rem;flex-wrap:wrap;margin-bottom:var(--space-4);">
+          <p id="coordDetectStatus" style="font-size:0.74rem;color:var(--text-tertiary);margin:0;flex:1;min-width:180px;" aria-live="polite">
+            Tip: Bisa tempel koordinat (<code>-7.8950, 110.3500</code>) atau tautan Google Maps.
+          </p>
+          <button type="button" class="btn-copy-chip" onclick="triggerManualCoordDetect()" style="padding:0.4rem 0.72rem;font-size:0.74rem;">
+            <span class="material-icons-round">travel_explore</span>Deteksi Wilayah
+          </button>
+        </div>
+
+        <div class="form-group">
+          <div class="dictate-row">
+            <label class="form-label" for="alamat"><span class="material-icons-round">home</span>Alamat / Patokan Lokasi <span class="required">*</span></label>
+            <button type="button" class="btn-dictate" id="btnDictateAlamat" onclick="toggleVoiceDictation('alamat', 'btnDictateAlamat')" aria-label="Isi alamat menggunakan suara bahasa Indonesia">
+              <span class="material-icons-round">mic</span><span>Isi dengan Suara</span>
+            </button>
+          </div>
+          <div class="input-field textarea-field">
+            <span class="material-icons-round input-icon-left">home</span>
+            <textarea id="alamat" placeholder="Nama jalan, nomor rumah, atau patokan sekitar..." rows="2" required oninput="updateProgressDots()"></textarea>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="kapanewon"><span class="material-icons-round">location_city</span>Kapanewon <span class="required">*</span></label>
+            <div class="input-field">
+              <select id="kapanewon" required class="placeholder-state"><option value="" disabled selected>Pilih Kapanewon</option></select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="kelurahan"><span class="material-icons-round">place</span>Kalurahan <span class="required">*</span></label>
+            <div class="input-field">
+              <select id="kelurahan" required disabled class="placeholder-state"><option value="" disabled selected hidden></option></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="pedukuhan"><span class="material-icons-round">landscape</span>Pedukuhan</label>
+            <div class="input-field">
+              <select id="pedukuhan" disabled class="placeholder-state"><option value="" disabled selected hidden></option></select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="rt"><span class="material-icons-round">tag</span>RT</label>
+            <div class="input-field input-field-icon">
+              <span class="material-icons-round input-icon-left">tag</span>
+              <input type="text" id="rt" placeholder="01" maxlength="3" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: DOKUMENTASI FOTO -->
+      <div class="section-card" id="sectionDokumentasi">
+        <div class="section-header">
+          <div class="section-icon section-icon-purple"><span class="material-icons-round">photo_camera</span></div>
+          <div class="section-title-group">
+            <h2 id="sec3Title">Dokumentasi Lokasi / Kejadian</h2>
+            <p id="sec3Subtitle">Upload foto kondisi di lokasi untuk mempercepat verifikasi (maks 3 foto)</p>
+          </div>
+          <button type="button" class="sec-voice-btn" onclick="speakSectionHelp('foto')" aria-label="Dengarkan petunjuk unggah foto" title="Dengarkan petunjuk">
+            <span class="material-icons-round">volume_up</span>
+          </button>
+        </div>
+
+        <div class="photo-grid" id="photoUploadArea">
+          <button type="button" class="photo-slot" data-slot="0" onclick="triggerPhotoInput(0)" aria-label="Tambah Foto 1"><span class="material-icons-round">add_a_photo</span><span>Foto 1</span></button>
+          <button type="button" class="photo-slot" data-slot="1" onclick="triggerPhotoInput(1)" aria-label="Tambah Foto 2"><span class="material-icons-round">add_a_photo</span><span>Foto 2</span></button>
+          <button type="button" class="photo-slot" data-slot="2" onclick="triggerPhotoInput(2)" aria-label="Tambah Foto 3"><span class="material-icons-round">add_a_photo</span><span>Foto 3</span></button>
+        </div>
+        <input type="file" id="photoInput" accept="image/jpeg,image/png,image/jpg" style="display:none;" />
+
+        <div class="info-banner">
+          <span class="material-icons-round">info</span>
+          <p id="photoTipsText"><strong>Tips:</strong> Foto objek/lokasi dengan pencahayaan cukup dari jarak aman. Format JPG/PNG, otomatis dikompres agar cepat terkirim.</p>
+        </div>
+
+        <div class="checkbox-field">
+          <input type="checkbox" id="agreement" required onchange="updateProgressDots()" />
+          <label for="agreement">Saya menyatakan informasi yang saya kirimkan <strong>benar</strong> dan dapat dipertanggungjawabkan.</label>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Sticky Submit Bar -->
+<div class="submit-bar" id="stickySubmitBar">
+  <div class="submit-bar-inner">
+    <button type="button" class="submit-btn" id="submitBtn" onclick="handleSubmit()">
+      <span class="material-icons-round">send</span><span>Kirim Laporan</span>
+    </button>
+  </div>
+</div>
+
+<!-- ============================================
+     SCREEN 3: SUCCESS SCREEN
+     ============================================ -->
+<div class="success-screen" id="successScreen" aria-live="polite">
+  <div class="success-container">
+    <div class="success-icon"><span class="material-icons-round">check</span></div>
+    <h1 class="success-title">Laporan Terkirim!</h1>
+    <p class="success-message" id="successSubtitleMsg">Terima kasih. Pusdalops BPBD Bantul akan segera memverifikasi dan menindaklanjuti laporan Anda.</p>
+
+    <div class="report-id-card">
+      <div class="report-id-label">Nomor Tiket Layanan</div>
+      <div class="report-id-value" id="reportIdDisplay">-</div>
+      <div class="ticket-copy-row">
+        <button type="button" class="btn-copy-chip" onclick="copyTicketCode(lastSubmittedTicketId)"><span class="material-icons-round">content_copy</span>Salin Kode</button>
+        <button type="button" class="btn-copy-chip" onclick="copyTicketLink(lastSubmittedTicketId)"><span class="material-icons-round">link</span>Salin Tautan</button>
+      </div>
+    </div>
+
+    <div class="success-actions">
+      <button type="button" class="btn-primary-solid" onclick="openTrackerWithTicket(lastSubmittedTicketId)">
+        <span class="material-icons-round">track_changes</span>Lacak Progres Tiket Ini
+      </button>
+      <button type="button" class="btn-secondary-ghost" onclick="resetForm()">
+        <span class="material-icons-round">add_circle</span>Buat Laporan Lain
+      </button>
+      <button type="button" class="btn-secondary-ghost" onclick="navigateTo('login')">
+        <span class="material-icons-round">home</span>Kembali ke Beranda
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     QUICK REPORT MODAL (KEBAKARAN DARURAT CEPAT)
+     ============================================ -->
+<div class="quick-report-modal" id="quickReportModal" role="dialog" aria-modal="true" aria-label="Laporan Darurat Cepat Kebakaran">
+  <div class="qr-header">
+    <div class="qr-header-left">
+      <div class="qr-header-icon"><span class="material-icons-round">local_fire_department</span></div>
+      <div>
+        <div class="qr-header-title">Darurat Kebakaran</div>
+        <div class="qr-header-subtitle">Respons Cepat Damkarmat Bantul</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.4rem;">
+      <button type="button" class="tool-pill-btn" onclick="toggleVoiceCurrentScreen()" aria-label="Dengarkan panduan darurat kebakaran">
+        <span class="material-icons-round">volume_up</span>
+      </button>
+      <button type="button" class="qr-close" onclick="closeQuickReport()" aria-label="Tutup darurat kebakaran"><span class="material-icons-round">close</span></button>
+    </div>
+  </div>
+
+  <div class="qr-body" id="qrFormBody">
+    <div class="qr-step">
+      <div class="qr-step-header"><div class="qr-step-number">1</div><div class="qr-step-title">Kunci Lokasi GPS</div></div>
+      <div class="gps-radar-container" aria-live="polite">
+        <div class="gps-radar scanning" id="gpsRadar"><div class="gps-radar-icon"><span class="material-icons-round">satellite_alt</span></div></div>
+        <div class="gps-status-text searching" id="gpsAccuracyText">Mencari Sinyal GPS...</div>
+        <div class="gps-status-hint" id="gpsHint">Pastikan GPS aktif dan Anda di area terbuka</div>
+        <button type="button" id="qrUseCurrentGpsBtn" class="btn-copy-chip hidden" onclick="forceUseQuickGps()" style="margin:0.75rem auto 0;">
+          <span class="material-icons-round">my_location</span>Gunakan Lokasi Saat Ini
+        </button>
+      </div>
+    </div>
+
+    <div class="qr-step" id="qrStep2" style="display:none;">
+      <div class="qr-step-header"><div class="qr-step-number">2</div><div class="qr-step-title">Foto Kondisi, Akses &amp; Kontak</div></div>
+      <button type="button" class="qr-camera-area" id="qrCameraArea" onclick="document.getElementById('qrPhotoInput').click()" aria-label="Ketuk untuk ambil foto kebakaran">
+        <span class="material-icons-round">add_a_photo</span><span>Ketuk untuk ambil foto kebakaran</span>
+      </button>
+      <input type="file" id="qrPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="handleQuickPhoto(this)" />
+
+      <div class="form-group">
+        <label class="form-label" style="position:static;transform:none;background:transparent;padding:0;color:var(--text-secondary);">Akses Armada Truk Damkar (Opsional)</label>
+        <div class="choice-pills" id="qrAksesPills">
+          <button type="button" class="choice-pill" data-val="Bisa dilalui truk besar" onclick="selectQrAkses('Bisa dilalui truk besar', this)">🚛 Bisa Truk</button>
+          <button type="button" class="choice-pill" data-val="Hanya mobil kecil / pikap" onclick="selectQrAkses('Hanya mobil kecil / pikap', this)">🚐 Mobil Kecil</button>
+          <button type="button" class="choice-pill" data-val="Gang sempit (motor / jalan kaki)" onclick="selectQrAkses('Gang sempit (motor / jalan kaki)', this)">🛵 Gang Sempit</button>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label" for="qrPhoneNumber" style="position:static;transform:none;background:transparent;padding:0;color:var(--text-secondary);">Nomor HP / WA Aktif *</label>
+        <div class="input-field">
+          <input type="tel" id="qrPhoneNumber" placeholder="08xxxxxxxxxx" maxlength="15" style="text-align:center;font-size:1.15rem;font-weight:700;letter-spacing:0.06em;" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="qr-footer" id="qrFooter">
+    <div class="qr-loading-info" id="qrLoadingInfo"><span class="material-icons-round">hourglass_top</span><span>Mengirim laporan darurat...</span></div>
+    <button type="button" class="qr-submit-btn" id="qrSubmitBtn" disabled onclick="submitQuickReport()">
+      <span class="material-icons-round">send</span><span id="qrSubmitBtnText">Kirim Darurat</span>
+    </button>
+  </div>
+
+  <div class="qr-success-screen" id="qrSuccessScreen" aria-live="polite">
+    <div class="success-icon" style="background:var(--gradient-danger);"><span class="material-icons-round">local_fire_department</span></div>
+    <h2 class="success-title">Laporan Darurat Diterima!</h2>
+    <p class="success-message">Pusdalops &amp; Sektor Damkarmat terdekat telah menerima sinyal lokasi Anda.</p>
+    <div class="report-id-card" style="width:100%;max-width:340px;background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.28);">
+      <div class="report-id-label" style="color:var(--danger-400);">Nomor Tiket Darurat</div>
+      <div class="report-id-value" id="qrReportIdDisplay" style="color:var(--danger-400);">-</div>
+    </div>
+    <div style="width:100%;max-width:340px;display:flex;flex-direction:column;gap:0.6rem;">
+      <button type="button" class="btn-primary-solid" onclick="trackQuickReportTicket()"><span class="material-icons-round">track_changes</span>Lacak Progres Tiket Ini</button>
+      <div class="ticket-copy-row" style="margin-top:0;">
+        <button type="button" class="btn-copy-chip" onclick="copyTicketCode(lastSubmittedTicketId)"><span class="material-icons-round">content_copy</span>Salin Kode</button>
+        <button type="button" class="btn-copy-chip" onclick="copyTicketLink(lastSubmittedTicketId)"><span class="material-icons-round">link</span>Salin Tautan</button>
+      </div>
+      <button type="button" class="btn-secondary-ghost" onclick="closeQuickReport()"><span class="material-icons-round">home</span>Kembali</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     MODAL AKSESIBILITAS INKLUSIF (KELOMPOK DISABILITAS)
+     ============================================ -->
+<div class="a11y-modal" id="a11yModal" role="dialog" aria-modal="true" aria-label="Pengaturan Aksesibilitas dan Panduan Suara" onclick="if(event.target===this) closeA11yModal()">
+  <div class="a11y-sheet">
+    <div class="a11y-head">
+      <div class="a11y-head-title">
+        <span class="material-icons-round">accessibility_new</span>
+        <span>Aksesibilitas &amp; Panduan Suara</span>
+      </div>
+      <button type="button" class="qr-close" onclick="closeA11yModal()" aria-label="Tutup pengaturan aksesibilitas">
+        <span class="material-icons-round">close</span>
+      </button>
+    </div>
+
+    <div class="a11y-list">
+      <button type="button" class="a11y-item" id="a11yOptAutoVoice" onclick="toggleA11ySetting('autoVoice')">
+        <div class="a11y-item-left">
+          <span class="material-icons-round">record_voice_over</span>
+          <div>
+            <span class="a11y-item-name">Panduan Suara Otomatis (ID)</span>
+            <span class="a11y-item-desc">Otomatis membacakan petunjuk &amp; status dalam bahasa Indonesia</span>
+          </div>
+        </div>
+        <span class="a11y-pill-state" id="a11yStateAutoVoice">OFF</span>
+      </button>
+
+      <button type="button" class="a11y-item" id="a11yOptLarge" onclick="toggleA11ySetting('largeText')">
+        <div class="a11y-item-left">
+          <span class="material-icons-round">format_size</span>
+          <div>
+            <span class="a11y-item-name">Teks &amp; Tombol Besar (Low Vision)</span>
+            <span class="a11y-item-desc">Memperbesar tulisan agar mudah dibaca &amp; disentuh</span>
+          </div>
+        </div>
+        <span class="a11y-pill-state" id="a11yStateLarge">OFF</span>
+      </button>
+
+      <button type="button" class="a11y-item" id="a11yOptContrast" onclick="toggleA11ySetting('highContrast')">
+        <div class="a11y-item-left">
+          <span class="material-icons-round">contrast</span>
+          <div>
+            <span class="a11y-item-name">Mode Kontras Tinggi</span>
+            <span class="a11y-item-desc">Latar hitam pekat dengan teks putih &amp; garis tegas</span>
+          </div>
+        </div>
+        <span class="a11y-pill-state" id="a11yStateContrast">OFF</span>
+      </button>
+
+      <button type="button" class="a11y-item" id="a11yOptDeaf" onclick="toggleA11ySetting('deafMode')">
+        <div class="a11y-item-left">
+          <span class="material-icons-round">hearing_disabled</span>
+          <div>
+            <span class="a11y-item-name">Ramah Tuli / Wicara (Teks WA)</span>
+            <span class="a11y-item-desc">Tandai laporan agar petugas menghubungi via chat WA saja</span>
+          </div>
+        </div>
+        <span class="a11y-pill-state" id="a11yStateDeaf">OFF</span>
+      </button>
+
+      <button type="button" class="a11y-item" id="a11yOptMotion" onclick="toggleA11ySetting('reduceMotion')">
+        <div class="a11y-item-left">
+          <span class="material-icons-round">motion_photos_off</span>
+          <div>
+            <span class="a11y-item-name">Kurangi Animasi</span>
+            <span class="a11y-item-desc">Hentikan efek kedip dan gerak transisi layar</span>
+          </div>
+        </div>
+        <span class="a11y-pill-state" id="a11yStateMotion">OFF</span>
+      </button>
+    </div>
+
+    <div class="a11y-voice-bar">
+      <button type="button" class="btn-primary-solid" onclick="speakCurrentScreenGuide(true); closeA11yModal();">
+        <span class="material-icons-round">play_arrow</span>Putar Petunjuk Suara
+      </button>
+      <button type="button" class="btn-secondary-ghost" onclick="stopVoiceGuide()" aria-label="Hentikan suara">
+        <span class="material-icons-round">stop</span>Stop
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     MAP PICKER MODAL
+     ============================================ -->
+<div class="map-modal" id="mapModal" role="dialog" aria-modal="true" aria-label="Pilih Lokasi di Peta">
+  <div class="map-modal-header">
+    <div class="map-modal-title"><span class="material-icons-round">map</span><span>Pilih Lokasi Kejadian</span></div>
+    <button type="button" class="qr-close" onclick="closeMapModal()" aria-label="Tutup peta"><span class="material-icons-round">close</span></button>
+  </div>
+  <div class="map-container">
+    <div id="mapPicker"></div>
+    <div class="map-crosshair"></div>
+    <div class="map-crosshair-dot"></div>
+  </div>
+  <div class="map-modal-footer">
+    <div class="map-coords-display" id="mapCoordsDisplay" aria-live="polite">Geser peta untuk memilih lokasi</div>
+    <div class="map-actions">
+      <button type="button" class="map-btn-cancel" onclick="closeMapModal()"><span class="material-icons-round">close</span>Batal</button>
+      <button type="button" class="map-btn-confirm" onclick="confirmMapLocation()"><span class="material-icons-round">check</span>Gunakan Lokasi</button>
+    </div>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay" aria-live="assertive">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loadingText">Memproses...</div>
+</div>
+<div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+<!-- === TEMPEL BAGIAN 2 LAPORAN.HTML v6.5 TEPAT DI BAWAH BARIS INI === -->
+<script>
+// ============================================
+// 1. STATE & KONFIGURASI MULTI-LAYANAN (v6.5)
+// ============================================
+var WEB_APP_URL = '<?= webAppUrl ?>';
+var INITIAL_TICKET_FROM_SERVER = '<?= typeof initialTicket !== "undefined" ? initialTicket : "" ?>';
+var BANTUL_BOUNDS = { latMin: -8.05, latMax: -7.73, lngMin: 110.18, lngMax: 110.55 };
+
+var currentRumpun = 'bencana';
+var selectedAnimalType = '';
+var selectedTawonHeight = '';
+var selectedAksesTruk = '';
+var selectedAdaKorban = 'Tidak';
+var selectedQrAkses = '';
+var inclusiveFlags = { evakuasi: false, teksWa: false };
+
+var selectedLocation = { lat: null, lng: null, accuracy: 0 };
+var photos = [null, null, null];
+var currentPhotoSlot = 0;
+var masterData = { jenisBencana: [], alamat: {} };
+var lastSubmittedTicketId = '';
+
+var map = null;
+var formGeoReqSeq = 0;
+var mapGeoDebounceTimer = null;
+var mapGeoReqSeq = 0;
+var lastMapPreviewGeo = null;
+var manualCoordGeoTimer = null;
+var pendingManualGeo = null;
+
+var quickGpsWatchId = null;
+var quickGpsFallbackTimer = null;
+var quickGpsLocked = false;
+var quickGpsData = { lat: null, lng: null, accuracy: 99 };
+var quickPhotoBase64 = null;
+var quickSubmitTimeout = null;
+
+// State Aksesibilitas & Panduan Suara (TTS + STT Bahasa Indonesia)
+var a11yState = { autoVoice: false, largeText: false, highContrast: false, deafMode: false, reduceMotion: false };
+var isSpeakingNow = false;
+var cachedIdVoice = null;
+var activeSpeechRec = null;
+var activeDictateBtnId = '';
+
+var RUMPUN_UI_CONFIG = {
+  bencana: {
+    pageTitle: 'Lapor Kejadian Bencana',
+    pageSub: 'Banjir, longsor, pohon tumbang, angin kencang, gempa',
+    sec1Title: 'Informasi Bencana',
+    sec1Sub: 'Detail kejadian kebencanaan yang dilaporkan',
+    sec1Icon: 'flood',
+    sec1IconBg: 'var(--gradient-info)',
+    jenisLabel: 'Jenis Bencana',
+    korbanLabel: 'Apakah Ada Korban Jiwa / Terluka?',
+    descLabel: 'Deskripsi & Kronologi Kejadian',
+    descPlaceholder: 'Ceritakan kronologi, dampak kerusakan, dan kondisi terkini di lokasi...',
+    descRequired: true,
+    photoTitle: 'Dokumentasi Lokasi Bencana',
+    photoSub: 'Foto kondisi kejadian / dampak kerusakan (maks 3 foto)'
+  },
+  animal_rescue: {
+    pageTitle: 'Form Animal Rescue',
+    pageSub: 'Evakuasi ular, sarang tawon, biawak, kucing, & hewan lain',
+    sec1Title: 'Informasi Evakuasi Hewan',
+    sec1Sub: 'Lengkapi jenis hewan & kondisi lokasi agar petugas membawa alat yang tepat',
+    sec1Icon: 'pets',
+    sec1IconBg: 'var(--gradient-teal)',
+    jenisLabel: 'Jenis Evakuasi Hewan',
+    korbanLabel: 'Apakah Ada Korban Tergigit / Tersengat?',
+    descLabel: 'Catatan Tambahan (Opsional)',
+    descPlaceholder: 'Contoh: Posisi ular di bawah lemari dapur / sarang tawon di plafon teras...',
+    descRequired: false,
+    photoTitle: 'Foto Lokasi Hewan / Sarang',
+    photoSub: 'Foto posisi hewan atau sarang dari jarak aman (maks 3 foto)'
+  },
+  human_rescue: {
+    pageTitle: 'Form Human Rescue',
+    pageSub: 'Pelepasan cincin, orang terjebak/terkunci, kecelakaan, SAR',
+    sec1Title: 'Informasi Penyelamatan (Human Rescue)',
+    sec1Sub: 'Detail kondisi korban / orang yang membutuhkan pertolongan',
+    sec1Icon: 'health_and_safety',
+    sec1IconBg: 'var(--gradient-purple)',
+    jenisLabel: 'Jenis Penyelamatan',
+    korbanLabel: 'Apakah Korban Mengalami Luka / Kondisi Kritis?',
+    descLabel: 'Deskripsi Kondisi & Kronologi',
+    descPlaceholder: 'Ceritakan kondisi korban, lokasi terjebak, atau detail cincin/kecelakaan...',
+    descRequired: true,
+    photoTitle: 'Dokumentasi Lokasi / Kondisi',
+    photoSub: 'Upload foto kondisi untuk persiapan peralatan tim rescue (maks 3 foto)'
+  },
+  lain_lain: {
+    pageTitle: 'Layanan Non-Bencana Lainnya',
+    pageSub: 'Permintaan bantuan darurat umum di wilayah Kabupaten Bantul',
+    sec1Title: 'Detail Permintaan Layanan',
+    sec1Sub: 'Jelaskan jenis bantuan yang dibutuhkan di lokasi',
+    sec1Icon: 'support_agent',
+    sec1IconBg: 'linear-gradient(135deg, #64748B, #475569)',
+    jenisLabel: 'Kategori Layanan',
+    korbanLabel: 'Apakah Ada Korban Terdampak?',
+    descLabel: 'Keterangan Kebutuhan Bantuan',
+    descPlaceholder: 'Jelaskan secara singkat bantuan apa yang diperlukan di lokasi...',
+    descRequired: true,
+    photoTitle: 'Foto Lokasi / Kondisi',
+    photoSub: 'Upload foto lokasi agar petugas dapat memperkirakan peralatan (maks 3 foto)'
+  }
+};
+
+// ============================================
+// 2. ENGINE AKSESIBILITAS & PANDUAN SUARA BAHASA INDONESIA
+// ============================================
+function loadA11yPreferences() {
+  try {
+    var saved = JSON.parse(localStorage.getItem('mrantasi_a11y_prefs') || 'null');
+    if (saved && typeof saved === 'object') {
+      a11yState = Object.assign(a11yState, saved);
+    }
+  } catch (e) {}
+  applyA11yPreferences();
+}
+
+function saveA11yPreferences() {
+  try { localStorage.setItem('mrantasi_a11y_prefs', JSON.stringify(a11yState)); } catch (e) {}
+}
+
+function applyA11yPreferences() {
+  var root = document.documentElement;
+  root.classList.toggle('a11y-large', !!a11yState.largeText);
+  root.classList.toggle('a11y-contrast', !!a11yState.highContrast);
+  root.classList.toggle('a11y-reduce-motion', !!a11yState.reduceMotion);
+
+  if (a11yState.deafMode) {
+    inclusiveFlags.teksWa = true;
+    var pillWa = document.getElementById('pillTeksWaOnly');
+    if (pillWa) pillWa.classList.add('active', 'info');
+  }
+
+  var mapUI = [
+    ['a11yOptAutoVoice', 'a11yStateAutoVoice', a11yState.autoVoice],
+    ['a11yOptLarge', 'a11yStateLarge', a11yState.largeText],
+    ['a11yOptContrast', 'a11yStateContrast', a11yState.highContrast],
+    ['a11yOptDeaf', 'a11yStateDeaf', a11yState.deafMode],
+    ['a11yOptMotion', 'a11yStateMotion', a11yState.reduceMotion]
+  ];
+  mapUI.forEach(function(item) {
+    var btn = document.getElementById(item[0]);
+    var st = document.getElementById(item[1]);
+    if (btn) btn.classList.toggle('active', !!item[2]);
+    if (st) st.textContent = item[2] ? 'AKTIF' : 'OFF';
+  });
+
+  var anyOn = !!(a11yState.autoVoice || a11yState.largeText || a11yState.highContrast || a11yState.deafMode || a11yState.reduceMotion);
+  ['btnA11yMain', 'btnA11yForm'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.toggle('a11y-on', anyOn);
+  });
+}
+
+function toggleA11ySetting(key) {
+  a11yState[key] = !a11yState[key];
+  if (key === 'deafMode' && a11yState.deafMode) {
+    a11yState.autoVoice = false;
+    stopVoiceGuide();
+  }
+  if (key === 'deafMode' && !a11yState.deafMode) {
+    inclusiveFlags.teksWa = false;
+    var pillWa = document.getElementById('pillTeksWaOnly');
+    if (pillWa) pillWa.classList.remove('active', 'info');
+  }
+  saveA11yPreferences();
+  applyA11yPreferences();
+
+  var msgs = {
+    autoVoice: a11yState.autoVoice ? 'Panduan suara otomatis diaktifkan.' : 'Panduan suara otomatis dimatikan.',
+    largeText: a11yState.largeText ? 'Mode teks dan tombol besar diaktifkan.' : 'Ukuran teks kembali normal.',
+    highContrast: a11yState.highContrast ? 'Mode kontras tinggi diaktifkan.' : 'Mode kontras kembali normal.',
+    deafMode: a11yState.deafMode ? 'Mode ramah Tuli dan Wicara aktif. Laporan akan ditandai agar petugas menghubungi lewat pesan teks WhatsApp.' : 'Mode ramah Tuli dan Wicara dimatikan.',
+    reduceMotion: a11yState.reduceMotion ? 'Animasi layar dikurangi.' : 'Animasi normal kembali aktif.'
+  };
+  showToast(msgs[key] || 'Pengaturan diperbarui', 'info', 'Aksesibilitas');
+  if (key === 'autoVoice' && a11yState.autoVoice) speakTextId(msgs[key], true);
+}
+
+function openA11yModal() {
+  applyA11yPreferences();
+  document.getElementById('a11yModal').classList.add('active');
+}
+function closeA11yModal() {
+  document.getElementById('a11yModal').classList.remove('active');
+}
+
+function toggleInclusiveFlag(flag, btnEl) {
+  inclusiveFlags[flag] = !inclusiveFlags[flag];
+  if (btnEl) {
+    btnEl.classList.toggle('active', inclusiveFlags[flag]);
+    btnEl.classList.toggle('info', inclusiveFlags[flag]);
+  }
+  if (a11yState.autoVoice) {
+    var msg = flag === 'evakuasi'
+      ? (inclusiveFlags.evakuasi ? 'Ditandai: ada penyandang disabilitas atau lansia di lokasi.' : 'Tanda kebutuhan evakuasi disabilitas dibatalkan.')
+      : (inclusiveFlags.teksWa ? 'Ditandai: petugas diminta menghubungi lewat pesan teks WhatsApp saja.' : 'Tanda komunikasi teks WhatsApp dibatalkan.');
+    speakTextId(msg, true);
+  }
+}
+
+function resolveIndonesianVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  var voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return cachedIdVoice;
+  cachedIdVoice =
+    voices.find(function(v) { return /^id[-_]ID$/i.test(v.lang) && /google|damayanti|gadis|ardi/i.test(v.name); }) ||
+    voices.find(function(v) { return /^id[-_]ID$/i.test(v.lang); }) ||
+    voices.find(function(v) { return /^id\b/i.test(v.lang) || /indones/i.test(v.name); }) ||
+    null;
+  return cachedIdVoice;
+}
+
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = resolveIndonesianVoice;
+}
+
+function setVoiceBtnSpeakingState(speaking) {
+  isSpeakingNow = !!speaking;
+  ['btnVoiceGuideMain', 'btnVoiceGuideForm'].forEach(function(id) {
+    var b = document.getElementById(id);
+    if (!b) return;
+    b.classList.toggle('speaking', isSpeakingNow);
+    var ic = b.querySelector('.material-icons-round');
+    if (ic) ic.textContent = isSpeakingNow ? 'stop_circle' : 'volume_up';
+  });
+}
+
+function stopVoiceGuide() {
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  setVoiceBtnSpeakingState(false);
+}
+
+function speakTextId(text, force) {
+  if (!text) return;
+  if (!force && (!a11yState.autoVoice || a11yState.deafMode)) return;
+  if (!('speechSynthesis' in window)) {
+    if (force) showToast('Browser ini belum mendukung pembacaan suara otomatis.', 'warning');
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    var utter = new SpeechSynthesisUtterance(String(text));
+    utter.lang = 'id-ID';
+    utter.rate = 0.96;
+    utter.pitch = 1.0;
+    var v = resolveIndonesianVoice();
+    if (v) utter.voice = v;
+    utter.onstart = function() { setVoiceBtnSpeakingState(true); };
+    utter.onend = function() { setVoiceBtnSpeakingState(false); };
+    utter.onerror = function() { setVoiceBtnSpeakingState(false); };
+    window.speechSynthesis.speak(utter);
+  } catch (e) {
+    setVoiceBtnSpeakingState(false);
+  }
+}
+
+function getCurrentScreenVoiceScript() {
+  if (document.getElementById('quickReportModal').classList.contains('active')) {
+    if (document.getElementById('qrSuccessScreen').classList.contains('active')) {
+      return 'Laporan darurat kebakaran sudah diterima oleh Pusdalops dan Damkarmat Bantul. Anda dapat melacak progres atau menyalin nomor tiket.';
+    }
+    return 'Layanan darurat cepat kebakaran. Langkah satu, tunggu lokasi GPS terkunci, atau ketuk tombol gunakan lokasi saat ini. Langkah dua, ambil satu foto kondisi kebakaran dan masukkan nomor WhatsApp aktif, lalu ketuk Kirim Darurat.';
+  }
+  if (document.getElementById('successScreen').classList.contains('active')) {
+    return 'Laporan Anda berhasil terkirim ke Pusdalops BPBD Bantul. Nomor tiket sudah tampil di layar. Ketuk Lacak Progres Tiket Ini untuk memantau petugas.';
+  }
+  if (document.getElementById('ticketTrackerScreen').classList.contains('active')) {
+    return 'Halaman Lacak Tiket. Masukkan nomor tiket laporan Anda, lalu ketuk tombol Lacak untuk melihat status verifikasi, jadwal, dan tim yang bertugas.';
+  }
+  if (document.getElementById('reportWrapper').classList.contains('active')) {
+    var cfg = RUMPUN_UI_CONFIG[currentRumpun] || RUMPUN_UI_CONFIG.bencana;
+    return 'Anda berada di ' + cfg.pageTitle + '. Lengkapi tiga bagian singkat: pertama informasi kejadian, akses jalan truk, nama dan nomor WhatsApp. Kedua tentukan titik lokasi dengan tombol Lokasi GPS Saya atau Pilih di Peta. Ketiga unggah foto jika tersedia, centang pernyataan kebenaran, lalu ketuk Kirim Laporan di bagian bawah. Anda juga bisa memakai tombol Isi dengan Suara pada kolom deskripsi dan alamat.';
+  }
+  return 'Selamat datang di layanan pelaporan MRANTASI BPBD Kabupaten Bantul, gratis dan siaga 24 jam. Pilih jenis layanan di layar: tombol merah paling atas untuk darurat cepat kebakaran. Di bawahnya tersedia Kejadian Bencana, Animal Rescue untuk evakuasi ular atau tawon, Human Rescue, dan Layanan Lain-Lain. Bagian paling bawah untuk Lacak Tiket dan Telepon Darurat 112. Ketuk tombol Akses di kanan atas untuk teks besar, kontras tinggi, atau mode ramah Tuli.';
+}
+
+function toggleVoiceCurrentScreen() {
+  if (isSpeakingNow) {
+    stopVoiceGuide();
+    return;
+  }
+  speakCurrentScreenGuide(true);
+}
+
+function speakCurrentScreenGuide(force) {
+  speakTextId(getCurrentScreenVoiceScript(), force);
+}
+
+function speakSectionHelp(sectionKey) {
+  var scripts = {
+    info: 'Bagian satu, informasi kejadian. Pilih jenis kejadian atau hewan, pilih kondisi akses jalan mobil truk, tandai jika ada korban atau kebutuhan evakuasi disabilitas, lalu isi nama lengkap, nomor WhatsApp aktif, dan deskripsi singkat. Anda bisa mengetuk tombol Isi dengan Suara untuk mendiktekan deskripsi.',
+    lokasi: 'Bagian dua, lokasi kejadian. Ketuk Lokasi GPS Saya untuk mengambil titik otomatis, atau Pilih di Peta untuk menggeser penanda. Alamat, kapanewon, dan kalurahan akan terdeteksi otomatis dan dapat Anda sesuaikan.',
+    foto: 'Bagian tiga, dokumentasi foto. Ketuk kotak Foto 1 sampai 3 untuk melampirkan foto kondisi dari jarak aman, lalu centang kotak pernyataan kebenaran laporan dan tekan tombol Kirim Laporan di bagian bawah layar.'
+  };
+  speakTextId(scripts[sectionKey] || '', true);
+}
+
+// Dikte Suara (Speech-to-Text Bahasa Indonesia)
+function toggleVoiceDictation(targetFieldId, btnId) {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    showToast('Dikte suara belum didukung di browser ini. Gunakan Chrome di Android atau ketik langsung.', 'warning');
+    return;
+  }
+
+  if (activeSpeechRec && activeDictateBtnId === btnId) {
+    try { activeSpeechRec.stop(); } catch (e) {}
+    return;
+  }
+  if (activeSpeechRec) {
+    try { activeSpeechRec.stop(); } catch (e) {}
+  }
+  stopVoiceGuide();
+
+  var btn = document.getElementById(btnId);
+  var field = document.getElementById(targetFieldId);
+  if (!field) return;
+
+  var rec = new SR();
+  rec.lang = 'id-ID';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  activeSpeechRec = rec;
+  activeDictateBtnId = btnId;
+
+  var setBtnListening = function(on) {
+    if (!btn) return;
+    btn.classList.toggle('listening', on);
+    btn.innerHTML = on
+      ? '<span class="material-icons-round">stop</span><span>Mendengarkan...</span>'
+      : '<span class="material-icons-round">mic</span><span>Isi dengan Suara</span>';
+  };
+
+  rec.onstart = function() {
+    setBtnListening(true);
+    showToast('Silakan berbicara dalam bahasa Indonesia...', 'info', 'Dikte Suara Aktif');
+  };
+  rec.onresult = function(ev) {
+    var transcript = (ev.results && ev.results[0] && ev.results[0][0]) ? ev.results[0][0].transcript.trim() : '';
+    if (transcript) {
+      var cur = field.value.trim();
+      field.value = cur ? (cur + ' ' + transcript) : transcript;
+      if (targetFieldId === 'deskripsi') onDeskripsiInput();
+      else updateProgressDots();
+      showToast('Suara berhasil diubah menjadi teks.', 'success');
+    }
+  };
+  rec.onerror = function(ev) {
+    var msg = (ev && ev.error === 'not-allowed')
+      ? 'Izin mikrofon ditolak. Aktifkan izin mikrofon di pengaturan browser.'
+      : 'Suara kurang terdengar, silakan ulangi dengan jelas.';
+    showToast(msg, 'warning');
+  };
+  rec.onend = function() {
+    setBtnListening(false);
+    activeSpeechRec = null;
+    activeDictateBtnId = '';
+  };
+
+  try { rec.start(); } catch (e) { setBtnListening(false); activeSpeechRec = null; }
+}
+
+// ============================================
+// 3. API BRIDGE & NAVIGASI
+// ============================================
+function apiCall(action) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  if (window.MrantasiAPI && typeof MrantasiAPI.call === 'function') {
+    return MrantasiAPI.call.apply(MrantasiAPI, [action].concat(args));
+  }
+  return new Promise(function(resolve, reject) {
+    var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+    runner[action].apply(runner, args);
+  });
+}
+
+function navigateTo(page, params) {
+  stopVoiceGuide();
+  if (window.MrantasiAPI && typeof MrantasiAPI.smoothNavigate === 'function') {
+    MrantasiAPI.smoothNavigate(page, params);
+    return;
+  }
+  var url = WEB_APP_URL + '?page=' + page;
+  if (params) {
+    for (var key in params) {
+      if (params.hasOwnProperty(key)) url += '&' + encodeURIComponent(key) + '=' + encodeURIComponent(params[key]);
+    }
+  }
+  if (window.top !== window.self) window.top.location.href = url;
+  else window.location.href = url;
+}
+
+function selectReportType(type) {
+  stopVoiceGuide();
+  if (type === 'kebakaran') {
+    openQuickReport();
+    return;
+  }
+  switchFormRumpun(type || 'bencana');
+  document.getElementById('triageScreen').style.display = 'none';
+  document.getElementById('ticketTrackerScreen').classList.remove('active');
+  document.getElementById('successScreen').classList.remove('active');
+  document.getElementById('reportWrapper').classList.add('active');
+  document.getElementById('stickySubmitBar').classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (a11yState.autoVoice) speakCurrentScreenGuide(false);
+}
+
+function backToTriage() {
+  stopVoiceGuide();
+  document.getElementById('reportWrapper').classList.remove('active');
+  document.getElementById('stickySubmitBar').classList.remove('active');
+  document.getElementById('ticketTrackerScreen').classList.remove('active');
+  document.getElementById('successScreen').classList.remove('active');
+  document.getElementById('triageScreen').style.display = 'flex';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ============================================
+// 4. INIT & MASTER DATA
+// ============================================
+window.addEventListener('DOMContentLoaded', function() {
+  loadA11yPreferences();
+  setCurrentDateTimeDefaults();
+  loadMasterData();
+
+  document.getElementById('kapanewon').addEventListener('change', function() {
+    populateKelurahanByKapanewon(this.value, '');
+    updateSelectState(this);
+    updateProgressDots();
+  });
+
+  document.getElementById('kelurahan').addEventListener('change', function() {
+    populatePedukuhanByKelurahan(document.getElementById('kapanewon').value, this.value, '');
+    updateSelectState(this);
+    updateProgressDots();
+  });
+
+  document.getElementById('pedukuhan').addEventListener('change', function() {
+    updateSelectState(this);
+  });
+
+  document.getElementById('jumlahKorban').addEventListener('input', updateProgressDots);
+  document.getElementById('qrPhoneNumber').addEventListener('input', checkQuickSubmitReady);
+  document.getElementById('getLocationBtn').addEventListener('click', handleGetGpsLocation);
+  document.getElementById('openMapBtn').addEventListener('click', function() {
+    if (typeof L === 'undefined') {
+      showToast('Library peta gagal dimuat. Periksa koneksi internet Anda.', 'error');
+      return;
+    }
+    openMapModal();
+  });
+  document.getElementById('photoInput').addEventListener('change', handlePhotoFileSelected);
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      if (document.getElementById('a11yModal').classList.contains('active')) closeA11yModal();
+      else if (document.getElementById('mapModal').classList.contains('active')) closeMapModal();
+    }
+  });
+
+  var urlParams = new URLSearchParams(window.location.search || '');
+  var autoTicket = INITIAL_TICKET_FROM_SERVER || urlParams.get('tiket') || '';
+  if (autoTicket) openTrackerWithTicket(autoTicket);
+});
+
+function setCurrentDateTimeDefaults() {
+  var now = new Date();
+  var tglEl = document.getElementById('tanggalKejadian');
+  var wktEl = document.getElementById('waktuKejadian');
+  if (tglEl) tglEl.value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  if (wktEl) wktEl.value = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+}
+
+function loadMasterData() {
+  var applyMaster = function(data) {
+    masterData = data || { jenisBencana: [], alamat: {} };
+    populateJenisByRumpun(currentRumpun);
+    populateKapanewon();
+    if (pendingManualGeo) {
+      var g = pendingManualGeo;
+      pendingManualGeo = null;
+      applyGeoToFormFields(g, false);
+    }
+  };
+
+  var cached = window.MrantasiAPI ? MrantasiAPI.getMasterCache() : null;
+  var hasV6Rumpun = cached && Array.isArray(cached.jenisBencana) && cached.jenisBencana.some(function(j) { return !!j.rumpun; });
+  if (hasV6Rumpun && cached.alamat) {
+    applyMaster(cached);
+    return;
+  }
+
+  apiCall('getMasterData')
+    .then(function(res) {
+      if (res && res.success && res.data) {
+        if (window.MrantasiAPI) MrantasiAPI.setMasterCache(res.data);
+        applyMaster(res.data);
+      } else {
+        showToast('Gagal memuat data master: ' + ((res && res.message) || 'Unknown error'), 'error');
+      }
+    })
+    .catch(function(err) {
+      showToast('Gagal memuat data master: ' + (err && err.message ? err.message : 'Unknown error'), 'error');
+    });
+}
+
+// ============================================
+// 5. ENGINE FORM KONDISIONAL MULTI-LAYANAN
+// ============================================
+function inferClientRumpun(item) {
+  if (item && item.rumpun) return String(item.rumpun).toLowerCase();
+  var n = String((item && item.nama) || '').toLowerCase();
+  if (n.indexOf('kebakaran') > -1) return 'kebakaran';
+  if (n.indexOf('ular') > -1 || n.indexOf('tawon') > -1 || n.indexOf('biawak') > -1 || n.indexOf('kucing') > -1 || n.indexOf('hewan') > -1) return 'animal_rescue';
+  if (n.indexOf('cincin') > -1 || n.indexOf('terjebak') > -1 || n.indexOf('terkunci') > -1 || n.indexOf('kecelakaan') > -1 || n.indexOf('pencarian') > -1 || n.indexOf('sar') > -1) return 'human_rescue';
+  if (n.indexOf('lain') > -1) return 'lain_lain';
+  return 'bencana';
+}
+
+function switchFormRumpun(rumpun) {
+  currentRumpun = RUMPUN_UI_CONFIG[rumpun] ? rumpun : 'bencana';
+  var cfg = RUMPUN_UI_CONFIG[currentRumpun];
+
+  document.querySelectorAll('#rumpunSwitcherBar .rumpun-chip').forEach(function(btn) {
+    btn.classList.toggle('active', btn.getAttribute('data-r') === currentRumpun);
+  });
+
+  document.getElementById('formPageTitle').textContent = cfg.pageTitle;
+  document.getElementById('formPageSubtitle').textContent = cfg.pageSub;
+  document.getElementById('sec1Title').textContent = cfg.sec1Title;
+  document.getElementById('sec1Subtitle').textContent = cfg.sec1Sub;
+  document.getElementById('sec1Icon').textContent = cfg.sec1Icon;
+  document.getElementById('sec1IconBox').style.background = cfg.sec1IconBg;
+  document.getElementById('lblJenisSelect').textContent = cfg.jenisLabel;
+  document.getElementById('lblKorbanQuestion').textContent = cfg.korbanLabel;
+  document.getElementById('lblDeskripsi').textContent = cfg.descLabel;
+  document.getElementById('deskripsi').placeholder = cfg.descPlaceholder;
+  document.getElementById('reqDeskripsiStar').style.display = cfg.descRequired ? 'inline' : 'none';
+  document.getElementById('sec3Title').textContent = cfg.photoTitle;
+  document.getElementById('sec3Subtitle').textContent = cfg.photoSub;
+
+  var isAnimal = currentRumpun === 'animal_rescue';
+  var isLain = currentRumpun === 'lain_lain';
+  document.getElementById('animalRescueBox').classList.toggle('hidden', !isAnimal);
+  document.getElementById('groupJenisSelect').classList.toggle('hidden', isAnimal || isLain);
+  document.getElementById('lainLainSubGroup').classList.toggle('hidden', !isLain);
+
+  if (!isAnimal) populateJenisByRumpun(currentRumpun);
+  updateProgressDots();
+}
+
+function populateJenisByRumpun(rumpun) {
+  var select = document.getElementById('jenisBencana');
+  if (!select) return;
+  var cfg = RUMPUN_UI_CONFIG[rumpun] || RUMPUN_UI_CONFIG.bencana;
+  select.innerHTML = '<option value="" disabled selected>Pilih ' + cfg.jenisLabel.toLowerCase() + '</option>';
+
+  var list = (masterData.jenisBencana || []).filter(function(item) {
+    var r = inferClientRumpun(item);
+    if (rumpun === 'bencana') return r === 'bencana' || r === 'kebakaran';
+    return r === rumpun;
+  });
+
+  if (list.length === 0 && rumpun === 'human_rescue') {
+    list = [
+      { id: '', nama: 'Pelepasan Cincin' },
+      { id: '', nama: 'Orang Terjebak / Terkunci' },
+      { id: '', nama: 'Kecelakaan / Evakuasi Korban' },
+      { id: '', nama: 'Pencarian & Penyelamatan (SAR)' }
+    ];
+  }
+
+  list.forEach(function(item) {
+    var opt = document.createElement('option');
+    opt.value = item.id || ('SUB:' + item.nama);
+    opt.textContent = item.nama;
+    opt.setAttribute('data-nama', item.nama);
+    select.appendChild(opt);
+  });
+  updateSelectState(select);
+}
+
+function onJenisSelectChange() {
+  updateSelectState(document.getElementById('jenisBencana'));
+  updateProgressDots();
+}
+
+function selectAnimalType(val, btnEl) {
+  selectedAnimalType = val;
+  document.querySelectorAll('#animalTypePills .choice-pill').forEach(function(b) { b.classList.remove('active', 'teal'); });
+  if (btnEl) btnEl.classList.add('active', 'teal');
+
+  var isTawon = (val === 'Sarang Tawon');
+  var isLain = (val === 'Lainnya');
+  document.getElementById('animalOtherGroup').classList.toggle('hidden', !isLain);
+  document.getElementById('tawonHeightGroup').classList.toggle('hidden', !isTawon);
+  document.getElementById('tawonNoticeBox').classList.toggle('active', isTawon);
+
+  if (!isTawon) {
+    selectedTawonHeight = '';
+    document.querySelectorAll('#tawonHeightPills .choice-pill').forEach(function(b) { b.classList.remove('active', 'teal'); });
+  } else if (a11yState.autoVoice) {
+    speakTextId('Khusus sarang tawon, penanganan dilaksanakan pada malam hari. Pilih ketinggian sarang terlebih dahulu.', false);
+  }
+  updateProgressDots();
+}
+
+function selectTawonHeight(val, btnEl) {
+  selectedTawonHeight = val;
+  document.querySelectorAll('#tawonHeightPills .choice-pill').forEach(function(b) { b.classList.remove('active', 'teal'); });
+  if (btnEl) btnEl.classList.add('active', 'teal');
+  updateProgressDots();
+}
+
+function selectAksesTruk(val, btnEl) {
+  selectedAksesTruk = val;
+  document.querySelectorAll('#aksesTrukPills .choice-pill').forEach(function(b) { b.classList.remove('active'); });
+  if (btnEl) btnEl.classList.add('active');
+  updateProgressDots();
+}
+
+function selectAdaKorban(val, btnEl) {
+  selectedAdaKorban = val;
+  document.querySelectorAll('#korbanPills .choice-pill').forEach(function(b) { b.classList.remove('active', 'danger'); });
+  if (btnEl) {
+    btnEl.classList.add('active');
+    if (val === 'Ya') btnEl.classList.add('danger');
+  }
+  var wrap = document.getElementById('jumlahKorbanWrap');
+  if (wrap) wrap.classList.toggle('hidden', val !== 'Ya');
+  if (val !== 'Ya') document.getElementById('jumlahKorban').value = '';
+  updateProgressDots();
+}
+
+function onDeskripsiInput() {
+  var el = document.getElementById('deskripsi');
+  var count = el ? el.value.length : 0;
+  document.getElementById('charCount').textContent = count;
+  var counter = document.getElementById('charCounter');
+  counter.className = 'char-counter';
+  if (count > 450) counter.classList.add('warning');
+  if (count >= 500) counter.classList.add('danger');
+  updateProgressDots();
+}
+
+function updateProgressDots() {
+  var d1 = document.getElementById('dot1');
+  var d2 = document.getElementById('dot2');
+  var d3 = document.getElementById('dot3');
+  if (!d1 || !d2 || !d3) return;
+
+  var hasJenis = false;
+  if (currentRumpun === 'animal_rescue') {
+    hasJenis = !!selectedAnimalType &&
+      (selectedAnimalType !== 'Lainnya' || !!document.getElementById('animalOtherInput').value.trim()) &&
+      (selectedAnimalType !== 'Sarang Tawon' || !!selectedTawonHeight);
+  } else if (currentRumpun === 'lain_lain') {
+    hasJenis = !!document.getElementById('lainLainSubInput').value.trim();
+  } else {
+    hasJenis = !!document.getElementById('jenisBencana').value;
+  }
+
+  var sec1Done = hasJenis && !!selectedAksesTruk &&
+    !!document.getElementById('namaPelapor').value.trim() &&
+    document.getElementById('noWa').value.replace(/\D/g, '').length >= 10;
+
+  var sec2Done = !!(selectedLocation.lat && selectedLocation.lng && isInBantul(selectedLocation.lat, selectedLocation.lng) &&
+    document.getElementById('alamat').value.trim() &&
+    document.getElementById('kapanewon').value &&
+    document.getElementById('kelurahan').value);
+
+  var sec3Done = document.getElementById('agreement').checked;
+
+  d1.className = 'progress-dot ' + (sec1Done ? 'completed' : 'active');
+  d2.className = 'progress-dot ' + (sec2Done ? 'completed' : (sec1Done ? 'active' : ''));
+  d3.className = 'progress-dot ' + (sec3Done ? 'completed' : (sec2Done ? 'active' : ''));
+}
+
+// ============================================
+// 6. WILAYAH HIERARKIS & AUTO-DETEKSI KOORDINAT
+// ============================================
+function populateKapanewon() {
+  var select = document.getElementById('kapanewon');
+  select.innerHTML = '<option value="" disabled selected>Pilih Kapanewon</option>';
+  Object.keys(masterData.alamat || {}).sort().forEach(function(kap) {
+    var opt = document.createElement('option');
+    opt.value = kap;
+    opt.textContent = kap;
+    select.appendChild(opt);
+  });
+  updateSelectState(select);
+}
+
+function resetSelectToPlaceholder(selectEl, placeholderText) {
+  selectEl.innerHTML = '<option value="" disabled selected>' + placeholderText + '</option>';
+  selectEl.disabled = true;
+  selectEl.classList.remove('has-value');
+  selectEl.classList.add('placeholder-state');
+}
+
+function populateKelurahanByKapanewon(kapVal, selectedKel) {
+  var kelSel = document.getElementById('kelurahan');
+  var pedSel = document.getElementById('pedukuhan');
+  resetSelectToPlaceholder(kelSel, 'Pilih Kalurahan');
+  resetSelectToPlaceholder(pedSel, 'Pilih Pedukuhan (Opsional)');
+
+  if (kapVal && masterData.alamat && masterData.alamat[kapVal]) {
+    kelSel.disabled = false;
+    Object.keys(masterData.alamat[kapVal]).sort().forEach(function(kel) {
+      var opt = document.createElement('option');
+      opt.value = kel;
+      opt.textContent = kel;
+      if (selectedKel && kel === selectedKel) opt.selected = true;
+      kelSel.appendChild(opt);
+    });
+    if (selectedKel) {
+      kelSel.value = selectedKel;
+      updateSelectState(kelSel);
+      populatePedukuhanByKelurahan(kapVal, selectedKel, '');
+    }
+  }
+}
+
+function populatePedukuhanByKelurahan(kapVal, kelVal, selectedPed) {
+  var pedSel = document.getElementById('pedukuhan');
+  resetSelectToPlaceholder(pedSel, 'Pilih Pedukuhan (Opsional)');
+  if (kapVal && kelVal && masterData.alamat && masterData.alamat[kapVal] && masterData.alamat[kapVal][kelVal]) {
+    pedSel.disabled = false;
+    var list = masterData.alamat[kapVal][kelVal];
+    if (Array.isArray(list)) {
+      list.slice().sort().forEach(function(ped) {
+        var opt = document.createElement('option');
+        opt.value = ped;
+        opt.textContent = ped;
+        if (selectedPed && ped === selectedPed) opt.selected = true;
+        pedSel.appendChild(opt);
+      });
+      if (selectedPed) {
+        pedSel.value = selectedPed;
+        updateSelectState(pedSel);
+      }
+    }
+  }
+}
+
+function updateSelectState(selectElement) {
+  if (!selectElement) return;
+  var hasVal = !!(selectElement.value && selectElement.value !== '');
+  selectElement.classList.toggle('has-value', hasVal);
+  selectElement.classList.toggle('placeholder-state', !hasVal);
+}
+
+function normalizeWilayah(text) {
+  return String(text || '').trim().toUpperCase()
+    .replace(/^(KAPANEWON|KECAMATAN|KALURAHAN|KELURAHAN|DESA)\s+/i, '')
+    .replace(/\s+/g, ' ');
+}
+
+function isInBantul(lat, lng) {
+  return lat >= BANTUL_BOUNDS.latMin && lat <= BANTUL_BOUNDS.latMax &&
+         lng >= BANTUL_BOUNDS.lngMin && lng <= BANTUL_BOUNDS.lngMax;
+}
+
+function setCoordDetectStatus(text, type) {
+  var el = document.getElementById('coordDetectStatus');
+  if (!el) return;
+  el.textContent = text;
+  if (type === 'success') el.style.color = 'var(--success-400)';
+  else if (type === 'error') el.style.color = 'var(--danger-400)';
+  else if (type === 'loading') el.style.color = 'var(--brand-400)';
+  else el.style.color = 'var(--text-tertiary)';
+}
+
+function getGeoInfoFromCoords(lat, lng, callback, timeoutMs) {
+  var fallback = { alamat: lat.toFixed(6) + ', ' + lng.toFixed(6), kapanewon: '', kelurahan: '', candidates: [], failed: true };
+  var finished = false;
+  var done = function(obj) { if (!finished) { finished = true; callback(obj || fallback); } };
+  var timer = setTimeout(function() { done(fallback); }, timeoutMs || 7000);
+
+  try {
+    var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
+      encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng) + '&zoom=18&addressdetails=1&accept-language=id';
+    fetch(url, { headers: { 'Accept': 'application/json' } })
+      .then(function(res) { return res.ok ? res.json() : null; })
+      .then(function(json) {
+        clearTimeout(timer);
+        if (json && (json.address || json.display_name)) {
+          var a = json.address || {};
+          var rawKel = a.village || a.suburb || a.quarter || a.neighbourhood || a.hamlet || '';
+          var rawKap = a.municipality || a.subdistrict || a.city_district || a.district || a.town || '';
+          var parts = [a.road || a.hamlet || a.neighbourhood, rawKel, rawKap].filter(Boolean);
+          var candidates = [];
+          var skip = { country: 1, country_code: 1, postcode: 1, state: 1, region: 1, 'ISO3166-2-lvl4': 1, 'ISO3166-2-lvl3': 1 };
+          Object.keys(a).forEach(function(k) { if (!skip[k] && a[k]) candidates.push(String(a[k]).trim()); });
+          if (json.display_name) {
+            String(json.display_name).split(',').forEach(function(p) { var c = p.trim(); if (c) candidates.push(c); });
+          }
+          done({ alamat: parts.length > 0 ? parts.join(', ') : (json.display_name || fallback.alamat), kapanewon: rawKap, kelurahan: rawKel, candidates: candidates, failed: false });
+        } else {
+          done(fallback);
+        }
+      })
+      .catch(function() { clearTimeout(timer); done(fallback); });
+  } catch (e) { clearTimeout(timer); done(fallback); }
+}
+
+function matchMasterWilayah(rawKap, rawKel, extraCandidates) {
+  var alamatObj = (masterData && masterData.alamat) ? masterData.alamat : {};
+  var kapKeys = Object.keys(alamatObj);
+  if (kapKeys.length === 0) return { kapanewon: rawKap || '', kelurahan: rawKel || '', pedukuhan: '', exactMaster: false };
+
+  var tokens = [];
+  var pushTok = function(v) { var n = normalizeWilayah(v); if (n && tokens.indexOf(n) === -1) tokens.push(n); };
+  pushTok(rawKel);
+  pushTok(rawKap);
+  (extraCandidates || []).forEach(pushTok);
+
+  var kapByNorm = {}, kelIndex = {}, pedIndex = {};
+  kapKeys.forEach(function(kap) {
+    kapByNorm[normalizeWilayah(kap)] = kap;
+    var kels = alamatObj[kap] || {};
+    Object.keys(kels).forEach(function(kel) {
+      var nKel = normalizeWilayah(kel);
+      if (!kelIndex[nKel]) kelIndex[nKel] = [];
+      kelIndex[nKel].push({ kap: kap, kel: kel });
+      (Array.isArray(kels[kel]) ? kels[kel] : []).forEach(function(ped) {
+        var nPed = normalizeWilayah(ped);
+        if (!pedIndex[nPed]) pedIndex[nPed] = [];
+        pedIndex[nPed].push({ kap: kap, kel: kel, ped: ped });
+      });
+    });
+  });
+
+  var hintKap = '';
+  for (var i = 0; i < tokens.length; i++) {
+    if (kapByNorm[tokens[i]] && tokens[i] !== 'BANTUL') { hintKap = kapByNorm[tokens[i]]; break; }
+  }
+  if (!hintKap && tokens.indexOf('BANTUL') > -1 && kapByNorm['BANTUL']) hintKap = kapByNorm['BANTUL'];
+
+  var pickBest = function(list) {
+    if (!list || list.length === 0) return null;
+    if (list.length === 1) return list[0];
+    if (hintKap) {
+      var byHint = list.find(function(x) { return x.kap === hintKap; });
+      if (byHint) return byHint;
+    }
+    return list[0];
+  };
+
+  var matched = null, matchedPed = '';
+  for (var j = 0; j < tokens.length; j++) {
+    if (tokens[j] !== 'BANTUL' && kelIndex[tokens[j]]) { matched = pickBest(kelIndex[tokens[j]]); if (matched) break; }
+  }
+  if (!matched) {
+    for (var p = 0; p < tokens.length; p++) {
+      if (pedIndex[tokens[p]]) {
+        var hit = pickBest(pedIndex[tokens[p]]);
+        if (hit) { matched = { kap: hit.kap, kel: hit.kel }; matchedPed = hit.ped; break; }
+      }
+    }
+  }
+  if (!matched && kelIndex['BANTUL'] && hintKap === kapByNorm['BANTUL']) matched = pickBest(kelIndex['BANTUL']);
+
+  if (matched) {
+    if (!matchedPed) {
+      var pedList = (alamatObj[matched.kap] && alamatObj[matched.kap][matched.kel]) || [];
+      for (var q = 0; q < tokens.length; q++) {
+        var fp = pedList.find(function(pd) { return normalizeWilayah(pd) === tokens[q]; });
+        if (fp) { matchedPed = fp; break; }
+      }
+    }
+    return { kapanewon: matched.kap, kelurahan: matched.kel, pedukuhan: matchedPed, exactMaster: true };
+  }
+  if (hintKap) return { kapanewon: hintKap, kelurahan: '', pedukuhan: '', exactMaster: false };
+  return { kapanewon: rawKap || '', kelurahan: rawKel || '', pedukuhan: '', exactMaster: false };
+}
+
+function applyGeoToFormFields(geo, showNotif) {
+  if (!geo) return;
+  if (!masterData || !masterData.alamat || Object.keys(masterData.alamat).length === 0) {
+    pendingManualGeo = geo;
+    return;
+  }
+
+  var matched = matchMasterWilayah(geo.kapanewon, geo.kelurahan, geo.candidates);
+  var kapSel = document.getElementById('kapanewon');
+
+  if (kapSel && matched.kapanewon && masterData.alamat[matched.kapanewon]) {
+    kapSel.value = matched.kapanewon;
+    updateSelectState(kapSel);
+    populateKelurahanByKapanewon(matched.kapanewon, matched.exactMaster ? matched.kelurahan : '');
+    if (matched.exactMaster && matched.pedukuhan) {
+      populatePedukuhanByKelurahan(matched.kapanewon, matched.kelurahan, matched.pedukuhan);
+    }
+    var lbl = matched.exactMaster
+      ? ('Kal. ' + matched.kelurahan + ', Kap. ' + matched.kapanewon + (matched.pedukuhan ? ' (Dk. ' + matched.pedukuhan + ')' : ''))
+      : ('Kap. ' + matched.kapanewon + ' — silakan pilih kalurahan');
+    setCoordDetectStatus('✓ Wilayah terdeteksi: ' + lbl, 'success');
+    if (showNotif) showToast('Wilayah disesuaikan: ' + lbl, 'info');
+  } else if (geo.failed) {
+    setCoordDetectStatus('Gagal mendeteksi wilayah otomatis. Klik "Deteksi Wilayah" atau pilih manual.', 'error');
+  } else {
+    setCoordDetectStatus('Koordinat valid, silakan pilih Kapanewon & Kalurahan.', 'default');
+  }
+
+  var alamatEl = document.getElementById('alamat');
+  if (alamatEl && geo.alamat && !/^-?\d+\.\d+/.test(String(geo.alamat).trim())) {
+    alamatEl.value = geo.alamat;
+  }
+  updateProgressDots();
+}
+
+function autoFillWilayahFromCoords(lat, lng) {
+  var reqId = ++formGeoReqSeq;
+  setCoordDetectStatus('Mendeteksi alamat, kapanewon & kalurahan...', 'loading');
+  getGeoInfoFromCoords(lat, lng, function(geo) {
+    if (reqId !== formGeoReqSeq) return;
+    applyGeoToFormFields(geo, true);
+  }, 7000);
+}
+
+function setLocation(lat, lng, preloadedGeo, fromManualInput, accuracyOpt) {
+  selectedLocation = { lat: lat, lng: lng, accuracy: accuracyOpt || 0 };
+  if (!fromManualInput) {
+    var latEl = document.getElementById('inputLat');
+    var lngEl = document.getElementById('inputLng');
+    if (latEl) latEl.value = lat.toFixed(6);
+    if (lngEl) lngEl.value = lng.toFixed(6);
+  }
+  document.getElementById('locationBox').classList.add('active');
+  document.getElementById('coordsDisplay').textContent = lat.toFixed(6) + ', ' + lng.toFixed(6);
+  var statusEl = document.getElementById('coordsStatus');
+  if (isInBantul(lat, lng)) {
+    statusEl.className = 'location-display-status';
+    statusEl.innerHTML = '<span class="material-icons-round">check_circle</span><span>Wilayah Bantul</span>';
+    if (preloadedGeo) { formGeoReqSeq++; applyGeoToFormFields(preloadedGeo, true); }
+    else if (!fromManualInput) { autoFillWilayahFromCoords(lat, lng); }
+  } else {
+    statusEl.className = 'location-display-status invalid';
+    statusEl.innerHTML = '<span class="material-icons-round">error</span><span>Di luar Bantul</span>';
+  }
+  updateProgressDots();
+}
+
+function extractCoordPairFromText(rawText) {
+  var m = String(rawText || '').trim().match(/(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)/);
+  if (!m) return null;
+  var lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+  return (isNaN(lat) || isNaN(lng)) ? null : { lat: lat, lng: lng };
+}
+
+function handleManualCoordInput(sourceEl, immediate) {
+  var latEl = document.getElementById('inputLat');
+  var lngEl = document.getElementById('inputLng');
+  if (!latEl || !lngEl) return;
+
+  if (sourceEl && sourceEl.value) {
+    var pair = extractCoordPairFromText(sourceEl.value);
+    if (pair) { latEl.value = pair.lat.toFixed(6); lngEl.value = pair.lng.toFixed(6); }
+  }
+
+  var rawLat = latEl.value.trim().replace(',', '.');
+  var rawLng = lngEl.value.trim().replace(',', '.');
+  if (manualCoordGeoTimer) { clearTimeout(manualCoordGeoTimer); manualCoordGeoTimer = null; }
+
+  if (!rawLat || !rawLng) {
+    selectedLocation = { lat: null, lng: null, accuracy: 0 };
+    document.getElementById('locationBox').classList.remove('active');
+    setCoordDetectStatus('Isi Latitude & Longitude untuk deteksi wilayah otomatis.', 'default');
+    updateProgressDots();
+    return;
+  }
+
+  var lat = parseFloat(rawLat), lng = parseFloat(rawLng);
+  if (isNaN(lat) || isNaN(lng) || !isFinite(lat) || !isFinite(lng)) {
+    selectedLocation = { lat: null, lng: null, accuracy: 0 };
+    setCoordDetectStatus('Format angka koordinat belum valid.', 'error');
+    updateProgressDots();
+    return;
+  }
+
+  setLocation(lat, lng, null, true, 0);
+  if (!isInBantul(lat, lng)) {
+    setCoordDetectStatus('Koordinat di luar wilayah Kabupaten Bantul.', 'error');
+    return;
+  }
+
+  setCoordDetectStatus('Mendeteksi alamat, kapanewon & kalurahan...', 'loading');
+  manualCoordGeoTimer = setTimeout(function() {
+    autoFillWilayahFromCoords(lat, lng);
+  }, immediate ? 150 : 650);
+}
+
+function triggerManualCoordDetect() {
+  var latEl = document.getElementById('inputLat');
+  if (latEl) handleManualCoordInput(latEl, true);
+}
+
+function handleGetGpsLocation() {
+  if (!navigator.geolocation) { showToast('Browser tidak mendukung GPS', 'error'); return; }
+  var btn = document.getElementById('getLocationBtn');
+  btn.classList.add('loading');
+  btn.innerHTML = '<span class="material-icons-round">gps_fixed</span><span>Mengunci GPS...</span>';
+
+  var watchId = null, timeoutId = null, bestAcc = 999, bestPos = null;
+  var resetBtn = function() {
+    btn.classList.remove('loading');
+    btn.innerHTML = '<span class="material-icons-round">gps_fixed</span><span>Lokasi GPS Saya</span>';
+  };
+
+  timeoutId = setTimeout(function() {
+    if (watchId) navigator.geolocation.clearWatch(watchId);
+    resetBtn();
+    if (bestPos && bestAcc < 120) {
+      setLocation(bestPos.coords.latitude, bestPos.coords.longitude, null, false, bestAcc);
+      showToast('Lokasi GPS diambil (akurasi ± ' + bestAcc.toFixed(0) + 'm)', 'info');
+    } else {
+      showToast('GPS belum terkunci akurat. Coba tombol "Pilih di Peta".', 'warning');
+    }
+  }, 15000);
+
+  watchId = navigator.geolocation.watchPosition(
+    function(pos) {
+      var acc = pos.coords.accuracy;
+      if (acc < bestAcc) { bestAcc = acc; bestPos = pos; }
+      if (acc <= 18) {
+        navigator.geolocation.clearWatch(watchId);
+        clearTimeout(timeoutId);
+        resetBtn();
+        setLocation(pos.coords.latitude, pos.coords.longitude, null, false, acc);
+        showToast('Lokasi GPS terkunci! Akurasi ± ' + acc.toFixed(1) + 'm', 'success');
+      }
+    },
+    function() {
+      if (watchId) navigator.geolocation.clearWatch(watchId);
+      if (timeoutId) clearTimeout(timeoutId);
+      resetBtn();
+      showToast('Gagal mengakses GPS. Pastikan izin lokasi aktif.', 'error');
+    },
+    { enableHighAccuracy: true, timeout: 18000, maximumAge: 0 }
+  );
+}
+
+// ============================================
+// 7. MAP PICKER MODAL
+// ============================================
+function openMapModal() {
+  document.getElementById('mapModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+
+  var lat = selectedLocation.lat || -7.8950;
+  var lng = selectedLocation.lng || 110.3500;
+
+  if (!map) {
+    var osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' });
+    var satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '&copy; Esri' });
+    map = L.map('mapPicker', { center: [lat, lng], zoom: 15, layers: [osmLayer], zoomControl: true });
+    L.control.layers({ 'Peta Jalan': osmLayer, 'Satelit': satLayer }, null, { position: 'topright' }).addTo(map);
+    map.on('move', updateMapCoords);
+    map.on('moveend', scheduleMapPreviewGeocode);
+  } else {
+    map.setView([lat, lng], 15);
+  }
+
+  setTimeout(function() {
+    if (map) { map.invalidateSize(); updateMapCoords(); scheduleMapPreviewGeocode(); }
+  }, 220);
+}
+
+function updateMapCoords() {
+  if (!map) return;
+  lastMapPreviewGeo = null;
+  var c = map.getCenter();
+  var valid = isInBantul(c.lat, c.lng);
+  var display = document.getElementById('mapCoordsDisplay');
+  display.className = 'map-coords-display ' + (valid ? 'valid' : 'invalid');
+  display.innerHTML =
+    '<div>' + c.lat.toFixed(6) + ', ' + c.lng.toFixed(6) + '</div>' +
+    '<div style="font-family:inherit;font-size:0.74rem;opacity:0.85;margin-top:2px;">' + (valid ? 'Mendeteksi alamat...' : 'Di luar wilayah Kabupaten Bantul') + '</div>';
+}
+
+function scheduleMapPreviewGeocode() {
+  if (mapGeoDebounceTimer) clearTimeout(mapGeoDebounceTimer);
+  if (!map) return;
+  var c = map.getCenter();
+  if (!isInBantul(c.lat, c.lng)) return;
+
+  var reqId = ++mapGeoReqSeq;
+  mapGeoDebounceTimer = setTimeout(function() {
+    getGeoInfoFromCoords(c.lat, c.lng, function(geo) {
+      if (reqId !== mapGeoReqSeq) return;
+      var modal = document.getElementById('mapModal');
+      if (!modal || !modal.classList.contains('active')) return;
+      lastMapPreviewGeo = geo;
+
+      var matched = matchMasterWilayah(geo.kapanewon, geo.kelurahan, geo.candidates);
+      var wilLabel = [matched.kelurahan ? 'Kal. ' + matched.kelurahan : '', matched.kapanewon ? 'Kap. ' + matched.kapanewon : ''].filter(Boolean).join(', ');
+      var sub = wilLabel || geo.alamat || 'Lokasi valid (Bantul)';
+      document.getElementById('mapCoordsDisplay').innerHTML =
+        '<div>' + c.lat.toFixed(6) + ', ' + c.lng.toFixed(6) + '</div>' +
+        '<div style="font-family:inherit;font-size:0.75rem;margin-top:3px;font-weight:700;">' + escapeHtml(sub) + '</div>';
+    }, 6000);
+  }, 600);
+}
+
+function confirmMapLocation() {
+  if (!map) return;
+  var c = map.getCenter();
+  if (!isInBantul(c.lat, c.lng)) { showToast('Lokasi harus di Kabupaten Bantul', 'error'); return; }
+  var cached = lastMapPreviewGeo;
+  setLocation(c.lat, c.lng, cached, false, 0);
+  closeMapModal();
+  showToast('Lokasi & wilayah diperbarui', 'success');
+}
+
+function closeMapModal() {
+  if (mapGeoDebounceTimer) { clearTimeout(mapGeoDebounceTimer); mapGeoDebounceTimer = null; }
+  document.getElementById('mapModal').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+// ============================================
+// 8. UPLOAD FOTO, VALIDASI, & SUBMIT
+// ============================================
+function triggerPhotoInput(slot) {
+  currentPhotoSlot = slot;
+  document.getElementById('photoInput').click();
+}
+
+function handlePhotoFileSelected(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  if (['image/jpeg', 'image/png', 'image/jpg'].indexOf(file.type) === -1) { showToast('Format harus JPG/PNG', 'error'); e.target.value = ''; return; }
+  if (file.size > 6 * 1024 * 1024) { showToast('Ukuran foto maksimal 6 MB', 'error'); e.target.value = ''; return; }
+  showLoading('Mengompres foto...');
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    compressImage(ev.target.result, 1200, 0.8, function(compressed) {
+      hideLoading();
+      photos[currentPhotoSlot] = compressed;
+      renderPhotoSlot(currentPhotoSlot, compressed);
+      showToast('Foto ditambahkan', 'success');
+    });
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+function compressImage(dataUrl, maxSize, quality, callback) {
+  var img = new Image();
+  img.onload = function() {
+    var canvas = document.createElement('canvas');
+    var w = img.width, h = img.height;
+    if (w > h) { if (w > maxSize) { h = Math.round((h * maxSize) / w); w = maxSize; } }
+    else { if (h > maxSize) { w = Math.round((w * maxSize) / h); h = maxSize; } }
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+    callback(canvas.toDataURL('image/jpeg', quality));
+  };
+  img.onerror = function() { callback(dataUrl); };
+  img.src = dataUrl;
+}
+
+function renderPhotoSlot(slot, dataUrl) {
+  var el = document.querySelector('.photo-slot[data-slot="' + slot + '"]');
+  if (!el) return;
+  el.classList.add('filled');
+  el.querySelectorAll('img, .photo-slot-remove').forEach(function(n) { n.remove(); });
+  var img = document.createElement('img');
+  img.src = dataUrl;
+  img.alt = 'Pratinjau foto ' + (slot + 1);
+  el.appendChild(img);
+  var btn = document.createElement('span');
+  btn.setAttribute('role', 'button');
+  btn.setAttribute('tabindex', '0');
+  btn.setAttribute('aria-label', 'Hapus foto ' + (slot + 1));
+  btn.className = 'photo-slot-remove';
+  btn.innerHTML = '<span class="material-icons-round">close</span>';
+  btn.onclick = function(ev) { ev.stopPropagation(); removePhoto(slot); };
+  btn.onkeydown = function(ev) {
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); removePhoto(slot); }
+  };
+  el.appendChild(btn);
+}
+
+function removePhoto(slot) {
+  photos[slot] = null;
+  var el = document.querySelector('.photo-slot[data-slot="' + slot + '"]');
+  if (!el) return;
+  el.classList.remove('filled');
+  el.querySelectorAll('img, .photo-slot-remove').forEach(function(n) { n.remove(); });
+}
+
+function resolveJenisPayload() {
+  if (currentRumpun === 'animal_rescue') {
+    var hewan = selectedAnimalType === 'Lainnya'
+      ? document.getElementById('animalOtherInput').value.trim()
+      : selectedAnimalType;
+    var subName = hewan ? ('Evakuasi ' + hewan) : '';
+    var match = (masterData.jenisBencana || []).find(function(j) {
+      return inferClientRumpun(j) === 'animal_rescue' && String(j.nama || '').toLowerCase().indexOf(hewan.toLowerCase()) > -1;
+    });
+    return { jenisBencanaId: match ? match.id : '', subJenis: subName, jenisHewan: hewan };
+  }
+  if (currentRumpun === 'lain_lain') {
+    var subLain = document.getElementById('lainLainSubInput').value.trim();
+    var matchLain = (masterData.jenisBencana || []).find(function(j) { return inferClientRumpun(j) === 'lain_lain'; });
+    return { jenisBencanaId: matchLain ? matchLain.id : '', subJenis: subLain, jenisHewan: '' };
+  }
+
+  var sel = document.getElementById('jenisBencana');
+  var val = sel.value || '';
+  var opt = sel.options[sel.selectedIndex];
+  var label = opt ? (opt.getAttribute('data-nama') || opt.textContent) : '';
+  return { jenisBencanaId: val.indexOf('SUB:') === 0 ? '' : val, subJenis: label, jenisHewan: '' };
+}
+
+function validateForm() {
+  if (currentRumpun === 'animal_rescue') {
+    if (!selectedAnimalType) { showToast('Pilih jenis hewan yang akan dievakuasi', 'warning'); return false; }
+    if (selectedAnimalType === 'Lainnya' && !document.getElementById('animalOtherInput').value.trim()) {
+      showToast('Sebutkan jenis hewan terlebih dahulu', 'warning'); return false;
+    }
+    if (selectedAnimalType === 'Sarang Tawon' && !selectedTawonHeight) {
+      showToast('Pilih estimasi ketinggian sarang tawon', 'warning'); return false;
+    }
+  } else if (currentRumpun === 'lain_lain') {
+    if (!document.getElementById('lainLainSubInput').value.trim()) {
+      showToast('Tuliskan kebutuhan layanan / kejadian terlebih dahulu', 'warning'); return false;
+    }
+  } else {
+    if (!document.getElementById('jenisBencana').value) { showToast('Pilih jenis kejadian', 'warning'); return false; }
+  }
+
+  if (!selectedAksesTruk) { showToast('Pilih kondisi akses jalan untuk mobil truk besar', 'warning'); return false; }
+  if (!document.getElementById('tanggalKejadian').value || !document.getElementById('waktuKejadian').value) {
+    showToast('Lengkapi tanggal dan waktu kejadian', 'warning'); return false;
+  }
+  if (!document.getElementById('namaPelapor').value.trim()) { showToast('Nama lengkap pelapor wajib diisi', 'warning'); return false; }
+  if (document.getElementById('noWa').value.replace(/\D/g, '').length < 10) { showToast('Nomor WhatsApp minimal 10 digit', 'warning'); return false; }
+
+  var desc = document.getElementById('deskripsi').value.trim();
+  if (currentRumpun !== 'animal_rescue' && desc.length < 10) {
+    showToast('Mohon tuliskan deskripsi/kronologi minimal 10 karakter', 'warning'); return false;
+  }
+
+  if (!selectedLocation.lat || !selectedLocation.lng) { showToast('Tentukan titik lokasi (GPS, Peta, atau Koordinat)', 'warning'); return false; }
+  if (!isInBantul(selectedLocation.lat, selectedLocation.lng)) { showToast('Lokasi harus berada di wilayah Kabupaten Bantul', 'error'); return false; }
+  if (!document.getElementById('alamat').value.trim()) { showToast('Isi alamat / patokan lokasi', 'warning'); return false; }
+  if (!document.getElementById('kapanewon').value || !document.getElementById('kelurahan').value) {
+    showToast('Pilih Kapanewon dan Kalurahan kejadian', 'warning'); return false;
+  }
+  if (!document.getElementById('agreement').checked) { showToast('Centang pernyataan kebenaran laporan', 'warning'); return false; }
+  return true;
+}
+
+function handleSubmit() {
+  if (!validateForm()) return;
+  var resolved = resolveJenisPayload();
+  var jmlKorban = selectedAdaKorban === 'Ya' ? (parseInt(document.getElementById('jumlahKorban').value, 10) || 1) : 0;
+
+  var rawDesc = document.getElementById('deskripsi').value.trim();
+  var a11yNotes = [];
+  if (inclusiveFlags.evakuasi) a11yNotes.push('Ada penyandang disabilitas/lansia butuh evakuasi khusus');
+  if (inclusiveFlags.teksWa || a11yState.deafMode) a11yNotes.push('Hubungi via teks WhatsApp saja (Ramah Tuli/Wicara)');
+  var finalDesc = rawDesc;
+  if (a11yNotes.length > 0) {
+    finalDesc = (rawDesc ? (rawDesc + ' ') : '') + '[AKSESIBILITAS: ' + a11yNotes.join('; ') + ']';
+  }
+
+  var payload = {
+    rumpunLayanan: currentRumpun,
+    jenisBencanaId: resolved.jenisBencanaId,
+    subJenis: resolved.subJenis,
+    jenisHewan: resolved.jenisHewan,
+    ketinggianSarang: selectedTawonHeight,
+    aksesTruk: selectedAksesTruk,
+    adaKorban: selectedAdaKorban,
+    jumlahKorban: jmlKorban,
+    tanggal: document.getElementById('tanggalKejadian').value,
+    waktu: document.getElementById('waktuKejadian').value,
+    namaPelapor: document.getElementById('namaPelapor').value.trim(),
+    noWa: document.getElementById('noWa').value.replace(/\D/g, ''),
+    deskripsi: finalDesc,
+    lat: selectedLocation.lat,
+    lng: selectedLocation.lng,
+    gpsAccuracy: selectedLocation.accuracy || 0,
+    alamat: document.getElementById('alamat').value.trim(),
+    kapanewon: document.getElementById('kapanewon').value,
+    kelurahan: document.getElementById('kelurahan').value,
+    pedukuhan: document.getElementById('pedukuhan').value,
+    rt: document.getElementById('rt').value.trim(),
+    photos: photos.filter(function(p) { return p !== null; })
+  };
+
+  showLoading('Mengirim laporan ke Pusdalops...');
+  var btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.classList.add('loading');
+  btn.innerHTML = '<span class="material-icons-round">hourglass_empty</span><span>Mengirim...</span>';
+
+  var restore = function() {
+    hideLoading();
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    btn.innerHTML = '<span class="material-icons-round">send</span><span>Kirim Laporan</span>';
+  };
+
+  apiCall('submitLaporan', payload)
+    .then(function(res) {
+      restore();
+      if (res && res.success) {
+        var ticketId = (res.data && (res.data.laporanId || res.data.id)) || '';
+        lastSubmittedTicketId = ticketId;
+        saveRecentTicket(ticketId);
+        document.getElementById('reportIdDisplay').textContent = ticketId || '-';
+        var subMsg = (currentRumpun === 'animal_rescue' && selectedAnimalType === 'Sarang Tawon')
+          ? 'Laporan evakuasi sarang tawon diterima. Penanganan dilaksanakan malam hari dan petugas akan menghubungi WhatsApp Anda sebelum berangkat.'
+          : 'Terima kasih. Pusdalops BPBD Bantul akan segera memverifikasi dan meneruskan laporan Anda ke sektor/unsur terkait.';
+        document.getElementById('successSubtitleMsg').textContent = subMsg;
+        document.getElementById('reportWrapper').classList.remove('active');
+        document.getElementById('stickySubmitBar').classList.remove('active');
+        document.getElementById('successScreen').classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (a11yState.autoVoice) speakCurrentScreenGuide(false);
+      } else {
+        showToast((res && res.message) || 'Gagal mengirim laporan', 'error');
+      }
+    })
+    .catch(function(err) {
+      restore();
+      showToast('Error: ' + (err && err.message ? err.message : 'Gagal mengirim'), 'error');
+    });
+}
+
+function resetForm() {
+  document.getElementById('reportForm').reset();
+  selectedAnimalType = '';
+  selectedTawonHeight = '';
+  selectedAksesTruk = '';
+  selectedAdaKorban = 'Tidak';
+  inclusiveFlags = { evakuasi: false, teksWa: !!a11yState.deafMode };
+  document.querySelectorAll('.choice-pill').forEach(function(b) { b.classList.remove('active', 'teal', 'danger', 'info'); });
+  var noKorbanBtn = document.querySelector('#korbanPills .choice-pill[data-val="Tidak"]');
+  if (noKorbanBtn) noKorbanBtn.classList.add('active');
+  if (inclusiveFlags.teksWa) {
+    var pillWa = document.getElementById('pillTeksWaOnly');
+    if (pillWa) pillWa.classList.add('active', 'info');
+  }
+  document.getElementById('animalOtherGroup').classList.add('hidden');
+  document.getElementById('tawonHeightGroup').classList.add('hidden');
+  document.getElementById('tawonNoticeBox').classList.remove('active');
+  document.getElementById('jumlahKorbanWrap').classList.add('hidden');
+
+  resetSelectToPlaceholder(document.getElementById('kelurahan'), 'Pilih Kalurahan');
+  resetSelectToPlaceholder(document.getElementById('pedukuhan'), 'Pilih Pedukuhan (Opsional)');
+  photos = [null, null, null];
+  [0, 1, 2].forEach(removePhoto);
+  selectedLocation = { lat: null, lng: null, accuracy: 0 };
+  document.getElementById('inputLat').value = '';
+  document.getElementById('inputLng').value = '';
+  document.getElementById('locationBox').classList.remove('active');
+  setCoordDetectStatus('Tip: Bisa tempel koordinat (-7.8950, 110.3500) atau tautan Google Maps.', 'default');
+  setCurrentDateTimeDefaults();
+  document.getElementById('charCount').textContent = '0';
+  document.getElementById('charCounter').className = 'char-counter';
+
+  switchFormRumpun(currentRumpun);
+  document.getElementById('successScreen').classList.remove('active');
+  document.getElementById('reportWrapper').classList.add('active');
+  document.getElementById('stickySubmitBar').classList.add('active');
+  updateProgressDots();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ============================================
+// 9. QUICK REPORT KEBAKARAN DARURAT CEPAT (FALLBACK GPS ANTI-STUCK)
+// ============================================
+function openQuickReport() {
+  document.getElementById('quickReportModal').classList.add('active');
+  document.getElementById('qrFormBody').style.display = 'flex';
+  document.getElementById('qrFooter').style.display = 'flex';
+  document.getElementById('qrSuccessScreen').classList.remove('active');
+  resetQuickReportButton();
+  startGpsLock();
+  if (a11yState.autoVoice) speakCurrentScreenGuide(false);
+}
+
+function closeQuickReport() {
+  stopVoiceGuide();
+  document.getElementById('quickReportModal').classList.remove('active');
+  if (quickGpsWatchId) { navigator.geolocation.clearWatch(quickGpsWatchId); quickGpsWatchId = null; }
+  if (quickGpsFallbackTimer) { clearTimeout(quickGpsFallbackTimer); quickGpsFallbackTimer = null; }
+  if (quickSubmitTimeout) { clearTimeout(quickSubmitTimeout); quickSubmitTimeout = null; }
+  quickGpsLocked = false;
+  quickGpsData = { lat: null, lng: null, accuracy: 99 };
+  quickPhotoBase64 = null;
+  selectedQrAkses = '';
+  document.getElementById('qrStep2').style.display = 'none';
+  document.getElementById('qrUseCurrentGpsBtn').classList.add('hidden');
+  document.getElementById('qrPhoneNumber').value = '';
+  document.querySelectorAll('#qrAksesPills .choice-pill').forEach(function(b) { b.classList.remove('active'); });
+  var area = document.getElementById('qrCameraArea');
+  area.classList.remove('captured');
+  area.innerHTML = '<span class="material-icons-round">add_a_photo</span><span>Ketuk untuk ambil foto kebakaran</span>';
+  resetQuickReportButton();
+}
+
+function selectQrAkses(val, btnEl) {
+  selectedQrAkses = (selectedQrAkses === val) ? '' : val;
+  document.querySelectorAll('#qrAksesPills .choice-pill').forEach(function(b) { b.classList.remove('active'); });
+  if (selectedQrAkses && btnEl) btnEl.classList.add('active');
+}
+
+function trackQuickReportTicket() {
+  var code = lastSubmittedTicketId;
+  closeQuickReport();
+  openTrackerWithTicket(code);
+}
+
+function resetQuickReportButton() {
+  var btn = document.getElementById('qrSubmitBtn');
+  var info = document.getElementById('qrLoadingInfo');
+  btn.classList.remove('is-loading');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="material-icons-round">send</span><span id="qrSubmitBtnText">Kirim Darurat</span>';
+  info.classList.remove('active');
+  checkQuickSubmitReady();
+}
+
+function lockQuickGpsStep2(accVal) {
+  if (quickGpsWatchId) { navigator.geolocation.clearWatch(quickGpsWatchId); quickGpsWatchId = null; }
+  if (quickGpsFallbackTimer) { clearTimeout(quickGpsFallbackTimer); quickGpsFallbackTimer = null; }
+  quickGpsLocked = true;
+  document.getElementById('qrUseCurrentGpsBtn').classList.add('hidden');
+  var radar = document.getElementById('gpsRadar');
+  var text = document.getElementById('gpsAccuracyText');
+  var hint = document.getElementById('gpsHint');
+  radar.className = 'gps-radar locked';
+  text.className = 'gps-status-text locked';
+  text.textContent = 'Terkunci: ± ' + Number(accVal || 0).toFixed(1) + 'm';
+  hint.textContent = isInBantul(quickGpsData.lat, quickGpsData.lng)
+    ? 'Lokasi valid (Bantul). Ambil foto & isi nomor WA.'
+    : 'Peringatan: Koordinat terdeteksi di luar Kabupaten Bantul.';
+  document.getElementById('qrStep2').style.display = 'block';
+  checkQuickSubmitReady();
+  if (a11yState.autoVoice) speakTextId('Lokasi GPS berhasil terkunci. Silakan ambil satu foto kebakaran dan isi nomor WhatsApp Anda.', false);
+}
+
+function forceUseQuickGps() {
+  if (quickGpsData.lat && quickGpsData.lng) {
+    lockQuickGpsStep2(quickGpsData.accuracy);
+  } else {
+    showToast('Belum ada koordinat GPS yang diterima.', 'warning');
+  }
+}
+
+function startGpsLock() {
+  var radar = document.getElementById('gpsRadar');
+  var text = document.getElementById('gpsAccuracyText');
+  var hint = document.getElementById('gpsHint');
+  var useBtn = document.getElementById('qrUseCurrentGpsBtn');
+  radar.className = 'gps-radar scanning';
+  text.className = 'gps-status-text searching';
+  text.textContent = 'Mencari Sinyal GPS...';
+  hint.textContent = 'Pastikan GPS aktif dan Anda di area terbuka';
+  useBtn.classList.add('hidden');
+  document.getElementById('qrStep2').style.display = 'none';
+  document.getElementById('qrSubmitBtn').disabled = true;
+
+  if (!navigator.geolocation) {
+    text.textContent = 'GPS Tidak Didukung';
+    text.className = 'gps-status-text error';
+    return;
+  }
+
+  // Fallback otomatis 12 detik agar pelapor dalam ruangan tidak terjebak radar
+  if (quickGpsFallbackTimer) clearTimeout(quickGpsFallbackTimer);
+  quickGpsFallbackTimer = setTimeout(function() {
+    if (!quickGpsLocked && quickGpsData.lat && quickGpsData.lng && quickGpsData.accuracy <= 150) {
+      lockQuickGpsStep2(quickGpsData.accuracy);
+    }
+  }, 12000);
+
+  quickGpsWatchId = navigator.geolocation.watchPosition(
+    function(pos) {
+      var acc = pos.coords.accuracy;
+      if (!quickGpsData.lat || acc <= quickGpsData.accuracy) {
+        quickGpsData = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: acc };
+      }
+      if (acc <= 18) {
+        lockQuickGpsStep2(acc);
+      } else {
+        text.className = 'gps-status-text searching';
+        text.textContent = 'Akurasi: ± ' + acc.toFixed(1) + 'm';
+        hint.textContent = 'Menunggu sinyal lebih presisi, atau ketuk tombol di bawah';
+        if (acc <= 150) useBtn.classList.remove('hidden');
+      }
+    },
+    function(err) {
+      text.textContent = 'Gagal Kunci GPS';
+      text.className = 'gps-status-text error';
+      hint.textContent = err.message;
+    },
+    { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }
+  );
+}
+
+function handleQuickPhoto(input) {
+  var file = input.files[0];
+  if (!file) return;
+  if (file.size > 6 * 1024 * 1024) { showToast('Maks 6 MB', 'error'); return; }
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    compressImage(e.target.result, 1024, 0.72, function(compressed) {
+      quickPhotoBase64 = compressed;
+      var area = document.getElementById('qrCameraArea');
+      area.classList.add('captured');
+      area.innerHTML = '<img src="' + compressed + '" alt="Foto kebakaran terlampir" /><div class="qr-camera-badge"><span class="material-icons-round">check</span> Foto Terlampir</div>';
+      checkQuickSubmitReady();
+    });
+  };
+  reader.readAsDataURL(file);
+}
+
+function checkQuickSubmitReady() {
+  var phone = document.getElementById('qrPhoneNumber').value.replace(/\D/g, '');
+  document.getElementById('qrSubmitBtn').disabled = !(quickGpsLocked && quickPhotoBase64 && phone.length >= 10);
+}
+
+function submitQuickReport() {
+  var btn = document.getElementById('qrSubmitBtn');
+  var info = document.getElementById('qrLoadingInfo');
+  if (btn.disabled || btn.classList.contains('is-loading')) return;
+  if (!isInBantul(quickGpsData.lat, quickGpsData.lng)) {
+    showToast('Lokasi GPS berada di luar wilayah Kabupaten Bantul', 'error'); return;
+  }
+
+  btn.disabled = true;
+  btn.classList.add('is-loading');
+  btn.innerHTML = '<span class="material-icons-round">hourglass_empty</span><span>Mengirim Darurat...</span>';
+  info.classList.add('active');
+
+  if (quickSubmitTimeout) clearTimeout(quickSubmitTimeout);
+  quickSubmitTimeout = setTimeout(function() {
+    resetQuickReportButton();
+    showToast('Waktu habis, silakan coba kirim ulang', 'error');
+  }, 60000);
+
+  getGeoInfoFromCoords(quickGpsData.lat, quickGpsData.lng, function(geo) {
+    var matchedWil = matchMasterWilayah(geo.kapanewon, geo.kelurahan, geo.candidates);
+    var alamatTxt = geo.alamat;
+    if (a11yState.deafMode) alamatTxt += ' [RAMAH TULI: Hubungi via Teks WA]';
+    var data = {
+      lat: quickGpsData.lat,
+      lng: quickGpsData.lng,
+      gpsAccuracy: quickGpsData.accuracy,
+      fotoBase64: quickPhotoBase64,
+      noWa: document.getElementById('qrPhoneNumber').value.replace(/\D/g, ''),
+      alamatTeksis: alamatTxt,
+      kapanewon: matchedWil.kapanewon,
+      kelurahan: matchedWil.kelurahan,
+      aksesTruk: selectedQrAkses
+    };
+
+    apiCall('submitLaporanCepat', data)
+      .then(function(res) {
+        if (quickSubmitTimeout) { clearTimeout(quickSubmitTimeout); quickSubmitTimeout = null; }
+        if (res && res.success) {
+          var ticketId = (res.data && (res.data.laporanId || res.data.id)) || '';
+          lastSubmittedTicketId = ticketId;
+          saveRecentTicket(ticketId);
+          document.getElementById('qrFormBody').style.display = 'none';
+          document.getElementById('qrFooter').style.display = 'none';
+          document.getElementById('qrSuccessScreen').classList.add('active');
+          document.getElementById('qrReportIdDisplay').textContent = ticketId || '-';
+          if (a11yState.autoVoice) speakCurrentScreenGuide(false);
+        } else {
+          resetQuickReportButton();
+          showToast((res && res.message) || 'Gagal mengirim laporan', 'error');
+        }
+      })
+      .catch(function(err) {
+        if (quickSubmitTimeout) { clearTimeout(quickSubmitTimeout); quickSubmitTimeout = null; }
+        resetQuickReportButton();
+        showToast('Error: ' + (err && err.message ? err.message : 'Gagal mengirim'), 'error');
+      });
+  }, 3500);
+}
+
+// ============================================
+// 10. LACAK TIKET PUBLIK
+// ============================================
+function openTicketTracker() {
+  stopVoiceGuide();
+  document.getElementById('triageScreen').style.display = 'none';
+  document.getElementById('reportWrapper').classList.remove('active');
+  document.getElementById('stickySubmitBar').classList.remove('active');
+  document.getElementById('successScreen').classList.remove('active');
+  document.getElementById('ticketTrackerScreen').classList.add('active');
+  renderRecentTicketChips();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  var inp = document.getElementById('ticketSearchInput');
+  if (inp && !inp.value) inp.focus();
+  if (a11yState.autoVoice) speakCurrentScreenGuide(false);
+}
+
+function closeTicketTracker() { backToTriage(); }
+
+function openTrackerWithTicket(code) {
+  openTicketTracker();
+  var clean = String(code || '').trim().toUpperCase();
+  if (clean) {
+    document.getElementById('ticketSearchInput').value = clean;
+    runTicketTracking();
+  }
+}
+
+function saveRecentTicket(ticketId) {
+  var clean = String(ticketId || '').trim().toUpperCase();
+  if (!clean) return;
+  try {
+    var list = JSON.parse(localStorage.getItem('mrantasi_recent_tickets') || '[]');
+    if (!Array.isArray(list)) list = [];
+    list = list.filter(function(t) { return t !== clean; });
+    list.unshift(clean);
+    localStorage.setItem('mrantasi_recent_tickets', JSON.stringify(list.slice(0, 6)));
+  } catch (e) {}
+}
+
+function renderRecentTicketChips() {
+  var wrap = document.getElementById('ticketRecentWrap');
+  if (!wrap) return;
+  var list = [];
+  try { list = JSON.parse(localStorage.getItem('mrantasi_recent_tickets') || '[]'); } catch (e) {}
+  if (!Array.isArray(list) || list.length === 0) { wrap.classList.remove('active'); return; }
+  wrap.classList.add('active');
+  wrap.innerHTML = '<span>Riwayat tiket Anda:</span>' + list.map(function(code) {
+    var safeHtml = escapeHtml(code);
+    var safeAttr = escapeJsAttr(code);
+    return '<button type="button" class="tracker-chip" onclick="openTrackerWithTicket(\'' + safeAttr + '\')">' + safeHtml + '</button>';
+  }).join('');
+}
+
+function copyTextHelper(text, msg) {
+  if (!text) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() { showToast(msg, 'success'); }).catch(function() {});
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast(msg, 'success'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+}
+
+function copyTicketCode(code) {
+  var c = String(code || '').trim().toUpperCase();
+  if (c) copyTextHelper(c, 'Nomor tiket ' + c + ' disalin');
+}
+
+function copyTicketLink(code) {
+  var c = String(code || '').trim().toUpperCase();
+  if (!c) return;
+  var base = WEB_APP_URL || (window.location.origin + window.location.pathname);
+  var url = base + (base.indexOf('?') > -1 ? '&' : '?') + 'page=laporan&tiket=' + encodeURIComponent(c);
+  copyTextHelper(url, 'Tautan pelacakan tiket disalin');
+}
+
+function formatTicketDateWIB(val) {
+  if (!val) return '';
+  try {
+    var d = new Date(val);
+    if (isNaN(d.getTime())) return String(val);
+    return new Intl.DateTimeFormat('id-ID', {
+      timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    }).format(d) + ' WIB';
+  } catch (e) { return ''; }
+}
+
+function formatMainStatusLabel(st) {
+  var map = {
+    menunggu_verifikasi: 'Menunggu Verifikasi Pusdalops',
+    terverifikasi: 'Terverifikasi — Menyiapkan Tim',
+    terjadwal: 'Dijadwalkan Penanganan',
+    ditindaklanjuti: 'Sedang Ditangani Tim Lapangan',
+    selesai: 'Pelayanan Selesai',
+    ditolak: 'Laporan Ditolak'
+  };
+  return map[String(st || '').toLowerCase()] || st;
+}
+
+function formatTaskStatusLabel(st) {
+  var map = {
+    ditugaskan: 'Menunggu Respons Sektor',
+    diterima: 'Tugas Diterima',
+    otw: 'Menuju Lokasi (OTW)',
+    di_lokasi: 'Penanganan di Lokasi',
+    selesai: 'Selesai',
+    tidak_dapat_merespons: 'Dialihkan'
+  };
+  return map[String(st || '').toLowerCase()] || st;
+}
+
+function runTicketTracking() {
+  var inp = document.getElementById('ticketSearchInput');
+  var out = document.getElementById('ticketResultContainer');
+  var btn = document.getElementById('ticketSearchBtn');
+  var code = inp.value.trim().toUpperCase();
+  if (!code) {
+    out.innerHTML = '<div class="tracker-alert-box">Masukkan nomor tiket Anda terlebih dahulu (misal: <strong>AR-20261216-001</strong>).</div>';
+    return;
+  }
+
+  btn.disabled = true;
+  out.innerHTML = '<div style="text-align:center;padding:1.75rem;color:var(--text-secondary);font-size:0.86rem;">Mencari tiket <strong>' + escapeHtml(code) + '</strong>...</div>';
+
+  apiCall('trackLaporanByTicket', code)
+    .then(function(res) {
+      btn.disabled = false;
+      if (!res || !res.success || !res.data) {
+        out.innerHTML = '<div class="tracker-alert-box"><strong>Tiket tidak ditemukan:</strong> ' + escapeHtml((res && res.message) || 'Periksa kembali kode tiket Anda.') + '</div>';
+        return;
+      }
+      saveRecentTicket(res.data.ticket);
+      renderRecentTicketChips();
+      renderTicketResult(res.data);
+      if (a11yState.autoVoice) {
+        speakTextId('Tiket ' + res.data.ticket + ', status saat ini: ' + formatMainStatusLabel(res.data.status), false);
+      }
+    })
+    .catch(function(err) {
+      btn.disabled = false;
+      out.innerHTML = '<div class="tracker-alert-box">Gagal menghubungi server: ' + escapeHtml(err && err.message ? err.message : 'Unknown error') + '</div>';
+    });
+}
+
+function renderTicketResult(d) {
+  var out = document.getElementById('ticketResultContainer');
+  var st = String(d.status || 'menunggu_verifikasi').toLowerCase();
+  var wilayahText = [d.kelurahan ? 'Kal. ' + d.kelurahan : '', d.kapanewon ? 'Kap. ' + d.kapanewon : ''].filter(Boolean).join(', ');
+
+  var rejectHtml = (st === 'ditolak')
+    ? '<div class="tracker-alert-box"><strong>Alasan Penolakan Pusdalops:</strong><br>' + escapeHtml(d.alasan_tolak || 'Laporan tidak dapat diproses.') + '</div>'
+    : '';
+  var scheduleHtml = (st === 'terjadwal' && d.jadwal_penanganan)
+    ? '<div class="tracker-schedule-box"><strong>🗓️ Jadwal Penanganan:</strong> ' + escapeHtml(d.jadwal_penanganan) + '<br><span style="font-size:0.78rem;opacity:0.9;">Petugas akan menghubungi WhatsApp Anda terlebih dahulu sebelum menuju lokasi.</span></div>'
+    : '';
+
+  var tlHtml = '<div class="tracker-tl-list">' + (d.timeline || []).map(function(item) {
+    var cls = 'tracker-tl-step' + (item.rejected ? ' rejected' : (item.done ? ' done' : ''));
+    return (
+      '<div class="' + cls + '">' +
+        '<span class="tracker-tl-dot"></span>' +
+        '<div class="tracker-tl-title">' + escapeHtml(item.step) + (item.time ? '<span class="tracker-tl-time">' + escapeHtml(formatTicketDateWIB(item.time)) + '</span>' : '') + '</div>' +
+        '<div class="tracker-tl-desc">' + escapeHtml(item.detail || '') + '</div>' +
+      '</div>'
+    );
+  }).join('') + '</div>';
+
+  var unitsHtml = '';
+  if (Array.isArray(d.penugasan) && d.penugasan.length > 0) {
+    unitsHtml = '<h3 style="font-size:0.88rem;font-weight:700;color:var(--text-primary);margin-top:1rem;">Sektor &amp; Unsur Bertugas (' + d.penugasan.length + ')</h3>' +
+      d.penugasan.map(function(u) {
+        var ust = String(u.status_tugas || 'ditugaskan').toLowerCase();
+        var lastTs = u.completed_at || u.arrived_at || u.otw_at || u.accepted_at || u.assigned_at;
+        return (
+          '<div class="tracker-unit-card">' +
+            '<div>' +
+              '<div style="font-size:0.85rem;font-weight:700;">' + escapeHtml(u.lembaga_nama) + '</div>' +
+              '<div style="font-size:0.73rem;color:var(--text-tertiary);">' + escapeHtml(u.kategori_unsur || 'Tim Relawan') + (u.urutan_wmk ? ' &middot; WMK ' + u.urutan_wmk : '') + (lastTs ? ' &middot; ' + escapeHtml(formatTicketDateWIB(lastTs)) : '') + '</div>' +
+              (u.catatan_sektor ? '<div style="font-size:0.76rem;color:var(--text-secondary);margin-top:3px;">Catatan: ' + escapeHtml(u.catatan_sektor) + '</div>' : '') +
+            '</div>' +
+            '<span class="task-status-pill st-' + escapeHtml(ust) + '">' + escapeHtml(formatTaskStatusLabel(ust)) + '</span>' +
+          '</div>'
+        );
+      }).join('');
+  }
+
+  out.innerHTML =
+    '<div class="tracker-status-hero st-' + escapeHtml(st) + '">' +
+      '<div>' +
+        '<div style="font-size:0.7rem;font-weight:800;opacity:0.9;letter-spacing:0.06em;">TIKET ' + escapeHtml(d.ticket) + '</div>' +
+        '<div style="font-size:1.1rem;font-weight:800;margin-top:2px;">' + escapeHtml(formatMainStatusLabel(st)) + '</div>' +
+        '<div style="font-size:0.8rem;opacity:0.95;margin-top:3px;">' + escapeHtml(d.jenisBencana) + (wilayahText ? ' &middot; ' + escapeHtml(wilayahText) : '') + '</div>' +
+      '</div>' +
+      '<button type="button" class="btn-copy-chip" onclick="runTicketTracking()" style="background:rgba(255,255,255,0.16);border-color:rgba(255,255,255,0.35);color:#fff;">' +
+        '<span class="material-icons-round">refresh</span>Segarkan' +
+      '</button>' +
+    '</div>' +
+    rejectHtml + scheduleHtml +
+    '<div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:0.85rem;line-height:1.55;">' +
+      '<strong style="color:var(--text-primary);">Lokasi:</strong> ' + escapeHtml(d.alamat || '-') + '<br>' +
+      (d.akses_truk ? '<strong style="color:var(--text-primary);">Akses Jalan:</strong> ' + escapeHtml(d.akses_truk) + '<br>' : '') +
+      '<strong style="color:var(--text-primary);">Waktu Lapor:</strong> ' + escapeHtml(formatTicketDateWIB(d.tanggal)) +
+    '</div>' +
+    '<h3 style="font-size:0.88rem;font-weight:700;color:var(--text-primary);">Linimasa Penanganan</h3>' +
+    tlHtml + unitsHtml;
+}
+
+// ============================================
+// 11. UTILITIES (ESCAPE, TOAST + AUTO-VOICE, LOADING)
+// ============================================
+function escapeHtml(text) {
+  if (text === null || text === undefined) return '';
+  var map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+  return String(text).replace(/[&<>"']/g, function(m) { return map[m]; });
+}
+
+function escapeJsAttr(text) {
+  if (text === null || text === undefined) return '';
+  return escapeHtml(String(text).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+}
+
+function dismissToast(btn) {
+  var toast = btn && btn.parentElement;
+  if (toast) toast.remove();
+}
+
+function showToast(message, type, title) {
+  var container = document.getElementById('toastContainer');
+  var iconMap = { success: 'check', error: 'close', info: 'info', warning: 'warning' };
+  var titleMap = { success: 'Berhasil', error: 'Gagal', info: 'Info', warning: 'Perhatian' };
+  var safeType = iconMap[type] ? type : 'info';
+  var toast = document.createElement('div');
+  toast.className = 'toast toast-' + safeType;
+  toast.innerHTML =
+    '<div class="toast-icon"><span class="material-icons-round">' + iconMap[safeType] + '</span></div>' +
+    '<div style="flex:1;min-width:0;"><div class="toast-title">' + escapeHtml(title || titleMap[safeType]) + '</div><div class="toast-message">' + escapeHtml(message) + '</div></div>' +
+    '<button type="button" class="toast-close" onclick="dismissToast(this)" aria-label="Tutup notifikasi"><span class="material-icons-round">close</span></button>';
+  container.appendChild(toast);
+  setTimeout(function() { if (toast.parentElement) toast.remove(); }, 4500);
+
+  if (a11yState.autoVoice && (safeType === 'warning' || safeType === 'error')) {
+    speakTextId(message, false);
+  }
+}
+
+function showLoading(text) {
+  document.getElementById('loadingText').textContent = text || 'Memproses...';
+  document.getElementById('loadingOverlay').classList.add('active');
+}
+
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('active');
+}
+</script>
+</body>
+</html>

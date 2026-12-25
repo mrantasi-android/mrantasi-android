@@ -1,0 +1,3217 @@
+<!-- ============================================
+     MRANTASI - KOMPONEN TERPUSAT KAJI CEPAT / ASSESSMENT v8.5 (BAGIAN 1/3: CSS & HTML UTUH)
+     - Full 1 Layar HP (100vw x 100dvh) + Header 1 Baris Tipis + Anti Auto-Zoom
+     - Tombol Lebarkan / Normal (Desktop) langsung di header modal (tanpa MutationObserver)
+     - Semua tombol "+ Tambah" utama & sub-kartu langsung di bawah daftar isian
+     - 6 Kriteria Ambang Batas Resmi Juklak BNPB No. 7/2023 + Kode KIB 16-Digit (Otomatis)
+     ============================================ -->
+<style>
+#assessmentModalBackdrop {
+  position: fixed; inset: 0; z-index: 9993;
+  background: rgba(9, 19, 34, 0.8); backdrop-filter: blur(6px);
+  display: none; align-items: center; justify-content: center; padding: 0.6rem;
+}
+#assessmentModalBackdrop.active { display: flex; animation: asmFadeIn 0.18s ease; }
+@keyframes asmFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+.asm-dialog {
+  width: 100%; max-width: 1140px; max-height: 94vh; background: #ffffff; color: #0f172a;
+  border-radius: 18px; box-shadow: 0 25px 60px rgba(15, 23, 42, 0.45);
+  display: flex; flex-direction: column; overflow: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  transition: max-width 0.2s ease, width 0.2s ease, height 0.2s ease, border-radius 0.2s ease;
+}
+.asm-dialog.asm-wide-mode {
+  width: 98vw !important; max-width: 98vw !important;
+  height: 96vh !important; max-height: 96vh !important;
+  border-radius: 12px !important;
+}
+
+/* Header Ringkas + Tombol Lebarkan */
+.asm-header {
+  padding: 0.72rem 1.15rem; background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+  color: #ffffff; display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; flex-shrink: 0;
+}
+.asm-header.rescue-mode { background: linear-gradient(135deg, #0f766e 0%, #115e59 100%); }
+.asm-header-text { min-width: 0; flex: 1; }
+.asm-header-title {
+  margin: 0; font-size: 0.98rem; font-weight: 800; color: #ffffff;
+  display: flex; align-items: center; gap: 0.4rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.asm-header-title .material-icons { font-size: 19px; flex-shrink: 0; }
+.asm-header-title span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.asm-header-sub {
+  margin: 0.12rem 0 0; font-size: 0.73rem; color: #cbd5e1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.asm-header-actions {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+}
+.asm-wide-btn {
+  height: 32px; padding: 0 0.68rem; border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14); color: #ffffff;
+  font-family: inherit; font-size: 0.74rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap;
+}
+.asm-wide-btn:hover { background: rgba(249, 115, 22, 0.92); border-color: transparent; }
+.asm-wide-btn .material-icons { font-size: 16px; }
+.asm-close-btn {
+  width: 32px; height: 32px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12); color: #ffffff; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.asm-close-btn:hover { background: rgba(239, 68, 68, 0.85); border-color: transparent; }
+.asm-close-btn .material-icons { font-size: 18px; }
+
+/* Baris Bawah untuk Semua Tombol "+ Tambah" */
+.asm-add-bottom {
+  display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem;
+  margin-top: 0.72rem; padding-top: 0.6rem; border-top: 1.5px dashed #cbd5e1;
+}
+.asm-subblock-add-bottom {
+  display: flex; justify-content: flex-end; align-items: center; gap: 0.45rem;
+  margin-top: 0.52rem; padding-top: 0.42rem; border-top: 1px dashed #e2e8f0;
+}
+
+/* Tab Bar Kompak */
+.asm-tabs {
+  display: flex; gap: 0.35rem; padding: 0.45rem 1.15rem; background: #ffffff;
+  border-bottom: 1px solid #e2e8f0; overflow-x: auto; flex-shrink: 0;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.asm-tabs::-webkit-scrollbar { display: none; }
+.asm-tabs.hidden-tabs { display: none !important; }
+.asm-tab-btn {
+  display: inline-flex; align-items: center; gap: 5px; padding: 0.4rem 0.72rem; border-radius: 8px;
+  border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; font-family: inherit;
+  font-size: 0.76rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
+}
+.asm-tab-btn .material-icons { font-size: 15px; }
+.asm-tab-btn .asm-cnt { padding: 1px 6px; border-radius: 999px; background: #e2e8f0; color: #334155; font-size: 0.66rem; }
+.asm-tab-btn.active { background: linear-gradient(135deg, #f97316, #ea580c); border-color: transparent; color: #ffffff; }
+.asm-tab-btn.active .asm-cnt { background: rgba(255, 255, 255, 0.25); color: #ffffff; }
+
+/* Body Scrollable Penuh */
+.asm-body {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  padding: 0.85rem 1.15rem 1.25rem; background: #ffffff;
+  -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;
+}
+.asm-pane { display: none; }
+.asm-pane.active { display: block; }
+
+/* Status Strip & Banners di Dalam Area Scroll */
+.asm-auto-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; flex-wrap: wrap;
+  padding: 0.48rem 0.72rem; margin-bottom: 0.65rem; border-radius: 10px;
+  background: #f8fafc; border: 1px solid #e2e8f0; font-size: 0.72rem;
+}
+.asm-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 0.69rem; font-weight: 700; }
+.asm-pill.st-draf_lapangan         { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.asm-pill.st-tervalidasi_pusdalops { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+.asm-pill.st-final_dibi            { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.asm-pill.st-dibi-yes              { background: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd; }
+.asm-pill.st-dibi-lokal            { background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; }
+.asm-pill.st-dibi-nihil            { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+.asm-pill.st-dibi-no               { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+.asm-pill.st-induk                 { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+.asm-pill.st-kib                   { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; font-family: ui-monospace, Menlo, monospace; }
+
+.asm-autoevent-banner {
+  display: none; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;
+  padding: 0.52rem 0.75rem; margin-bottom: 0.65rem; border-radius: 10px;
+  background: linear-gradient(90deg, #faf5ff, #f3e8ff);
+  border: 1px solid #d8b4fe; color: #581c87; font-size: 0.75rem;
+}
+.asm-autoevent-banner.visible { display: flex; }
+
+.asm-draft-banner {
+  display: none; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;
+  padding: 0.52rem 0.75rem; margin-bottom: 0.65rem; border-radius: 10px;
+  background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 0.75rem;
+}
+.asm-draft-banner.visible { display: flex; }
+
+.asm-section { border: 1px solid #e2e8f0; border-radius: 12px; padding: 0.82rem 0.9rem; margin-bottom: 0.82rem; background: #f8fafc; }
+.asm-section-title {
+  margin: 0 0 0.62rem; font-size: 0.79rem; font-weight: 800; color: #0f172a;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; flex-wrap: wrap;
+  text-transform: uppercase; letter-spacing: 0.03em;
+}
+.asm-section-title .material-icons { font-size: 17px; color: #f97316; vertical-align: middle; }
+
+.asm-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+.asm-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem; }
+.asm-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.55rem; }
+.asm-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.45rem; }
+
+.asm-field { display: flex; flex-direction: column; gap: 0.22rem; margin-bottom: 0.55rem; min-width: 0; }
+.asm-field:last-child { margin-bottom: 0; }
+.asm-field label { position: static !important; transform: none !important; font-size: 0.73rem; font-weight: 700; color: #334155; margin: 0; padding: 0; }
+.asm-field .req { color: #dc2626; }
+.asm-input, .asm-select, .asm-textarea {
+  width: 100%; max-width: 100%; padding: 0.5rem 0.65rem; font-family: inherit; font-size: 0.81rem;
+  color: #0f172a; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; outline: none; box-sizing: border-box;
+}
+.asm-input:focus, .asm-select:focus, .asm-textarea:focus { border-color: #f97316; box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.14); }
+.asm-input:disabled, .asm-select:disabled, .asm-textarea:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+.asm-textarea { min-height: 62px; resize: vertical; }
+.asm-hint { font-size: 0.71rem; color: #64748b; }
+
+.asm-impact-toggles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.55rem; margin-top: 0.45rem; }
+.asm-impact-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.65rem 0.75rem; border-radius: 10px; background: #ffffff; border: 1.5px solid #cbd5e1; cursor: pointer;
+}
+.asm-impact-card:hover, .asm-impact-card.has-data { border-color: #f97316; background: #fff7ed; }
+.asm-impact-card-title { font-size: 0.77rem; font-weight: 800; color: #0f172a; }
+.asm-impact-card-sub { font-size: 0.69rem; color: #64748b; margin-top: 1px; }
+
+.asm-collapsible { margin-top: 0.65rem; border: 1px solid #cbd5e1; border-radius: 9px; background: #f8fafc; overflow: hidden; }
+.asm-collapsible-toggle {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.52rem 0.75rem; background: #f1f5f9; border: none; color: #334155;
+  font-family: inherit; font-size: 0.74rem; font-weight: 700; cursor: pointer; text-align: left;
+}
+.asm-collapsible-body { display: none; padding: 0.72rem 0.78rem; border-top: 1px solid #e2e8f0; }
+.asm-collapsible.open .asm-collapsible-body { display: block; }
+
+.asm-chips { display: flex; flex-wrap: wrap; gap: 0.34rem; margin-top: 0.34rem; }
+.asm-chip { padding: 3px 9px; border-radius: 999px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-family: inherit; font-size: 0.7rem; font-weight: 600; cursor: pointer; }
+.asm-chip:hover { border-color: #f97316; color: #c2410c; }
+.asm-chip.active { background: #fff7ed; border-color: #f97316; color: #c2410c; font-weight: 700; }
+
+/* 6-Criteria BNPB Live Checklist (Khusus Admin) */
+.asm-bnpb-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-top: 0.5rem;
+}
+.asm-bnpb-chip {
+  padding: 0.38rem 0.55rem; border-radius: 8px; border: 1px solid #cbd5e1;
+  background: #ffffff; font-size: 0.7rem; color: #475569; font-weight: 600;
+  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+}
+.asm-bnpb-chip.met {
+  background: #dcfce7; border-color: #86efac; color: #166534; font-weight: 700;
+}
+.asm-admin-checks {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.55rem;
+}
+.asm-admin-check-card {
+  display: flex; align-items: flex-start; gap: 7px; padding: 0.5rem 0.65rem;
+  border-radius: 8px; background: #ffffff; border: 1px solid #bfdbfe;
+  font-size: 0.73rem; font-weight: 700; color: #1e3a8a; cursor: pointer;
+}
+.asm-admin-check-card input { margin-top: 2px; flex-shrink: 0; }
+
+.asm-item-card { background: #ffffff; border: 1.5px solid #cbd5e1; border-left: 4px solid #f97316; border-radius: 12px; padding: 0.82rem; margin-bottom: 0.78rem; }
+.asm-item-card.korban { border-left-color: #dc2626; }
+.asm-item-card.pos    { border-left-color: #7c3aed; }
+.asm-item-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.58rem; padding-bottom: 0.4rem; border-bottom: 1px solid #f1f5f9; }
+.asm-item-title { font-size: 0.82rem; font-weight: 800; color: #0f172a; }
+
+.asm-subblock { margin-top: 0.62rem; padding: 0.62rem 0.72rem; border-radius: 9px; background: #f8fafc; border: 1px dashed #cbd5e1; }
+.asm-subblock.loc-box { background: #f0f9ff; border: 1px solid #bae6fd; }
+.asm-subblock-head { display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.46rem; font-size: 0.73rem; font-weight: 800; color: #334155; }
+.asm-sync-check { display: inline-flex; align-items: center; gap: 6px; padding: 0.4rem 0.65rem; border-radius: 8px; background: #ffffff; border: 1px solid #93c5fd; color: #1e40af; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+.asm-sync-check.checked { background: #dbeafe; border-color: #2563eb; }
+
+.asm-mini-keb-row { display: grid; grid-template-columns: 1.2fr 1.5fr 0.65fr 0.85fr 1fr auto; gap: 0.36rem; align-items: center; margin-bottom: 0.38rem; }
+.asm-mini-bnba-row { display: grid; grid-template-columns: 1.3fr 1.1fr 0.6fr 1fr 0.85fr 0.85fr auto; gap: 0.36rem; align-items: center; padding: 0.42rem; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 0.38rem; }
+
+.asm-kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 0.48rem; margin-bottom: 0.75rem; }
+.asm-kpi-box { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.48rem 0.65rem; }
+.asm-kpi-lbl { font-size: 0.63rem; font-weight: 700; color: #64748b; text-transform: uppercase; }
+.asm-kpi-val { font-size: 0.92rem; font-weight: 800; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+.asm-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 0.45rem; margin-top: 0.4rem; }
+.asm-photo-thumb { position: relative; aspect-ratio: 1; border-radius: 9px; overflow: hidden; border: 1.5px solid #cbd5e1; background: #0f172a; }
+.asm-photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+.asm-photo-del { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; border: none; background: rgba(220, 38, 38, 0.92); color: #ffffff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.asm-photo-del .material-icons { font-size: 12px; }
+
+/* Footer Kompak */
+.asm-footer {
+  padding: 0.65rem 1.15rem; background: #f8fafc; border-top: 1px solid #e2e8f0;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; flex-wrap: wrap; flex-shrink: 0;
+}
+.asm-btn-group { display: flex; align-items: center; gap: 0.38rem; flex-wrap: wrap; }
+.asm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0.48rem 0.85rem; border-radius: 9px; border: 1px solid transparent; font-family: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.asm-btn .material-icons { font-size: 16px; }
+.asm-btn.primary { background: linear-gradient(135deg, #f97316, #ea580c); color: #ffffff; }
+.asm-btn.teal    { background: linear-gradient(135deg, #0d9488, #0f766e); color: #ffffff; }
+.asm-btn.blue    { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff; }
+.asm-btn.purple  { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: #ffffff; }
+.asm-btn.wa      { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
+.asm-btn.danger  { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+.asm-btn.ghost   { background: #ffffff; color: #334155; border-color: #cbd5e1; }
+.asm-btn.xs { padding: 0.27rem 0.55rem; font-size: 0.71rem; border-radius: 7px; }
+.asm-btn.xs .material-icons { font-size: 14px; }
+.asm-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Mini Map Picker */
+#asmMapPickerModal { position: fixed; inset: 0; z-index: 9998; background: rgba(9, 19, 34, 0.86); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 0.75rem; }
+#asmMapPickerModal.active { display: flex; animation: asmFadeIn 0.18s ease; }
+.asm-map-dialog { width: 100%; max-width: 720px; height: min(84vh, 620px); background: #ffffff; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 24px 56px rgba(0, 0, 0, 0.5); }
+.asm-map-head { padding: 0.68rem 0.95rem; background: #0f172a; color: #ffffff; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.asm-map-wrap { position: relative; flex: 1; background: #e2e8f0; }
+#asmMapPickerCanvas { width: 100%; height: 100%; }
+.asm-map-crosshair { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 800; }
+.asm-map-crosshair::before, .asm-map-crosshair::after { content: ''; position: absolute; background: #ea580c; box-shadow: 0 0 0 2px #ffffff; }
+.asm-map-crosshair::before { width: 3px; height: 28px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.asm-map-crosshair::after  { width: 28px; height: 3px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.asm-map-crosshair-dot { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; border-radius: 50%; background: #f97316; border: 3px solid #ffffff; z-index: 801; pointer-events: none; }
+.asm-map-foot { padding: 0.68rem 0.95rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 0.55rem; flex-wrap: wrap; }
+.asm-map-coords { font-size: 0.77rem; font-weight: 700; color: #0f172a; font-family: ui-monospace, Menlo, monospace; }
+.asm-map-coords.invalid { color: #dc2626; }
+
+/* FULLSCREEN MOBILE MODE (<= 768px) — 1 LAYAR PENUH & HEADER TIPIS */
+@media (max-width: 768px) {
+  #assessmentModalBackdrop {
+    padding: 0 !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    backdrop-filter: none;
+  }
+  .asm-dialog,
+  .asm-dialog.asm-wide-mode {
+    width: 100vw !important; max-width: 100vw !important;
+    height: 100vh !important; height: 100dvh !important; max-height: 100dvh !important;
+    border-radius: 0 !important; box-shadow: none !important;
+  }
+  .asm-wide-btn { display: none !important; }
+  .asm-header {
+    padding: calc(0.45rem + env(safe-area-inset-top, 0px)) 0.75rem 0.45rem !important;
+    min-height: 46px;
+  }
+  .asm-header-title { font-size: 0.9rem !important; }
+  .asm-header-title .material-icons { font-size: 17px !important; }
+  .asm-header-sub { font-size: 0.67rem !important; margin-top: 1px !important; }
+  .asm-close-btn { width: 30px !important; height: 30px !important; border-radius: 8px; }
+
+  .asm-tabs { padding: 0.36rem 0.68rem !important; gap: 0.28rem !important; }
+  .asm-tab-btn { padding: 0.34rem 0.62rem !important; font-size: 0.72rem !important; }
+  .asm-tab-btn .material-icons { font-size: 14px !important; }
+
+  .asm-body { padding: 0.65rem 0.72rem 1.25rem !important; }
+  .asm-section { padding: 0.72rem 0.75rem !important; margin-bottom: 0.7rem !important; border-radius: 10px; }
+  .asm-item-card { padding: 0.72rem 0.75rem !important; margin-bottom: 0.68rem !important; }
+  .asm-subblock { padding: 0.55rem 0.62rem !important; }
+
+  .asm-add-bottom .asm-btn,
+  .asm-subblock-add-bottom .asm-btn {
+    width: 100%; justify-content: center;
+  }
+
+  .asm-grid-2, .asm-grid-3, .asm-grid-4, .asm-grid-5, .asm-impact-toggles, .asm-admin-checks { grid-template-columns: 1fr !important; gap: 0.5rem !important; }
+  .asm-bnpb-grid { grid-template-columns: 1fr 1fr !important; }
+  .asm-mini-keb-row, .asm-mini-bnba-row { grid-template-columns: 1fr 1fr !important; }
+  .asm-input, .asm-select, .asm-textarea { font-size: 16px !important; padding: 0.48rem 0.6rem !important; }
+
+  .asm-footer {
+    padding: 0.5rem 0.72rem calc(0.5rem + env(safe-area-inset-bottom, 0px)) !important;
+    flex-wrap: nowrap !important; gap: 0.35rem !important;
+  }
+  .asm-footer .asm-btn-group { flex-wrap: nowrap; gap: 0.32rem; }
+  .asm-footer .asm-btn { padding: 0.48rem 0.68rem !important; font-size: 0.76rem !important; }
+  .asm-footer .asm-btn-hide-xs { display: none; }
+
+  #asmMapPickerModal { padding: 0 !important; }
+  .asm-map-dialog { width: 100vw !important; max-width: 100vw !important; height: 100vh !important; height: 100dvh !important; border-radius: 0 !important; }
+  .asm-map-head { padding: calc(0.5rem + env(safe-area-inset-top, 0px)) 0.8rem 0.5rem !important; }
+  .asm-map-foot { padding: 0.55rem 0.8rem calc(0.55rem + env(safe-area-inset-bottom, 0px)) !important; }
+}
+</style>
+
+<!-- ============================================
+     MODAL UTAMA KAJI CEPAT v8.5 (FULLSCREEN HP + TOMBOL LEBARKAN + TOMBOL TAMBAH DI BAWAH)
+     ============================================ -->
+<div id="assessmentModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="asmModalTitle">
+  <div class="asm-dialog">
+    <div class="asm-header" id="asmHeaderEl">
+      <div class="asm-header-text">
+        <h2 class="asm-header-title" id="asmModalTitle">
+          <span class="material-icons" style="color:#fb923c;">assignment_turned_in</span>
+          <span>Kaji Cepat / Assessment</span>
+        </h2>
+        <p class="asm-header-sub" id="asmModalSubtitle">Memuat data...</p>
+      </div>
+      <div class="asm-header-actions">
+        <button type="button" class="asm-wide-btn" id="btnAsmToggleWide" onclick="MrantasiAssessment.toggleWide()" title="Lebarkan / Layar Penuh Form">
+          <span class="material-icons">open_in_full</span><span>Lebarkan</span>
+        </button>
+        <button type="button" class="asm-close-btn" onclick="closeAssessmentModal()" title="Tutup"><span class="material-icons">close</span></button>
+      </div>
+    </div>
+
+    <div class="asm-tabs" id="asmTabsBar">
+      <button type="button" class="asm-tab-btn active" data-tab="kejadian" onclick="MrantasiAssessment.switchTab('kejadian')"><span class="material-icons">fact_check</span><span>1. Kejadian</span></button>
+      <button type="button" class="asm-tab-btn" data-tab="kerusakan" onclick="MrantasiAssessment.switchTab('kerusakan')"><span class="material-icons">home_work</span><span>2. Kerusakan</span><span class="asm-cnt" id="asmCntKerusakan">0</span></button>
+      <button type="button" class="asm-tab-btn" data-tab="korban" onclick="MrantasiAssessment.switchTab('korban')"><span class="material-icons">personal_injury</span><span>3. Korban</span><span class="asm-cnt" id="asmCntKorban">0</span></button>
+      <button type="button" class="asm-tab-btn" data-tab="pengungsian" onclick="MrantasiAssessment.switchTab('pengungsian')"><span class="material-icons">night_shelter</span><span>4. Pengungsi</span><span class="asm-cnt" id="asmCntPos">0</span></button>
+    </div>
+
+    <div class="asm-body">
+      <div class="asm-auto-strip">
+        <div style="display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;" id="asmStatusBadges"><span class="asm-pill st-draf_lapangan">Memuat...</span></div>
+        <div id="asmAutosaveNote" style="font-size:0.69rem;color:#64748b;">Auto-save lokal aktif</div>
+      </div>
+
+      <!-- Banner Pasif Auto-Attach Peristiwa Aktif (0 Klik Tambahan untuk Petugas) -->
+      <div class="asm-autoevent-banner" id="asmAutoEventBanner">
+        <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:180px;">
+          <span class="material-icons" style="font-size:17px;color:#7c3aed;">hub</span>
+          <span id="asmAutoEventText">Tergabung otomatis ke Peristiwa Aktif...</span>
+        </div>
+        <button type="button" class="asm-btn ghost xs" id="btnAsmToggleAutoEvent" onclick="MrantasiAssessment.toggleSkipAutoAttach()">Pisahkan</button>
+      </div>
+
+      <div class="asm-draft-banner" id="asmDraftBanner">
+        <span id="asmDraftBannerText">Ditemukan draf lokal tersimpan.</span>
+        <div class="asm-btn-group">
+          <button type="button" class="asm-btn primary xs" onclick="MrantasiAssessment.restoreLocalDraft()">Pulihkan Draf</button>
+          <button type="button" class="asm-btn ghost xs" onclick="MrantasiAssessment.discardLocalDraft()">Abaikan</button>
+        </div>
+      </div>
+
+      <div id="asmLoadingBox" style="text-align:center;padding:3rem 1rem;color:#64748b;">
+        <span class="material-icons" style="font-size:34px;animation:spin 1s linear infinite;color:#f97316;">refresh</span>
+        <p style="margin-top:0.5rem;font-size:0.84rem;">Menyiapkan form Kaji Cepat...</p>
+      </div>
+
+      <div id="asmFormContent" style="display:none;">
+        <!-- TAB 1: KEJADIAN & TINDAKAN -->
+        <div class="asm-pane active" id="asmPane-kejadian">
+          <div class="asm-section">
+            <h3 class="asm-section-title">
+              <span><span class="material-icons">category</span> <span id="asmSec1Heading">Info Kejadian &amp; Waktu</span></span>
+              <span id="asmAutoBnpbHint" style="font-size:0.71rem;font-weight:700;color:#1d4ed8;text-transform:none;"></span>
+            </h3>
+            <div class="asm-grid-2">
+              <div class="asm-field">
+                <label for="asmJenisTunggal">Jenis Kejadian <span class="req">*</span></label>
+                <select id="asmJenisTunggal" class="asm-select" onchange="MrantasiAssessment.onJenisTunggalChange()"></select>
+              </div>
+              <div class="asm-field">
+                <label for="asmNamaKejadian">Nama Kejadian <span class="req">*</span></label>
+                <input type="text" id="asmNamaKejadian" class="asm-input" list="asmNamaKejadianDatalist" placeholder="Pilih dari daftar atau ketik manual" oninput="MrantasiAssessment.markDirty()" />
+                <datalist id="asmNamaKejadianDatalist"></datalist>
+              </div>
+            </div>
+            <div class="asm-grid-2">
+              <div class="asm-field">
+                <label for="asmHasilPenanganan">Hasil Penanganan <span class="req">*</span></label>
+                <select id="asmHasilPenanganan" class="asm-select" onchange="MrantasiAssessment.markDirty()"></select>
+              </div>
+              <div class="asm-field">
+                <label for="asmPetugas">Petugas Assessment <span class="req">*</span></label>
+                <input type="text" id="asmPetugas" class="asm-input" placeholder="Otomatis terisi nama petugas" oninput="MrantasiAssessment.markDirty()" />
+              </div>
+            </div>
+            <div class="asm-grid-4">
+              <div class="asm-field"><label for="asmTglKejadian">Tgl Kejadian <span class="req">*</span></label><input type="date" id="asmTglKejadian" class="asm-input" onchange="MrantasiAssessment.markDirty()" /></div>
+              <div class="asm-field"><label for="asmJamKejadian">Jam Kejadian</label><input type="time" id="asmJamKejadian" class="asm-input" onchange="MrantasiAssessment.markDirty()" /></div>
+              <div class="asm-field"><label for="asmTglAssessment">Tgl Kaji Cepat</label><input type="date" id="asmTglAssessment" class="asm-input" onchange="MrantasiAssessment.markDirty()" /></div>
+              <div class="asm-field"><label for="asmJamAssessment">Jam Kaji Cepat</label><input type="time" id="asmJamAssessment" class="asm-input" onchange="MrantasiAssessment.markDirty()" /></div>
+            </div>
+
+            <div id="asmStandaloneExtraRow" style="display:none;margin-top:0.55rem;padding-top:0.55rem;border-top:1px dashed #cbd5e1;">
+              <div class="asm-grid-2" style="align-items:center;">
+                <div class="asm-field" style="margin-bottom:0;">
+                  <label for="asmSumberInformasi">Sumber Informasi (Tanpa Tiket)</label>
+                  <select id="asmSumberInformasi" class="asm-select" onchange="MrantasiAssessment.markDirty()">
+                    <option value="Temuan Lapangan / Patroli">Temuan Lapangan / Patroli</option>
+                    <option value="Telepon 112 / WA Pusdalops">Telepon 112 / WA Pusdalops</option>
+                    <option value="Laporan FPRB / Kalurahan">Laporan FPRB / Kalurahan</option>
+                    <option value="Media / Instansi Lain">Media / Instansi Lain</option>
+                  </select>
+                </div>
+                <label class="asm-sync-check checked" style="margin-top:0.65rem;">
+                  <input type="checkbox" id="asmCreateTicketOnMap" checked onchange="MrantasiAssessment.markDirty()" />
+                  <span>Tampilkan titik ini di Peta Situasi (buat tiket internal)</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="asmSmartIndukBanner" style="display:none;margin-top:0.55rem;padding:0.55rem 0.75rem;border-radius:9px;background:#faf5ff;border:1px solid #d8b4fe;font-size:0.75rem;color:#6b21a8;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+                <span>🔗 Peristiwa Bencana Induk (opsional):</span>
+                <select id="asmSmartIndukSelect" class="asm-select" style="width:auto;min-width:210px;padding:0.32rem 0.55rem;font-size:0.75rem;" onchange="MrantasiAssessment.onSmartIndukSelect()"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lokasi Tab 1 (Otomatis Disembunyikan utk Bencana & Kebakaran; Tampil utk Rescue) -->
+          <div class="asm-section" id="asmMainLocationSection">
+            <h3 class="asm-section-title">
+              <span><span class="material-icons">location_on</span> Lokasi Penanganan <span id="asmKodeWilBadge" style="font-family:monospace;font-size:0.7rem;color:#64748b;margin-left:5px;"></span></span>
+              <div class="asm-btn-group">
+                <button type="button" class="asm-btn blue xs" id="btnAsmMainGps" onclick="MrantasiAssessment.getGpsForItem('kejadian',0)"><span class="material-icons">gps_fixed</span>GPS Saya</button>
+                <button type="button" class="asm-btn primary xs" id="btnAsmMainMap" onclick="MrantasiAssessment.openMapPicker('kejadian',0)"><span class="material-icons">map</span>Pilih di Peta</button>
+              </div>
+            </h3>
+            <div class="asm-grid-4">
+              <div class="asm-field"><label for="asmKapanewon">Kapanewon</label><select id="asmKapanewon" class="asm-select" onchange="MrantasiAssessment.onKapanewonChange()"></select></div>
+              <div class="asm-field"><label for="asmKelurahan">Kalurahan</label><select id="asmKelurahan" class="asm-select" onchange="MrantasiAssessment.onKelurahanChange()"></select></div>
+              <div class="asm-field"><label for="asmPedukuhan">Pedukuhan</label><input type="text" id="asmPedukuhan" class="asm-input" list="asmPedukuhanDatalist" placeholder="Pilih / ketik" oninput="MrantasiAssessment.markDirty()" /><datalist id="asmPedukuhanDatalist"></datalist></div>
+              <div class="asm-field"><label for="asmRt">RT</label><input type="text" id="asmRt" class="asm-input" maxlength="4" placeholder="01" oninput="MrantasiAssessment.markDirty()" /></div>
+            </div>
+            <div class="asm-grid-3">
+              <div class="asm-field"><label for="asmTitikKenal">Alamat / Titik Kenal</label><input type="text" id="asmTitikKenal" class="asm-input" oninput="MrantasiAssessment.markDirty()" /></div>
+              <div class="asm-field"><label>Koordinat</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;"><input type="text" id="asmKejLat" class="asm-input" style="font-family:monospace;" placeholder="Lat" oninput="MrantasiAssessment.markDirty()" /><input type="text" id="asmKejLng" class="asm-input" style="font-family:monospace;" placeholder="Lng" oninput="MrantasiAssessment.markDirty()" /></div></div>
+              <div class="asm-field"><label>Narasumber &amp; Telp</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;"><input type="text" id="asmNarasumber" class="asm-input" placeholder="Nama" oninput="MrantasiAssessment.markDirty()" /><input type="tel" id="asmNarasumberTelp" class="asm-input" placeholder="08xxx" oninput="MrantasiAssessment.markDirty()" /></div></div>
+            </div>
+          </div>
+
+          <div class="asm-section" id="asmAnimalRescueSec" style="display:none;background:#f0fdfa;border-color:#99f6e4;">
+            <h3 class="asm-section-title" style="color:#0f766e;"><span><span class="material-icons" style="color:#0d9488;">pets</span> Hasil Evakuasi Animal Rescue</span></h3>
+            <div class="asm-grid-3">
+              <div class="asm-field"><label for="asmRescueJenisHewan">Jenis Hewan / Sarang</label><input type="text" id="asmRescueJenisHewan" class="asm-input" placeholder="Ular Kobra / Sarang Tawon" oninput="MrantasiAssessment.markDirty()" /></div>
+              <div class="asm-field"><label for="asmRescueJmlEkor">Jumlah (Ekor / Sarang)</label><input type="number" id="asmRescueJmlEkor" class="asm-input" min="1" value="1" oninput="MrantasiAssessment.markDirty()" /></div>
+              <div class="asm-field"><label for="asmRescueKetinggian">Ketinggian Sarang</label><input type="text" id="asmRescueKetinggian" class="asm-input" placeholder="3 - 5 meter" oninput="MrantasiAssessment.markDirty()" /></div>
+            </div>
+            <div class="asm-grid-2">
+              <div class="asm-field"><label for="asmRescueStatusHewan">Status Akhir</label><select id="asmRescueStatusHewan" class="asm-select" onchange="MrantasiAssessment.markDirty()"></select></div>
+              <div class="asm-field"><label for="asmRescueLokasiLepas">Lokasi Lepas Liar / Penyerahan</label><input type="text" id="asmRescueLokasiLepas" class="asm-input" oninput="MrantasiAssessment.markDirty()" /></div>
+            </div>
+          </div>
+
+          <div class="asm-section" id="asmHumanRescueSec" style="display:none;background:#faf5ff;border-color:#e9d5ff;">
+            <h3 class="asm-section-title" style="color:#6b21a8;"><span><span class="material-icons" style="color:#7c3aed;">health_and_safety</span> Hasil Penyelamatan Human Rescue</span></h3>
+            <div class="asm-grid-2">
+              <div class="asm-field"><label for="asmHumanJenisEvak">Jenis Evakuasi</label><input type="text" id="asmHumanJenisEvak" class="asm-input" placeholder="Pelepasan cincin / Evakuasi sumur" oninput="MrantasiAssessment.markDirty()" /></div>
+              <div class="asm-field"><label for="asmHumanJmlSelamat">Jumlah Orang Diselamatkan</label><input type="number" id="asmHumanJmlSelamat" class="asm-input" min="0" value="1" oninput="MrantasiAssessment.markDirty()" /></div>
+            </div>
+            <div class="asm-grid-2">
+              <div class="asm-field"><label for="asmHumanKondisi">Kondisi Korban</label><input type="text" id="asmHumanKondisi" class="asm-input" oninput="MrantasiAssessment.markDirty()" /></div>
+              <div class="asm-field"><label for="asmHumanAlat">Peralatan Digunakan</label><input type="text" id="asmHumanAlat" class="asm-input" oninput="MrantasiAssessment.markDirty()" /></div>
+            </div>
+          </div>
+
+          <div class="asm-section">
+            <h3 class="asm-section-title"><span><span class="material-icons">build_circle</span> Tindakan Penanganan &amp; Dokumentasi</span></h3>
+            <div class="asm-field">
+              <label for="asmTindakan">Tindakan yang Dilakukan di Lapangan <span class="req">*</span></label>
+              <textarea id="asmTindakan" class="asm-textarea" rows="2" placeholder="Ketuk pilihan cepat di bawah atau ketik tindakan penanganan..." oninput="MrantasiAssessment.markDirty()"></textarea>
+              <div class="asm-chips" id="asmTindakanChips"></div>
+            </div>
+            <div class="asm-grid-2">
+              <div class="asm-field">
+                <label for="asmPenyebab">Penyebab Kejadian</label>
+                <input type="text" id="asmPenyebab" class="asm-input" placeholder="Ketuk cepat atau ketik penyebab..." oninput="MrantasiAssessment.markDirty()" />
+                <div class="asm-chips" id="asmPenyebabChips"></div>
+              </div>
+              <div class="asm-field"><label for="asmCatatanTambahan">Catatan Tambahan</label><input type="text" id="asmCatatanTambahan" class="asm-input" placeholder="Opsional" oninput="MrantasiAssessment.markDirty()" /></div>
+            </div>
+            <div class="asm-field"><label for="asmKronologi">Kronologi Singkat</label><textarea id="asmKronologi" class="asm-textarea" rows="2" placeholder="Opsional — otomatis terisi dari laporan warga bila ada" oninput="MrantasiAssessment.markDirty()"></textarea></div>
+            <div class="asm-field">
+              <label for="asmSumberDaya">Unsur Terlibat</label>
+              <input type="text" id="asmSumberDaya" class="asm-input" placeholder="Klik cepat di bawah atau ketik dipisah koma" oninput="MrantasiAssessment.markDirty()" />
+              <div class="asm-chips" id="asmSumberDayaChips"></div>
+            </div>
+            <div class="asm-subblock">
+              <div class="asm-subblock-head">
+                <span><span class="material-icons" style="font-size:15px;vertical-align:middle;color:#7c3aed;">photo_camera</span> Foto Penanganan / Pasca (Maks 6)</span>
+                <button type="button" class="asm-btn ghost xs" id="btnAsmAddPascaPhoto" onclick="document.getElementById('asmPascaPhotoInput').click()"><span class="material-icons">add_a_photo</span>Upload Foto</button>
+              </div>
+              <input type="file" id="asmPascaPhotoInput" accept="image/jpeg,image/png,image/jpg,image/webp" multiple style="display:none;" onchange="MrantasiAssessment.handlePascaPhotoSelect(this)" />
+              <div class="asm-photo-grid" id="asmPascaPhotoGrid"></div>
+            </div>
+          </div>
+
+          <div class="asm-section" id="asmImpactTogglesSection" style="background:#ffffff;">
+            <h3 class="asm-section-title" style="margin-bottom:0.35rem;"><span><span class="material-icons">checklist</span> Dampak Lanjutan (Klik bila ada; jika Nihil langsung Simpan)</span></h3>
+            <div class="asm-impact-toggles">
+              <div class="asm-impact-card" id="asmImpactCardKrs" onclick="MrantasiAssessment.jumpToImpactTab('kerusakan')">
+                <div><div class="asm-impact-card-title">🏚️ Kerusakan Fisik</div><div class="asm-impact-card-sub" id="asmImpactSubKrs">Nihil — klik untuk tambah</div></div>
+                <span class="material-icons" style="color:#f97316;">arrow_forward</span>
+              </div>
+              <div class="asm-impact-card" id="asmImpactCardKbn" onclick="MrantasiAssessment.jumpToImpactTab('korban')">
+                <div><div class="asm-impact-card-title">🚑 Korban Jiwa / Luka</div><div class="asm-impact-card-sub" id="asmImpactSubKbn">Nihil — klik untuk tambah</div></div>
+                <span class="material-icons" style="color:#dc2626;">arrow_forward</span>
+              </div>
+              <div class="asm-impact-card" id="asmImpactCardPos" onclick="MrantasiAssessment.jumpToImpactTab('pengungsian')">
+                <div><div class="asm-impact-card-title">🏕️ Warga Mengungsi</div><div class="asm-impact-card-sub" id="asmImpactSubPos">Nihil — klik untuk tambah pos</div></div>
+                <span class="material-icons" style="color:#7c3aed;">arrow_forward</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="asm-collapsible" id="asmRescueKorbanCollapse" style="display:none;">
+            <button type="button" class="asm-collapsible-toggle" onclick="this.parentElement.classList.toggle('open')">
+              <span>🚑 Ada Korban Tergigit / Tersengat / Terluka? (<span id="asmRescueKorbanCnt">0</span> orang)</span>
+              <span class="material-icons" style="font-size:18px;">expand_more</span>
+            </button>
+            <div class="asm-collapsible-body">
+              <div id="asmRescueKorbanHost"></div>
+              <div class="asm-add-bottom">
+                <button type="button" class="asm-btn danger xs" id="btnAsmRescueAddKorban" onclick="MrantasiAssessment.addKorbanRow()"><span class="material-icons">person_add</span>Tambah Korban Luka</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL VALIDASI PUSDALOPS + 6 KRITERIA AMBANG BATAS BNPB NO. 7/2023 + KIB 16-DIGIT (KHUSUS ADMIN) -->
+          <div class="asm-collapsible" id="asmAdminPanelCollapse" style="display:none;border-color:#93c5fd;background:#eff6ff;">
+            <button type="button" class="asm-collapsible-toggle" style="background:#dbeafe;color:#1e3a8a;" onclick="this.parentElement.classList.toggle('open')">
+              <span>🛡️ Panel Validasi Pusdalops, 6 Kriteria BNPB No. 7/2023 &amp; KIB (Khusus Admin)</span>
+              <span class="material-icons" style="font-size:18px;">expand_more</span>
+            </button>
+            <div class="asm-collapsible-body">
+              <div class="asm-grid-3">
+                <div class="asm-field">
+                  <label for="asmStatusValidasi">Status Validasi</label>
+                  <select id="asmStatusValidasi" class="asm-select" onchange="MrantasiAssessment.onThresholdInputChange()">
+                    <option value="draf_lapangan">📝 Draf Lapangan</option>
+                    <option value="tervalidasi_pusdalops">✅ Tervalidasi Pusdalops</option>
+                    <option value="final_dibi">🔒 Final DIBI BNPB (Terkunci)</option>
+                  </select>
+                </div>
+                <div class="asm-field">
+                  <label for="asmDibiOverrideMode">Aturan Masuk DIBI BNPB</label>
+                  <select id="asmDibiOverrideMode" class="asm-select" onchange="MrantasiAssessment.onThresholdInputChange()">
+                    <option value="auto">Otomatis (6 Kriteria BNPB 7/2023)</option>
+                    <option value="force_yes">Paksa Masuk DIBI BNPB</option>
+                    <option value="force_no">Paksa Non-DIBI (Lokal / SPM)</option>
+                  </select>
+                </div>
+                <div class="asm-field">
+                  <label for="asmKodeKib">Kode KIB 16-Digit (Otomatis saat DIBI)</label>
+                  <input type="text" id="asmKodeKib" class="asm-input" maxlength="16" inputmode="numeric" style="font-family:monospace;font-weight:700;" placeholder="Otomatis: 3402 + Kode3 + YYYYMMDD + 1" oninput="this.value=this.value.replace(/\D/g,'').slice(0,16);MrantasiAssessment.markDirty()" />
+                </div>
+              </div>
+
+              <!-- Kriteria 5 & 6 Administratif BNPB No. 7/2023 -->
+              <div class="asm-admin-checks">
+                <label class="asm-admin-check-card">
+                  <input type="checkbox" id="asmChkBantuanNasional" onchange="MrantasiAssessment.onThresholdInputChange()" />
+                  <span>Kriteria 5: Ada Permintaan Bantuan Nasional dari Pemda</span>
+                </label>
+                <label class="asm-admin-check-card">
+                  <input type="checkbox" id="asmChkStatusDarurat" onchange="MrantasiAssessment.onThresholdInputChange()" />
+                  <span>Kriteria 6: Penetapan Status Keadaan Darurat Bencana</span>
+                </label>
+              </div>
+
+              <!-- Evaluasi Live 6 Kriteria Ambang Batas BNPB No. 7/2023 -->
+              <div class="asm-bnpb-grid" id="asmThresholdChecklist"></div>
+              <div id="asmThresholdReasonDetail" style="margin-top:0.45rem;font-size:0.72rem;color:#1e40af;font-weight:700;"></div>
+
+              <div class="asm-grid-2" style="margin-top:0.65rem;padding-top:0.55rem;border-top:1px dashed #93c5fd;">
+                <div class="asm-field">
+                  <label for="asmIndukMode">Pengelompokan Peristiwa Besar</label>
+                  <select id="asmIndukMode" class="asm-select" onchange="MrantasiAssessment.onIndukModeChange()">
+                    <option value="tunggal">Kejadian Tunggal (Mandiri)</option>
+                    <option value="existing">Gabung ke Peristiwa Induk Ada</option>
+                    <option value="new">+ Buat Peristiwa Induk Baru</option>
+                  </select>
+                </div>
+                <div class="asm-field" id="asmIndukExistingWrap" style="display:none;">
+                  <label for="asmKejadianIndukSelect">Pilih Peristiwa Induk Aktif</label>
+                  <select id="asmKejadianIndukSelect" class="asm-select" onchange="MrantasiAssessment.onThresholdInputChange()"></select>
+                </div>
+              </div>
+              <div class="asm-field" id="asmIndukNewWrap" style="display:none;margin-top:0.35rem;">
+                <label>Kode &amp; Nama Peristiwa Induk Baru</label>
+                <div style="display:grid;grid-template-columns:0.8fr 1.2fr;gap:0.4rem;">
+                  <input type="text" id="asmNewIndukId" class="asm-input" style="font-family:monospace;font-weight:700;" oninput="MrantasiAssessment.onThresholdInputChange()" />
+                  <input type="text" id="asmNewIndukNama" class="asm-input" oninput="MrantasiAssessment.markDirty()" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: KERUSAKAN -->
+        <div class="asm-pane" id="asmPane-kerusakan">
+          <div class="asm-kpi-strip">
+            <div class="asm-kpi-box"><div class="asm-kpi-lbl">Objek Rusak</div><div class="asm-kpi-val" id="asmKpiObjek">0</div></div>
+            <div class="asm-kpi-box"><div class="asm-kpi-lbl">Total KK Terdampak</div><div class="asm-kpi-val" id="asmKpiKk">0 KK</div></div>
+            <div class="asm-kpi-box"><div class="asm-kpi-lbl">Total Jiwa Terdampak</div><div class="asm-kpi-val" id="asmKpiJiwa">0 Jiwa</div></div>
+            <div class="asm-kpi-box"><div class="asm-kpi-lbl">Total Est. Kerugian</div><div class="asm-kpi-val" id="asmKpiKerugian" style="color:#b91c1c;">Rp 0</div></div>
+          </div>
+          <div style="margin-bottom:0.55rem;">
+            <span class="asm-hint">Satuan otomatis menyesuaikan objek (Lahan → Ha). Wilayah otomatis menyalin dari objek sebelumnya.</span>
+          </div>
+          <div id="asmKerusakanList"></div>
+          <div class="asm-add-bottom">
+            <button type="button" class="asm-btn primary" id="btnAsmAddKerusakan" onclick="MrantasiAssessment.addKerusakanRow()"><span class="material-icons">add</span>Tambah Objek Kerusakan</button>
+          </div>
+
+          <div class="asm-collapsible" id="asmKebUmumCollapse" style="margin-top:0.85rem;">
+            <button type="button" class="asm-collapsible-toggle" onclick="this.parentElement.classList.toggle('open')">
+              <span>📦 Kebutuhan Umum Tambahan (<span id="asmKebUmumCnt">0</span> item)</span>
+              <span class="material-icons" style="font-size:18px;">expand_more</span>
+            </button>
+            <div class="asm-collapsible-body">
+              <div id="asmKebutuhanUmumList"></div>
+              <div class="asm-add-bottom">
+                <button type="button" class="asm-btn blue xs" id="btnAsmAddKebUmum" onclick="MrantasiAssessment.addKebutuhanUmumRow()"><span class="material-icons">add</span>Tambah Kebutuhan Umum</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: KORBAN -->
+        <div class="asm-pane" id="asmPane-korban">
+          <div class="asm-kpi-strip">
+            <div class="asm-kpi-box"><div class="asm-kpi-lbl">Meninggal (MD)</div><div class="asm-kpi-val" id="asmKpiMd" style="color:#dc2626;">0</div></div>
+            <div class="asm-kpi-box"><div class="asm-kpi-lbl">Hilang</div><div class="asm-kpi-val" id="asmKpiHilang" style="color:#b91c1c;">0</div></div>
+            <div class="asm-kpi-box"><div class="asm-kpi-lbl">Luka Berat</div><div class="asm-kpi-val" id="asmKpiLb" style="color:#d97706;">0</div></div>
+            <div class="asm-kpi-box"><div class="asm-kpi-lbl">Luka Ringan</div><div class="asm-kpi-val" id="asmKpiLr" style="color:#ca8a04;">0</div></div>
+          </div>
+          <div style="margin-bottom:0.55rem;">
+            <span class="asm-hint">Isi angka usia untuk menentukan kelompok umur otomatis (standar GEDSI BNPB No. 7/2023).</span>
+          </div>
+          <div id="asmKorbanList"></div>
+          <div class="asm-add-bottom">
+            <button type="button" class="asm-btn danger" id="btnAsmAddKorban" onclick="MrantasiAssessment.addKorbanRow()"><span class="material-icons">person_add</span>Tambah Korban</button>
+          </div>
+        </div>
+
+        <!-- TAB 4: POS PENGUNGSIAN -->
+        <div class="asm-pane" id="asmPane-pengungsian">
+          <div class="asm-kpi-strip">
+            <div class="asm-kpi-box"><div class="asm-kpi-lbl">Jumlah Pos</div><div class="asm-kpi-val" id="asmKpiPosCount" style="color:#7c3aed;">0 Pos</div></div>
+            <div class="asm-kpi-box"><div class="asm-kpi-lbl">Total KK Mengungsi</div><div class="asm-kpi-val" id="asmKpiPosKk">0 KK</div></div>
+            <div class="asm-kpi-box"><div class="asm-kpi-lbl">Total Jiwa Mengungsi</div><div class="asm-kpi-val" id="asmKpiPosJiwa" style="color:#6b21a8;">0 Jiwa</div></div>
+            <div class="asm-kpi-box"><div class="asm-kpi-lbl">Kelompok Rentan</div><div class="asm-kpi-val" id="asmKpiPosRentan" style="font-size:0.76rem;">Balita: 0 • Lansia: 0 • Disab: 0</div></div>
+          </div>
+          <div style="margin-bottom:0.55rem;">
+            <span class="asm-hint">Angka cepat (L+P otomatis menjumlahkan Total Jiwa) atau daftar nama BNBA + kebutuhan logistik per pos.</span>
+          </div>
+          <div id="asmPosList"></div>
+          <div class="asm-add-bottom">
+            <button type="button" class="asm-btn purple" id="btnAsmAddPos" onclick="MrantasiAssessment.addPosRow()"><span class="material-icons">add_business</span>Tambah Pos</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="asm-footer">
+      <div class="asm-btn-group">
+        <button type="button" class="asm-btn wa" id="btnAsmCopySitrep" onclick="MrantasiAssessment.copySitrepWa()" style="display:none;" title="Salin Sitrep WA"><span class="material-icons">content_copy</span><span class="asm-btn-hide-xs">Salin Sitrep WA</span></button>
+        <button type="button" class="asm-btn danger" id="btnAsmDelete" onclick="MrantasiAssessment.deleteCurrent()" style="display:none;" title="Hapus"><span class="material-icons">delete</span><span class="asm-btn-hide-xs">Hapus</span></button>
+      </div>
+      <div class="asm-btn-group" style="margin-left:auto;">
+        <button type="button" class="asm-btn ghost" onclick="closeAssessmentModal()">Tutup</button>
+        <button type="button" class="asm-btn primary" id="btnAsmSave" onclick="MrantasiAssessment.save()"><span class="material-icons">save</span><span id="lblAsmSaveBtn">Simpan Kaji Cepat</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MINI MAP PICKER (FULL 1 LAYAR HP) -->
+<div id="asmMapPickerModal" role="dialog" aria-modal="true">
+  <div class="asm-map-dialog">
+    <div class="asm-map-head">
+      <div style="display:flex;align-items:center;gap:6px;font-size:0.86rem;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span class="material-icons" style="color:#fb923c;font-size:19px;">add_location_alt</span><span id="asmMapPickerTitle">Pilih Titik Koordinat</span></div>
+      <button type="button" class="asm-close-btn" onclick="MrantasiAssessment.closeMapPicker()"><span class="material-icons">close</span></button>
+    </div>
+    <div class="asm-map-wrap">
+      <div id="asmMapPickerCanvas"></div>
+      <div class="asm-map-crosshair"></div>
+      <div class="asm-map-crosshair-dot"></div>
+    </div>
+    <div class="asm-map-foot">
+      <div style="flex:1;min-width:170px;">
+        <div class="asm-map-coords" id="asmMapCoordsBar">-7.895000, 110.350000</div>
+        <div id="asmMapGeoPreview" style="font-size:0.71rem;color:#475569;margin-top:2px;">Geser peta ke lokasi kejadian</div>
+      </div>
+      <div class="asm-btn-group">
+        <button type="button" class="asm-btn ghost" onclick="MrantasiAssessment.closeMapPicker()">Batal</button>
+        <button type="button" class="asm-btn primary" onclick="MrantasiAssessment.confirmMapPicker()"><span class="material-icons">check</span>Gunakan Titik</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="asmChildPhotoInput" accept="image/jpeg,image/png,image/jpg,image/webp" multiple style="display:none;" onchange="MrantasiAssessment.handleChildPhotoSelect(this)" />
+
+<!-- === TEMPEL BAGIAN 2 ASSESSMENTMODAL.HTML v8.5 TEPAT DI BAWAH BARIS INI === -->
+<script>
+window.MrantasiAssessment = (function() {
+  var BANTUL_BOUNDS = { latMin: -8.05, latMax: -7.73, lngMin: 110.18, lngMax: 110.55 };
+
+  var DEFAULT_OFFICIAL_HAZARDS = [
+    'Banjir', 'Banjir Bandang', 'Gerakan Tanah', 'Tanah Longsor',
+    'Gelombang Pasang & Abrasi', 'Gelombang Pasang dan Abrasi',
+    'Cuaca Ekstrem', 'Kekeringan',
+    'Kebakaran Hutan & Lahan', 'Kebakaran Hutan dan Lahan (Karhutla)',
+    'Gempa Bumi', 'Tsunami', 'Erupsi Gunung Api', 'Erupsi Gunungapi',
+    'Likuifaksi', 'Likufaksi',
+    'Epidemi & Wabah Penyakit', 'Kebakaran Gedung & Pemukiman', 'Kebakaran Gedung dan Permukiman',
+    'Gagal Teknologi', 'Konflik Sosial'
+  ];
+
+  var DEFAULT_RUMAH_FASPUBLIK_OBJECTS = [
+    'Rumah Tinggal', 'Kos / Kontrakan',
+    'Fasilitas Peribadatan', 'Fasilitas Pendidikan', 'Fasilitas Kesehatan',
+    'Perkantoran / Pemerintahan', 'Fasilitas Umum Lainnya'
+  ];
+
+  var DEFAULT_THRESHOLDS = {
+    MIN_MENINGGAL: 1,
+    MIN_TERDAMPAK_ORANG: 50,
+    MIN_RUMAH_FASPUBLIK: 5,
+    MIN_LAHAN_HA: 1
+  };
+
+  // Chip Ketuk 1-Kali untuk Petugas Lapangan (Zero-Friction)
+  var TINDAKAN_CHIPS_BENCANA = [
+    'Kaji cepat & pendataan dampak',
+    'Pemotongan & pembersihan pohon tumbang',
+    'Pemasangan terpal / penutupan atap sementara',
+    'Pembersihan material longsor / lumpur',
+    'Evakuasi warga terdampak',
+    'Pemadaman & pendinginan api',
+    'Koordinasi dengan Pemkal / PLN / unsur terkait',
+    'Distribusi logistik darurat'
+  ];
+
+  var TINDAKAN_CHIPS_RESCUE = [
+    'Evakuasi hewan dengan alat pelindung',
+    'Pemusnahan / evakuasi sarang tawon',
+    'Penyelamatan / pelepasan cincin selesai',
+    'Penanganan korban & koordinasi medis',
+    'Edukasi keamanan kepada warga'
+  ];
+
+  var PENYEBAB_CHIPS = [
+    'Hujan deras disertai angin kencang',
+    'Hujan lebat durasi lama',
+    'Tanah labil / tebing tergerus',
+    'Korsleting listrik',
+    'Kebocoran gas / kompor',
+    'Pembakaran sampah / lahan',
+    'Pohon lapuk / akar tergerus'
+  ];
+
+  // 21 Pemetaan Keterangan Objek Kerusakan (Placeholder & Saran Dinamis)
+  var KET_OBYEK_MAP = {
+    'Rumah Tinggal': {
+      placeholder: 'Mis: Rumah Permanen / Semi Permanen / Limasan / Joglo',
+      suggestions: ['Rumah Permanen', 'Rumah Semi Permanen', 'Rumah Kayu / Limasan', 'Rumah Joglo', 'Bagian Dapur / Teras']
+    },
+    'Kos / Kontrakan': {
+      placeholder: 'Mis: Indekos / Rumah Kontrakan / Asrama',
+      suggestions: ['Indekos', 'Rumah Kontrakan', 'Asrama / Paviliun']
+    },
+    'Pekarangan / Halaman': {
+      placeholder: 'Mis: Pagar Rumah / Gapura / Kanopi / Pekarangan',
+      suggestions: ['Pagar / Dinding Pembatas', 'Gapura / Kanopi', 'Halaman / Pekarangan']
+    },
+    'Fasilitas Peribadatan': {
+      placeholder: 'Mis: Masjid / Mushola / Gereja / Pura / Vihara',
+      suggestions: ['Masjid', 'Mushola / Langgar', 'Gereja', 'Pura', 'Vihara', 'Klenteng']
+    },
+    'Fasilitas Pendidikan': {
+      placeholder: 'Mis: PAUD / TK / SD / SMP / SMA / SMK / Ponpes',
+      suggestions: ['PAUD / TK', 'SD / MI', 'SMP / MTs', 'SMA / MA / SMK', 'Pondok Pesantren', 'Kampus']
+    },
+    'Fasilitas Kesehatan': {
+      placeholder: 'Mis: Puskesmas / Pustu / Klinik / Rumah Sakit / Posyandu',
+      suggestions: ['Puskesmas', 'Pustu', 'Klinik', 'Rumah Sakit', 'Posyandu / Polindes']
+    },
+    'Perkantoran / Pemerintahan': {
+      placeholder: 'Mis: Balai Kalurahan / Kantor Kapanewon / Kantor Dinas',
+      suggestions: ['Balai Kalurahan', 'Kantor Kapanewon', 'Kantor Dinas / OPD', 'Balai Padukuhan / Pos Kamling']
+    },
+    'Fasilitas Umum Lainnya': {
+      placeholder: 'Mis: Pasar / Balai Warga / Makam / Lapangan / Halte',
+      suggestions: ['Pasar Tradisional', 'Balai Warga / Gedung Serbaguna', 'Makam / TPU', 'Lapangan / Taman', 'Halte / Terminal']
+    },
+    'Akses Jalan': {
+      placeholder: 'Mis: Jalan Kampung / Kalurahan / Kabupaten / Provinsi',
+      suggestions: ['Jalan Kampung', 'Jalan Kalurahan', 'Jalan Kabupaten', 'Jalan Provinsi', 'Jalan Nasional']
+    },
+    'Jembatan / Sayap Jembatan': {
+      placeholder: 'Mis: Jembatan Dusun / Jembatan Sungai / Gorong-gorong',
+      suggestions: ['Jembatan Dusun', 'Jembatan Sungai', 'Sayap Jembatan', 'Gorong-gorong']
+    },
+    'Talud / Tebing / Tanggul': {
+      placeholder: 'Mis: Talud Jalan / Talud Sungai / Talud Rumah / Tanggul',
+      suggestions: ['Talud Jalan', 'Talud Sungai', 'Talud Rumah', 'Tanggul Sungai', 'Tebing Tanah']
+    },
+    'Saluran Irigasi / Sungai / Pamsimas': {
+      placeholder: 'Mis: Saluran Irigasi / Dam / Pipa Pamsimas / Drainase',
+      suggestions: ['Saluran Irigasi', 'Bendung / Dam', 'Jaringan Pamsimas', 'Pipa PDAM', 'Drainase / Selokan']
+    },
+    'Jaringan Listrik (PLN / PJU)': {
+      placeholder: 'Mis: Tiang PLN / Kabel Listrik / Trafo / Lampu PJU',
+      suggestions: ['Tiang Listrik PLN', 'Kabel Jaringan PLN', 'Trafo / Gardu PLN', 'Lampu PJU']
+    },
+    'Jaringan Telekomunikasi / Internet': {
+      placeholder: 'Mis: Kabel Fiber Optik / Tiang WiFi / Tower BTS',
+      suggestions: ['Kabel Fiber Optik / WiFi', 'Tiang Telekomunikasi', 'Tower BTS']
+    },
+    'Tempat Usaha / Toko / Warung': {
+      placeholder: 'Mis: Warung Kelontong / Toko / Bengkel / Kios / UMKM',
+      suggestions: ['Warung / Angkringan', 'Toko / Ruko / Kios', 'Bengkel', 'Tempat Usaha UMKM']
+    },
+    'Gudang Usaha / Pabrik': {
+      placeholder: 'Mis: Gudang Sembako / Pabrik Kayu / Penggilingan Padi',
+      suggestions: ['Gudang Penyimpanan', 'Pabrik / Industri Kecil', 'Penggilingan Padi', 'Workshop / Mebel']
+    },
+    'Kandang Ternak / Hewan Ternak': {
+      placeholder: 'Mis: Kandang Sapi / Kambing / Ayam / Kolam Ikan',
+      suggestions: ['Kandang Sapi', 'Kandang Kambing', 'Kandang Ayam', 'Kolam Ikan / Tambak']
+    },
+    'Lahan Pertanian / Perkebunan': {
+      placeholder: 'Mis: Sawah Padi / Bawang Merah / Kebun Cabai / Tebu',
+      suggestions: ['Sawah Padi', 'Lahan Bawang Merah / Sayuran', 'Kebun Buah / Kelapa', 'Lahan Tebu / Jagung']
+    },
+    'Lahan / Hutan': {
+      placeholder: 'Mis: Lahan Kosong / Rumpun Bambu / Hutan Rakyat / Bukit',
+      suggestions: ['Lahan Kosong / Semak', 'Rumpun Bambu', 'Hutan Rakyat / Perbukitan']
+    },
+    'Kendaraan (Motor / Mobil / Truk)': {
+      placeholder: 'Mis: Sepeda Motor / Mobil Pribadi / Pikap / Truk',
+      suggestions: ['Sepeda Motor', 'Mobil Pribadi', 'Mobil Pikap', 'Truk / Kendaraan Niaga']
+    },
+    'Peralatan / Aset Lainnya': {
+      placeholder: 'Mis: Genset / Mesin Pompa / Peralatan Kerja / Perabot',
+      suggestions: ['Genset / Mesin Pompa', 'Peralatan Kerja', 'Perabot Rumah Tangga / Elektronik']
+    }
+  };
+
+  var FALLBACK_PRESETS = [
+    { id: 'banjir', label: 'Banjir', klasifikasiBencana: 'Bencana Alam', klasifikasiBnpb: 'Banjir', rumpun: 'bencana', templateMode: 'bencana', namaKejadianList: ['Banjir rob', 'Banjir bandang', 'Banjir genangan', 'Tanggul jebol'] },
+    { id: 'longsor', label: 'Gerakan Tanah', klasifikasiBencana: 'Bencana Alam', klasifikasiBnpb: 'Gerakan Tanah', rumpun: 'bencana', templateMode: 'bencana', namaKejadianList: ['Tanah Longsor', 'Erosi', 'Tanah Ambles'] },
+    { id: 'cuaca', label: 'Cuaca Ekstrem', klasifikasiBencana: 'Bencana Alam', klasifikasiBnpb: 'Cuaca Ekstrem', rumpun: 'bencana', templateMode: 'bencana', namaKejadianList: ['Puting beliung', 'Angin kencang', 'Hujan es'] },
+    { id: 'kebakaran', label: 'Kebakaran Gedung & Pemukiman', klasifikasiBencana: 'Bencana Nonalam', klasifikasiBnpb: 'Kebakaran Gedung & Pemukiman', rumpun: 'kebakaran', templateMode: 'bencana', namaKejadianList: ['Kebakaran gedung dan pemukiman'] }
+  ];
+
+  // State Internal Modal
+  var state = {
+    laporanId: '', assessmentId: '', exists: false, isStandalone: false, readOnly: false,
+    isAdmin: false, canAccessRescue: false, rumpun: 'bencana', klasifikasiBencana: 'Bencana Alam',
+    klasifikasiBnpb: 'Cuaca Ekstrem', templateMode: 'bencana', activeTab: 'kejadian',
+    meta: null, laporan: null, kejadianIndukOptions: { list: [], suggestedNewId: '' },
+    activeEventMode: null, skipAutoAttach: false,
+    existingKlasBnpb: '', existingKlasBencana: '',
+    kerusakan: [], korban: [], pengungsian: [], kebutuhanUmum: [], pascaPhotos: [],
+    syncLaporanLocIdx: null, childPhotoTarget: null, onSavedCallback: null,
+    dirty: false, autosaveTimer: null, pendingDraft: null
+  };
+
+  var pickerMap = null, pickerTarget = null, pickerGeoTimer = null, pickerGeoSeq = 0, pickerLastGeo = null;
+
+  // ============================================
+  // 1. HELPER UMUM & API BRIDGE
+  // ============================================
+  function getToken() {
+    return typeof window.getSessionToken === 'function'
+      ? window.getSessionToken()
+      : (localStorage.getItem('session_token') || '');
+  }
+
+  function getRole() {
+    if (typeof currentUser !== 'undefined' && currentUser && currentUser.role) {
+      return String(currentUser.role).toLowerCase();
+    }
+    return String(localStorage.getItem('user_role') || '').toLowerCase();
+  }
+
+  function callApi(action) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (window.MrantasiAPI && typeof MrantasiAPI.call === 'function') {
+      return MrantasiAPI.call.apply(MrantasiAPI, [action].concat(args));
+    }
+    return new Promise(function(resolve, reject) {
+      var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      runner[action].apply(runner, args);
+    });
+  }
+
+  function notify(msg, type, title) {
+    if (typeof window.showToast === 'function') window.showToast(msg, type || 'info', title);
+    else alert(msg);
+  }
+
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+
+  function fmtRp(n) {
+    return 'Rp ' + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function normWil(s) {
+    return String(s || '').trim().toUpperCase()
+      .replace(/^(KAPANEWON|KECAMATAN|KALURAHAN|KELURAHAN|DESA)\s+/i, '')
+      .replace(/\s+/g, ' ');
+  }
+
+  function isInBantul(la, ln) {
+    var a = parseFloat(la), b = parseFloat(ln);
+    return !isNaN(a) && !isNaN(b) && a >= BANTUL_BOUNDS.latMin && a <= BANTUL_BOUNDS.latMax && b >= BANTUL_BOUNDS.lngMin && b <= BANTUL_BOUNDS.lngMax;
+  }
+
+  function draftKey() {
+    return 'mrantasi_asm_v84_draft_' + String(state.laporanId || state.assessmentId || 'NEW');
+  }
+
+  function getPresets() {
+    return (state.meta && Array.isArray(state.meta.jenisKejadianPresets) && state.meta.jenisKejadianPresets.length)
+      ? state.meta.jenisKejadianPresets
+      : FALLBACK_PRESETS;
+  }
+
+  function getKetObyekMeta(o) {
+    return KET_OBYEK_MAP[String(o || '').trim()] || {
+      placeholder: 'Mis: Jelaskan jenis / nama spesifik objek kerusakan',
+      suggestions: []
+    };
+  }
+
+  function getVal(id) {
+    var el = document.getElementById(id);
+    return el ? el.value : '';
+  }
+
+  function setVal(id, v) {
+    var el = document.getElementById(id);
+    if (el) el.value = (v === null || v === undefined) ? '' : String(v);
+  }
+
+  function isChecked(id) {
+    var el = document.getElementById(id);
+    return !!(el && el.checked);
+  }
+
+  function setChecked(id, flag) {
+    var el = document.getElementById(id);
+    if (el) el.checked = !!flag;
+  }
+
+  // ============================================
+  // 2. MUAT REFERENSI MASTER BNPB & CHIP CEPAT LAPANGAN
+  // ============================================
+  function ensureMetaLoaded(force) {
+    if (state.meta && !force) return Promise.resolve(state.meta);
+    return callApi('getAssessmentMeta', getToken()).then(function(res) {
+      if (res && res.success && res.data) {
+        state.meta = res.data;
+        populateStaticMeta();
+        return state.meta;
+      }
+      throw new Error((res && res.message) || 'Gagal memuat referensi BNPB');
+    });
+  }
+
+  function populateStaticMeta() {
+    var m = state.meta || {};
+    var presets = getPresets();
+    var selJ = document.getElementById('asmJenisTunggal');
+
+    if (selJ) {
+      var groups = [
+        { key: 'Bencana Alam', label: '🌊 Bencana Alam', items: [] },
+        { key: 'Bencana Nonalam', label: '🔥 Bencana Nonalam', items: [] },
+        { key: 'Bencana Sosial', label: '⚖️ Bencana Sosial', items: [] },
+        { key: 'Non Bencana', label: '🌳 Non Bencana (Kejadian Lainnya)', items: [] },
+        { key: 'Rescue', label: '🐾 Operasi Rescue (Damkarmat / TRC)', items: [] }
+      ];
+      presets.forEach(function(p) {
+        if (p.templateMode === 'rescue') { groups[4].items.push(p); return; }
+        var kb = String(p.klasifikasiBencana || 'Bencana Alam').trim().toLowerCase();
+        var hit = groups.find(function(g) { return g.key.toLowerCase() === kb; });
+        (hit || groups[0]).items.push(p);
+      });
+      selJ.innerHTML = groups.filter(function(g) { return g.items.length > 0; }).map(function(g) {
+        return '<optgroup label="' + esc(g.label) + '">' +
+          g.items.map(function(p) { return '<option value="' + esc(p.id) + '">' + esc(p.label) + '</option>'; }).join('') +
+        '</optgroup>';
+      }).join('');
+    }
+
+    var setOpts = function(id, arr, empty) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = (empty ? '<option value="">' + empty + '</option>' : '') +
+        (arr || []).map(function(x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('');
+    };
+
+    setOpts('asmHasilPenanganan', m.hasilPenanganan || ['Selesai / Terkondisi', 'Evakuasi Berhasil', 'Butuh Tindak Lanjut / Bantuan', 'Dalam Pemantauan']);
+    setOpts('asmRescueStatusHewan', m.statusHewanOptions || ['Berhasil Dievakuasi (Hidup)', 'Sarang Dimusnahkan', 'Dilepasliarkan', 'Berhasil Dievakuasi (Mati)', 'Hewan Kabur / Tidak Ditemukan']);
+    setOpts('asmKapanewon', Object.keys(m.alamat || {}).sort(), '— Pilih Kapanewon —');
+
+    var chips = document.getElementById('asmSumberDayaChips');
+    if (chips) {
+      chips.innerHTML = (m.sumberDayaPreset || []).map(function(sd) {
+        return '<button type="button" class="asm-chip" data-sd="' + esc(sd) + '" onclick="MrantasiAssessment.toggleSumberDayaChip(this)">+ ' + esc(sd) + '</button>';
+      }).join('');
+    }
+
+    var pChips = document.getElementById('asmPenyebabChips');
+    if (pChips) {
+      pChips.innerHTML = PENYEBAB_CHIPS.map(function(txt) {
+        return '<button type="button" class="asm-chip" data-txt="' + esc(txt) + '" onclick="MrantasiAssessment.toggleQuickTextChip(\'asmPenyebab\',this)">+ ' + esc(txt) + '</button>';
+      }).join('');
+    }
+
+    var kebItems = [
+      'Terpal', 'Family Kit', 'Paket Sembako', 'Matras / Selimut', 'Popok Bayi', 'Susu Balita',
+      'Pembalut', 'Air Bersih (Tangki)', 'Dapur Umum', 'Chainsaw', 'Perbaikan PLN',
+      'Bronjong / Karung Pasir', 'Alat Berat', 'Tenda Pengungsi'
+    ];
+    Object.keys(m.logistik || {}).forEach(function(kat) {
+      (m.logistik[kat] || []).forEach(function(s) {
+        if (kebItems.indexOf(s) === -1) kebItems.push(s);
+      });
+    });
+    var dl = document.getElementById('asmKebutuhanDatalist');
+    if (!dl) {
+      dl = document.createElement('datalist');
+      dl.id = 'asmKebutuhanDatalist';
+      document.body.appendChild(dl);
+    }
+    dl.innerHTML = kebItems.map(function(i) { return '<option value="' + esc(i) + '">'; }).join('');
+  }
+
+  function renderTindakanQuickChips() {
+    var box = document.getElementById('asmTindakanChips');
+    if (!box) return;
+    var list = (state.templateMode === 'rescue') ? TINDAKAN_CHIPS_RESCUE : TINDAKAN_CHIPS_BENCANA;
+    var curLow = getVal('asmTindakan').toLowerCase();
+    box.innerHTML = list.map(function(txt) {
+      var active = curLow.indexOf(txt.toLowerCase()) > -1 ? ' active' : '';
+      return '<button type="button" class="asm-chip' + active + '" data-txt="' + esc(txt) + '" onclick="MrantasiAssessment.toggleQuickTextChip(\'asmTindakan\',this)">+ ' + esc(txt) + '</button>';
+    }).join('');
+  }
+
+  function toggleQuickTextChip(inputId, btn) {
+    if (state.readOnly || !btn) return;
+    var inp = document.getElementById(inputId);
+    if (!inp) return;
+    var txt = btn.getAttribute('data-txt') || '';
+    if (!txt) return;
+
+    var parts = inp.value.split(/[,;\n]+/).map(function(x) { return x.trim(); }).filter(Boolean);
+    var idx = parts.findIndex(function(x) { return x.toLowerCase() === txt.toLowerCase(); });
+    if (idx > -1) {
+      parts.splice(idx, 1);
+      btn.classList.remove('active');
+    } else {
+      parts.push(txt);
+      btn.classList.add('active');
+    }
+    inp.value = parts.join(', ');
+    markDirty();
+  }
+
+  function syncQuickChipsHighlight() {
+    var sync = function(inputId, containerId) {
+      var cur = getVal(inputId).toLowerCase();
+      document.querySelectorAll('#' + containerId + ' .asm-chip').forEach(function(b) {
+        var t = (b.getAttribute('data-txt') || '').toLowerCase();
+        b.classList.toggle('active', !!t && cur.indexOf(t) > -1);
+      });
+    };
+    sync('asmTindakan', 'asmTindakanChips');
+    sync('asmPenyebab', 'asmPenyebabChips');
+  }
+
+  function populateNamaKejadianDatalist(preset, curVal) {
+    var dl = document.getElementById('asmNamaKejadianDatalist');
+    var inp = document.getElementById('asmNamaKejadian');
+    var list = (preset && Array.isArray(preset.namaKejadianList)) ? preset.namaKejadianList : [];
+    if (dl) dl.innerHTML = list.map(function(nk) { return '<option value="' + esc(nk) + '">'; }).join('');
+    if (inp) {
+      inp.placeholder = list.length ? ('Mis: ' + list.slice(0, 2).join(' / ')) : 'Ketik nama kejadian...';
+      if (curVal !== undefined && curVal !== null) inp.value = String(curVal);
+      else if (list.length === 1) inp.value = list[0];
+    }
+  }
+
+  function findBestPresetId(rumpun, klasBnpb, jenisTiket) {
+    var presets = getPresets();
+    var r = String(rumpun || 'bencana').toLowerCase();
+    var kl = String(klasBnpb || '').trim().toLowerCase();
+    var jt = String(jenisTiket || '').trim().toLowerCase();
+
+    var hit = presets.find(function(p) { return p.label.toLowerCase() === kl; }) ||
+              presets.find(function(p) { return p.label.toLowerCase() === jt; });
+    if (hit) return hit.id;
+
+    hit = presets.find(function(p) {
+      return (p.namaKejadianList || []).some(function(nk) {
+        var n = nk.toLowerCase();
+        return (jt && n === jt) || (kl && n === kl);
+      });
+    });
+    if (hit) return hit.id;
+
+    hit = presets.find(function(p) {
+      var l = p.label.toLowerCase();
+      return (kl && (l.indexOf(kl) > -1 || kl.indexOf(l) > -1)) || (jt && (l.indexOf(jt) > -1 || jt.indexOf(l) > -1));
+    });
+    if (hit) return hit.id;
+
+    var byR = presets.find(function(p) { return p.rumpun === r; });
+    return byR ? byR.id : (presets[0] ? presets[0].id : '');
+  }
+
+  // ============================================
+  // 3. AUTO-ATTACH PERISTIWA AKTIF (0 KLIK TAMBAHAN)
+  // ============================================
+  function checkAutoAttachMatch() {
+    var ev = state.activeEventMode;
+    if (!ev || !ev.active || state.templateMode === 'rescue' || state.readOnly) return null;
+    var trigs = Array.isArray(ev.jenisTriggers) ? ev.jenisTriggers : ['*'];
+    if (trigs.indexOf('*') > -1) return ev;
+    var kl = String(state.klasifikasiBnpb || '').trim().toLowerCase();
+    var hydromet = ['cuaca ekstrem', 'banjir', 'banjir bandang', 'gerakan tanah', 'tanah longsor', 'angin kencang', 'puting beliung'];
+    var ok = trigs.some(function(t) {
+      var tl = String(t || '').trim().toLowerCase();
+      if (tl === 'hidrometeorologi') return hydromet.some(function(h) { return kl === h || kl.indexOf(h) > -1; });
+      return tl === kl || (tl && kl && (kl.indexOf(tl) > -1 || tl.indexOf(kl) > -1));
+    });
+    return ok ? ev : null;
+  }
+
+  function refreshAutoEventBanner() {
+    var dupHook = document.getElementById('asmAutoEventBannerHook');
+    if (dupHook) dupHook.classList.remove('visible');
+
+    var bar = document.getElementById('asmAutoEventBanner');
+    var txt = document.getElementById('asmAutoEventText');
+    var btn = document.getElementById('btnAsmToggleAutoEvent');
+    if (!bar || !txt || !btn) return;
+
+    var curManualInduk = resolveKejadianIndukValues(true);
+    var matchedEv = checkAutoAttachMatch();
+    if (!matchedEv || (state.exists && curManualInduk.id && curManualInduk.id !== matchedEv.id)) {
+      bar.classList.remove('visible');
+      return;
+    }
+
+    bar.classList.add('visible');
+    if (state.skipAutoAttach) {
+      bar.style.background = '#f8fafc';
+      txt.innerHTML = 'Kejadian ini <strong>dipisahkan</strong> sebagai kejadian tunggal (tidak ikut <em>' + esc(matchedEv.nama) + '</em>).';
+      btn.textContent = 'Gabungkan Kembali';
+    } else {
+      bar.style.background = 'linear-gradient(90deg, #faf5ff, #f3e8ff)';
+      txt.innerHTML = 'Otomatis tergabung ke Peristiwa Aktif: <strong>' + esc(matchedEv.nama) + '</strong> <span style="font-family:monospace;font-weight:800;">(' + esc(matchedEv.id) + ')</span> — tidak perlu memilih kode.';
+      btn.textContent = 'Pisahkan';
+    }
+  }
+
+  function toggleSkipAutoAttach() {
+    state.skipAutoAttach = !state.skipAutoAttach;
+    refreshAutoEventBanner();
+    refreshSmartIndukBannerVisibility();
+    updateAutoBadgesAndThreshold();
+    markDirty();
+  }
+
+  // ============================================
+  // 4. OPEN, CLOSE, LEBARKAN, HYDRATE, & 6 KRITERIA AMBANG BATAS BNPB NO. 7/2023
+  // ============================================
+  function open(laporanIdOrAsmId, options) {
+    var raw = String(laporanIdOrAsmId || '').trim();
+    var targetId = (!raw || raw.toUpperCase() === 'NEW' || raw.toUpperCase() === 'MANDIRI') ? 'NEW' : raw;
+    var opts = options || {};
+
+    state.laporanId = (targetId === 'NEW' || targetId.toUpperCase().indexOf('ASM-') === 0) ? '' : targetId;
+    state.assessmentId = targetId.toUpperCase().indexOf('ASM-') === 0 ? targetId : '';
+    state.exists = false;
+    state.isStandalone = (targetId === 'NEW');
+    state.readOnly = false;
+    state.isAdmin = (getRole() === 'admin');
+    state.syncLaporanLocIdx = null;
+    state.skipAutoAttach = false;
+    state.activeEventMode = null;
+    state.onSavedCallback = typeof opts.onSaved === 'function' ? opts.onSaved : null;
+    state.dirty = false;
+    state.pendingDraft = null;
+
+    var bd = document.getElementById('assessmentModalBackdrop');
+    if (!bd) return;
+    bd.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('asmLoadingBox').style.display = 'block';
+    document.getElementById('asmFormContent').style.display = 'none';
+    document.getElementById('asmDraftBanner').classList.remove('visible');
+    document.getElementById('asmAutoEventBanner').classList.remove('visible');
+    document.getElementById('asmModalSubtitle').textContent = targetId === 'NEW' ? 'Kaji Cepat Mandiri (Tanpa Tiket)...' : ('Memuat ' + targetId + '...');
+    document.getElementById('btnAsmCopySitrep').style.display = 'none';
+    document.getElementById('btnAsmDelete').style.display = 'none';
+
+    Promise.all([
+      ensureMetaLoaded(false),
+      callApi('getAssessmentByLaporan', getToken(), targetId),
+      callApi('getActiveEventMode', getToken()).catch(function() { return { success: false }; })
+    ]).then(function(results) {
+      var res = results[1];
+      var evRes = results[2];
+      if (!res || !res.success || !res.data) {
+        notify((res && res.message) || 'Gagal memuat Kaji Cepat', 'error');
+        close();
+        return;
+      }
+      state.activeEventMode = (evRes && evRes.success && evRes.data) ? evRes.data : null;
+      hydrateModal(res.data);
+    }).catch(function(err) {
+      notify('Error: ' + (err && err.message ? err.message : 'Gagal memuat'), 'error');
+      close();
+    });
+  }
+
+  function close() {
+    closeMapPicker();
+    if (state.autosaveTimer) { clearTimeout(state.autosaveTimer); state.autosaveTimer = null; }
+    var bd = document.getElementById('assessmentModalBackdrop');
+    if (bd) bd.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  function toggleWide() {
+    var dlg = document.querySelector('#assessmentModalBackdrop .asm-dialog');
+    var btn = document.getElementById('btnAsmToggleWide');
+    if (!dlg) return;
+    var isWide = dlg.classList.toggle('asm-wide-mode');
+    if (btn) {
+      btn.innerHTML = isWide
+        ? '<span class="material-icons">close_fullscreen</span><span>Normal</span>'
+        : '<span class="material-icons">open_in_full</span><span>Lebarkan</span>';
+    }
+  }
+
+  function hydrateModal(data) {
+    var lap = data.laporan || null;
+    var kej = data.kejadian || {};
+
+    state.exists = !!data.exists;
+    state.isStandalone = !!data.isStandalone || !lap;
+    state.readOnly = !!data.readOnly;
+    state.canAccessRescue = (data.canAccessRescue !== undefined)
+      ? !!data.canAccessRescue
+      : !!(state.meta && state.meta.canAccessRescue);
+    state.laporan = lap;
+    state.laporanId = (lap && lap.id) ? String(lap.id) : (kej.laporan_id ? String(kej.laporan_id) : '');
+    state.assessmentId = kej.id || '';
+    state.existingKlasBnpb = state.exists ? String(kej.klasifikasi_bnpb || '').trim() : '';
+    state.existingKlasBencana = state.exists ? String(kej.klasifikasi_bencana || '').trim() : '';
+    state.kejadianIndukOptions = data.kejadianIndukOptions || { list: [], suggestedNewId: '' };
+
+    state.kerusakan = (Array.isArray(data.kerusakan) ? data.kerusakan : []).map(function(k) {
+      return Object.assign({}, k, {
+        foto_list: Array.isArray(k.foto_list) ? k.foto_list.slice() : [],
+        kebutuhan: Array.isArray(k.kebutuhan) ? k.kebutuhan.slice() : []
+      });
+    });
+    state.korban = Array.isArray(data.korban) ? data.korban.slice() : [];
+    state.pengungsian = (Array.isArray(data.pengungsian) ? data.pengungsian : []).map(function(p) {
+      return Object.assign({}, p, {
+        foto_list: Array.isArray(p.foto_list) ? p.foto_list.slice() : [],
+        daftarPengungsi: Array.isArray(p.daftarPengungsi) ? p.daftarPengungsi.slice() : [],
+        kebutuhan: Array.isArray(p.kebutuhan) ? p.kebutuhan.slice() : []
+      });
+    });
+    state.kebutuhanUmum = Array.isArray(data.kebutuhanUmum) ? data.kebutuhanUmum.slice() : [];
+    state.pascaPhotos = Array.isArray(kej.foto_pasca_list) ? kej.foto_pasca_list.slice() : [];
+
+    var presetId = findBestPresetId(
+      kej.rumpun_layanan || (lap && lap.rumpun_layanan) || 'bencana',
+      kej.klasifikasi_bnpb,
+      (lap && lap.jenisBencana) || ''
+    );
+    var selJ = document.getElementById('asmJenisTunggal');
+    if (selJ) {
+      if (!selJ.querySelector('option[value="' + presetId + '"]')) {
+        presetId = selJ.options[0] ? selJ.options[0].value : '';
+      }
+      selJ.value = presetId;
+    }
+
+    var isNewStandalone = (state.isStandalone && !state.laporanId && !state.exists);
+    document.getElementById('asmStandaloneExtraRow').style.display = (state.isStandalone && !state.laporanId) ? 'block' : 'none';
+    if (kej.sumber_informasi) setVal('asmSumberInformasi', kej.sumber_informasi);
+    var ticketCbEl = document.getElementById('asmCreateTicketOnMap');
+    if (ticketCbEl) {
+      ticketCbEl.checked = isNewStandalone;
+      var ticketWrap = ticketCbEl.closest('label');
+      if (ticketWrap) {
+        ticketWrap.style.display = isNewStandalone ? 'inline-flex' : 'none';
+        ticketWrap.classList.toggle('checked', isNewStandalone);
+      }
+    }
+
+    // Panel Admin (6 Kriteria BNPB, KIB 16-Digit, Override DIBI, & Peristiwa Induk) hanya tampil untuk Admin
+    document.getElementById('asmAdminPanelCollapse').style.display = (state.isAdmin && !state.readOnly) ? 'block' : 'none';
+    var ovSel = document.getElementById('asmDibiOverrideMode');
+    if (ovSel) {
+      var th = String(kej.status_threshold || '').toUpperCase();
+      var al = String(kej.alasan_dibi || '');
+      ovSel.value = (th === 'OVERRIDE_DIBI' || al.indexOf('manual oleh Pusdalops') > -1 && kej.masuk_dibi)
+        ? 'force_yes'
+        : ((th === 'OVERRIDE_NON_DIBI' || al.indexOf('Dikecualikan dari DIBI') > -1) ? 'force_no' : 'auto');
+    }
+    setChecked('asmChkBantuanNasional', !!kej.permintaan_bantuan_nasional);
+    setChecked('asmChkStatusDarurat', !!kej.status_darurat_bencana);
+    setVal('asmKodeKib', String(kej.kode_kib || '').replace(/\D/g, '').substring(0, 16));
+
+    populateKejadianIndukControls(kej);
+    fillKejadianFields(kej);
+    applyTemplateFromJenis(true, kej.nama_kejadian || '');
+
+    renderPascaPhotoGrid();
+    renderKerusakanList();
+    renderKebutuhanUmumList();
+    renderKorbanList();
+    renderPosList();
+    updateAutoBadgesAndThreshold();
+    applyReadOnlyState(data.readOnlyReason);
+    switchTab('kejadian');
+
+    document.getElementById('asmLoadingBox').style.display = 'none';
+    document.getElementById('asmFormContent').style.display = 'block';
+    if (!state.readOnly) checkLocalDraft();
+  }
+
+  function onJenisTunggalChange() {
+    applyTemplateFromJenis(false);
+  }
+
+  function applyTemplateFromJenis(silent, preserveNamaKejadian) {
+    var sel = document.getElementById('asmJenisTunggal');
+    var preset = getPresets().find(function(p) { return String(p.id) === String(sel ? sel.value : ''); }) || getPresets()[0];
+    if (!preset) return;
+
+    state.rumpun = preset.rumpun;
+    if (silent && state.exists && state.existingKlasBnpb) {
+      state.klasifikasiBnpb = state.existingKlasBnpb;
+      if (state.existingKlasBencana) state.klasifikasiBencana = state.existingKlasBencana;
+    } else {
+      state.klasifikasiBencana = preset.klasifikasiBencana || 'Bencana Alam';
+      state.klasifikasiBnpb = preset.klasifikasiBnpb || preset.label;
+    }
+    state.templateMode = preset.templateMode;
+
+    var isRescue = (state.templateMode === 'rescue');
+    document.getElementById('asmHeaderEl').classList.toggle('rescue-mode', isRescue);
+    document.getElementById('asmModalTitle').innerHTML =
+      '<span class="material-icons" style="color:' + (isRescue ? '#99f6e4' : '#fb923c') + ';">' + (isRescue ? 'pets' : 'assignment_turned_in') + '</span>' +
+      '<span>' + esc(isRescue ? 'Evaluasi Rescue / Non-Bencana' : 'Kaji Cepat Bencana (BNPB 7/2023)') + '</span>';
+
+    var sub = [state.laporanId ? ('Tiket: ' + state.laporanId) : 'Mode Mandiri'];
+    if (state.laporan && state.laporan.jenisBencana) sub.push(state.laporan.jenisBencana);
+    sub.push(state.assessmentId ? ('No: ' + state.assessmentId) : 'Baru');
+    document.getElementById('asmModalSubtitle').textContent = sub.join(' • ');
+
+    document.getElementById('asmSec1Heading').textContent = isRescue ? 'Info Penanganan & Waktu' : 'Info Kejadian & Waktu';
+    document.getElementById('asmAutoBnpbHint').textContent = isRescue
+      ? '→ Non Bencana • Rekap SPM'
+      : ('→ ' + state.klasifikasiBencana + ' • ' + state.klasifikasiBnpb);
+
+    if (preserveNamaKejadian !== undefined) {
+      populateNamaKejadianDatalist(preset, preserveNamaKejadian);
+    } else {
+      var nl = preset.namaKejadianList || [];
+      populateNamaKejadianDatalist(preset, nl.length === 1 ? nl[0] : '');
+    }
+
+    document.getElementById('asmMainLocationSection').style.display = isRescue ? 'block' : 'none';
+    document.getElementById('asmTabsBar').classList.toggle('hidden-tabs', isRescue);
+    document.getElementById('asmImpactTogglesSection').style.display = isRescue ? 'none' : 'block';
+    document.getElementById('asmRescueKorbanCollapse').style.display = isRescue ? 'block' : 'none';
+    document.getElementById('asmAnimalRescueSec').style.display = (state.rumpun === 'animal_rescue') ? 'block' : 'none';
+    document.getElementById('asmHumanRescueSec').style.display = (state.rumpun === 'human_rescue') ? 'block' : 'none';
+
+    renderTindakanQuickChips();
+    syncQuickChipsHighlight();
+    refreshAutoEventBanner();
+    refreshSmartIndukBannerVisibility();
+    if (isRescue && state.activeTab !== 'kejadian') switchTab('kejadian');
+
+    renderKorbanList();
+    updateAutoBadgesAndThreshold();
+    if (!silent) markDirty();
+  }
+
+  function populateKejadianIndukControls(kej) {
+    var list = (state.kejadianIndukOptions && state.kejadianIndukOptions.list) || [];
+    var curId = String((kej && kej.kejadian_induk_id) || '').trim().toUpperCase();
+    var curNama = String((kej && kej.kejadian_induk_nama) || '').trim();
+
+    var buildOpts = function(defLbl) {
+      var opts = '<option value="">' + defLbl + '</option>';
+      var hasCur = false;
+      list.forEach(function(item) {
+        if (item.id === curId) hasCur = true;
+        opts += '<option value="' + esc(item.id) + '" data-nama="' + esc(item.nama) + '"' + (item.id === curId ? ' selected' : '') + '>' +
+          esc(item.id + ' — ' + item.nama + ' (' + item.linkedCount + ' tiket)') + '</option>';
+      });
+      if (curId && !hasCur) {
+        opts += '<option value="' + esc(curId) + '" data-nama="' + esc(curNama || curId) + '" selected>' +
+          esc(curId + (curNama ? (' — ' + curNama) : '')) + '</option>';
+      }
+      return opts;
+    };
+
+    document.getElementById('asmKejadianIndukSelect').innerHTML = buildOpts('— Pilih Peristiwa Induk —');
+    document.getElementById('asmSmartIndukSelect').innerHTML = buildOpts('Kejadian Tunggal (Tidak digabung)');
+    setVal('asmNewIndukId', (state.kejadianIndukOptions && state.kejadianIndukOptions.suggestedNewId) || '');
+    setVal('asmNewIndukNama', (kej.klasifikasi_bnpb || 'Bencana') + ' Kab. Bantul' + (kej.tgl_kejadian ? (' (' + String(kej.tgl_kejadian).substring(0, 10) + ')') : ''));
+
+    var modeEl = document.getElementById('asmIndukMode');
+    if (modeEl) {
+      modeEl.value = curId ? 'existing' : 'tunggal';
+      onIndukModeChange(true);
+    }
+  }
+
+  function refreshSmartIndukBannerVisibility() {
+    var banner = document.getElementById('asmSmartIndukBanner');
+    if (!banner) return;
+    var list = (state.kejadianIndukOptions && state.kejadianIndukOptions.list) || [];
+    var autoMatched = !state.skipAutoAttach && !!checkAutoAttachMatch();
+    banner.style.display = (state.templateMode === 'bencana' && list.length > 0 && !autoMatched && state.isAdmin) ? 'block' : 'none';
+  }
+
+  function onSmartIndukSelect() {
+    var val = getVal('asmSmartIndukSelect');
+    setVal('asmKejadianIndukSelect', val);
+    setVal('asmIndukMode', val ? 'existing' : 'tunggal');
+    onIndukModeChange(true);
+    updateAutoBadgesAndThreshold();
+    markDirty();
+  }
+
+  function onIndukModeChange(silent) {
+    var mode = getVal('asmIndukMode');
+    document.getElementById('asmIndukExistingWrap').style.display = (mode === 'existing') ? 'flex' : 'none';
+    document.getElementById('asmIndukNewWrap').style.display = (mode === 'new') ? 'flex' : 'none';
+    if (mode === 'tunggal') setVal('asmSmartIndukSelect', '');
+    if (!silent) { updateAutoBadgesAndThreshold(); markDirty(); }
+  }
+
+  function resolveKejadianIndukValues(ignoreAutoAttach) {
+    var mode = getVal('asmIndukMode') || 'tunggal';
+    if (mode === 'new' && state.isAdmin) {
+      return { id: getVal('asmNewIndukId').trim().toUpperCase(), nama: getVal('asmNewIndukNama').trim() };
+    }
+    var selId = (mode === 'existing' && state.isAdmin) ? 'asmKejadianIndukSelect' : 'asmSmartIndukSelect';
+    var sel = document.getElementById(selId);
+    if (sel && sel.value) {
+      var opt = sel.options[sel.selectedIndex];
+      return { id: sel.value.trim().toUpperCase(), nama: opt ? (opt.getAttribute('data-nama') || '') : '' };
+    }
+    if (!ignoreAutoAttach && !state.skipAutoAttach) {
+      var matchedEv = checkAutoAttachMatch();
+      if (matchedEv) return { id: matchedEv.id, nama: matchedEv.nama };
+    }
+    return { id: '', nama: '' };
+  }
+
+  function onThresholdInputChange() {
+    refreshAutoEventBanner();
+    updateAutoBadgesAndThreshold();
+    markDirty();
+  }
+
+  function fillKejadianFields(kej) {
+    var now = new Date();
+    var todayStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    var timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+    setVal('asmStatusValidasi', kej.status_validasi || (state.isAdmin ? 'tervalidasi_pusdalops' : 'draf_lapangan'));
+    setVal('asmHasilPenanganan', kej.hasil_penanganan || 'Selesai / Terkondisi');
+    setVal('asmPetugas', kej.petugas_assessment || '');
+    setVal('asmNamaKejadian', kej.nama_kejadian || '');
+    setVal('asmTglKejadian', kej.tgl_kejadian ? String(kej.tgl_kejadian).substring(0, 10) : todayStr);
+    setVal('asmJamKejadian', kej.jam_kejadian || timeStr);
+    setVal('asmTglAssessment', kej.tgl_assessment ? String(kej.tgl_assessment).substring(0, 10) : todayStr);
+    setVal('asmJamAssessment', kej.jam_assessment || timeStr);
+    setVal('asmKapanewon', kej.kapanewon || '');
+    populateKelurahanSelect(kej.kapanewon || '', kej.kelurahan || '');
+    setVal('asmPedukuhan', kej.pedukuhan || '');
+    setVal('asmRt', kej.rt || '');
+    setVal('asmTitikKenal', kej.kampung_titik_kenal || '');
+    setVal('asmKejLat', kej.lat ? Number(kej.lat).toFixed(6) : '');
+    setVal('asmKejLng', kej.lng ? Number(kej.lng).toFixed(6) : '');
+    updateKodeWilBadge(kej.kapanewon || '', kej.kode_wilayah || '');
+    setVal('asmNarasumber', kej.narasumber_nama || '');
+    setVal('asmNarasumberTelp', kej.narasumber_telp || '');
+    setVal('asmPenyebab', kej.penyebab || '');
+    setVal('asmCatatanTambahan', kej.catatan_tambahan || '');
+    setVal('asmKronologi', kej.kronologi_ringkas || '');
+    setVal('asmTindakan', kej.tindakan_dilakukan || '');
+    setVal('asmSumberDaya', kej.sumber_daya_terlibat || '');
+    syncSumberDayaChipHighlights();
+    syncQuickChipsHighlight();
+
+    var r = kej.detail_rescue || {};
+    setVal('asmRescueJenisHewan', r.jenis_hewan || '');
+    setVal('asmRescueJmlEkor', r.jumlah_ekor !== undefined ? r.jumlah_ekor : 1);
+    setVal('asmRescueKetinggian', r.ketinggian_sarang || '');
+    setVal('asmRescueStatusHewan', r.status_hewan || 'Berhasil Dievakuasi (Hidup)');
+    setVal('asmRescueLokasiLepas', r.lokasi_lepas_liar || '');
+    setVal('asmHumanJenisEvak', r.jenis_evakuasi || '');
+    setVal('asmHumanJmlSelamat', r.jumlah_diselamatkan !== undefined ? r.jumlah_diselamatkan : 1);
+    setVal('asmHumanKondisi', r.kondisi_korban || '');
+    setVal('asmHumanAlat', r.peralatan_digunakan || '');
+  }
+
+  function computePosAggregate(p) {
+    if (!p) return { jml_kk: 0, jml_jiwa: 0, jml_l: 0, jml_p: 0, jml_balita: 0, jml_anak: 0, jml_dewasa: 0, jml_lansia: 0, jml_bumil_busui: 0, jml_disabilitas: 0 };
+    var list = Array.isArray(p.daftarPengungsi) ? p.daftarPengungsi.filter(function(x) { return x && String(x.nama || '').trim(); }) : [];
+    if (p.mode_input === 'bnba' && list.length > 0) {
+      var l = 0, pr = 0, bal = 0, ank = 0, dws = 0, lns = 0, bm = 0, dis = 0;
+      list.forEach(function(c) {
+        var g = String(c.jenis_kelamin || '').toLowerCase();
+        if (g.indexOf('perempuan') > -1 || g === 'p') pr++; else l++;
+        var u = String(c.kelompok_umur || '').toLowerCase();
+        if (u.indexOf('balita') > -1 || u.indexOf('bayi') > -1) bal++;
+        else if (u.indexOf('anak') > -1) ank++;
+        else if (u.indexOf('lansia') > -1) lns++;
+        else dws++;
+        if (String(c.ibu_hamil_menyusui || '').toLowerCase() === 'ya') bm++;
+        if (c.disabilitas && String(c.disabilitas).toLowerCase() !== 'tidak') dis++;
+      });
+      return {
+        jml_kk: Math.max(0, parseInt(p.jml_kk, 10) || list.length),
+        jml_jiwa: list.length, jml_l: l, jml_p: pr, jml_balita: bal,
+        jml_anak: ank, jml_dewasa: dws, jml_lansia: lns, jml_bumil_busui: bm, jml_disabilitas: dis
+      };
+    }
+    return {
+      jml_kk: Math.max(0, parseInt(p.jml_kk, 10) || 0),
+      jml_jiwa: Math.max(0, parseInt(p.jml_jiwa, 10) || 0),
+      jml_l: Math.max(0, parseInt(p.jml_l, 10) || 0),
+      jml_p: Math.max(0, parseInt(p.jml_p, 10) || 0),
+      jml_balita: Math.max(0, parseInt(p.jml_balita, 10) || 0),
+      jml_anak: Math.max(0, parseInt(p.jml_anak, 10) || 0),
+      jml_dewasa: Math.max(0, parseInt(p.jml_dewasa, 10) || 0),
+      jml_lansia: Math.max(0, parseInt(p.jml_lansia, 10) || 0),
+      jml_bumil_busui: Math.max(0, parseInt(p.jml_bumil_busui, 10) || 0),
+      jml_disabilitas: Math.max(0, parseInt(p.jml_disabilitas, 10) || 0)
+    };
+  }
+
+  function computeMetrics() {
+    var totObj = 0, totKk = 0, totJiwa = 0, totRp = 0;
+    var unitRumahFaspublik = 0, luasLahanHa = 0;
+    var md = 0, hl = 0, lb = 0, lr = 0;
+    var posCount = 0, posKk = 0, posJiwa = 0, posBalita = 0, posLansia = 0, posDisab = 0;
+
+    var rfAllowed = ((state.meta && state.meta.rumahFaspublikObjects) || DEFAULT_RUMAH_FASPUBLIK_OBJECTS)
+      .map(function(x) { return String(x).toLowerCase(); });
+
+    state.kerusakan.forEach(function(k) {
+      if (!k || (!k.obyek_kerusakan && !k.ket_obyek)) return;
+      var unit = parseFloat(k.jumlah_unit);
+      if (isNaN(unit) || unit <= 0) unit = 1;
+      totObj += unit;
+      totKk += Math.max(0, parseInt(k.jml_kk, 10) || 0);
+      totJiwa += Math.max(0, parseInt(k.jml_jiwa, 10) || 0);
+      totRp += Math.max(0, Number(k.estimasi_kerugian) || 0);
+
+      var obLow = String(k.obyek_kerusakan || '').trim().toLowerCase();
+      var satLow = String(k.satuan_unit || '').trim().toLowerCase();
+      if (rfAllowed.indexOf(obLow) > -1 || obLow.indexOf('rumah') > -1 || obLow.indexOf('fasilitas') > -1 || obLow.indexOf('perkantoran') > -1) {
+        unitRumahFaspublik += unit;
+      }
+      if (satLow === 'ha' || satLow === 'hektar' || satLow === 'hektare') {
+        luasLahanHa += unit;
+      }
+    });
+
+    state.korban.forEach(function(c) {
+      if (!c || !String(c.nama || '').trim()) return;
+      var jk = String(c.jenis_korban || '').toLowerCase();
+      if (jk.indexOf('meninggal') > -1) md++;
+      else if (jk.indexOf('hilang') > -1) hl++;
+      else if (jk.indexOf('berat') > -1) lb++;
+      else if (jk.indexOf('ringan') > -1) lr++;
+    });
+
+    state.pengungsian.forEach(function(p) {
+      if (!p || !String(p.nama_pos || '').trim()) return;
+      posCount++;
+      var a = computePosAggregate(p);
+      posKk += a.jml_kk; posJiwa += a.jml_jiwa;
+      posBalita += a.jml_balita; posLansia += a.jml_lansia; posDisab += a.jml_disabilitas;
+    });
+
+    var orangTerdampakTotal = Math.max(totJiwa, posJiwa) + lb + lr + hl;
+
+    return {
+      kerusakanRows: state.kerusakan.length,
+      totObj: Math.round(totObj * 100) / 100,
+      unitRumahFaspublik: Math.round(unitRumahFaspublik * 100) / 100,
+      luasLahanHa: Math.round(luasLahanHa * 100) / 100,
+      totKk: totKk, totJiwa: totJiwa, totRp: totRp,
+      md: md, hl: hl, lb: lb, lr: lr, totKorban: md + hl + lb + lr,
+      orangTerdampakTotal: orangTerdampakTotal,
+      posCount: posCount, posKk: posKk, posJiwa: posJiwa,
+      posBalita: posBalita, posLansia: posLansia, posDisab: posDisab
+    };
+  }
+
+  /**
+   * Evaluasi Live 6 Kriteria Ambang Batas Resmi Juklak BNPB No. 7/2023 (Sinkron 100% dengan Code.gs)
+   */
+  function evaluateClientThreshold() {
+    var klas = state.klasifikasiBnpb || '';
+    var klasB = String(state.klasifikasiBencana || '').trim().toLowerCase();
+    var ov = (state.isAdmin && document.getElementById('asmDibiOverrideMode')) ? getVal('asmDibiOverrideMode') : 'auto';
+    var th = (state.meta && state.meta.bnpbThresholds) || DEFAULT_THRESHOLDS;
+    var official = (state.meta && state.meta.bnpbOfficialHazards) || DEFAULT_OFFICIAL_HAZARDS;
+    var m = computeMetrics();
+
+    var bantuanNas = isChecked('asmChkBantuanNasional');
+    var statusDarurat = isChecked('asmChkStatusDarurat');
+
+    var c1 = m.md >= (th.MIN_MENINGGAL || 1);
+    var c2 = m.orangTerdampakTotal >= (th.MIN_TERDAMPAK_ORANG || 50);
+    var c3 = m.unitRumahFaspublik >= (th.MIN_RUMAH_FASPUBLIK || 5);
+    var c4 = m.luasLahanHa >= (th.MIN_LAHAN_HA || 1);
+    var c5 = bantuanNas;
+    var c6 = statusDarurat;
+
+    var criteriaMet = [];
+    if (c1) criteriaMet.push('Meninggal ' + m.md + ' org (>=1)');
+    if (c2) criteriaMet.push('Terdampak/Luka/Mengungsi ' + m.orangTerdampakTotal + ' org (>=50)');
+    if (c3) criteriaMet.push('Rumah/Faspublik ' + m.unitRumahFaspublik + ' unit (>=5)');
+    if (c4) criteriaMet.push('Lahan ' + m.luasLahanHa + ' Ha (>=1 Ha)');
+    if (c5) criteriaMet.push('Permintaan Bantuan Nasional');
+    if (c6) criteriaMet.push('Status Keadaan Darurat');
+
+    var checks = [
+      { label: '1. Meninggal', val: m.md + '/1', met: c1 },
+      { label: '2. Terdampak', val: m.orangTerdampakTotal + '/50', met: c2 },
+      { label: '3. Rumah/Fas', val: m.unitRumahFaspublik + '/5', met: c3 },
+      { label: '4. Lahan Ha', val: m.luasLahanHa + '/1', met: c4 },
+      { label: '5. Bant. Nas', val: c5 ? 'Ya' : 'Tdk', met: c5 },
+      { label: '6. Darurat', val: c6 ? 'Ya' : 'Tdk', met: c6 }
+    ];
+
+    var hasAnyImpact = (m.md > 0 || m.orangTerdampakTotal > 0 || m.kerusakanRows > 0 || m.posCount > 0 || m.unitRumahFaspublik > 0 || m.luasLahanHa > 0);
+
+    if (ov === 'force_yes') {
+      return { masukDibi: true, statusThreshold: 'OVERRIDE_DIBI', pillCls: 'st-dibi-yes', shortLbl: '📊 DIBI (Override)', detail: 'Ditetapkan masuk DIBI manual oleh Pusdalops.', checks: checks };
+    }
+    if (ov === 'force_no') {
+      return { masukDibi: false, statusThreshold: 'OVERRIDE_NON_DIBI', pillCls: 'st-dibi-no', shortLbl: '🛡️ Non-DIBI (Override)', detail: 'Dikecualikan dari DIBI manual oleh Pusdalops.', checks: checks };
+    }
+
+    var isNonBencana = (state.templateMode === 'rescue' || klasB === 'non bencana' || klasB.indexOf('lain-lain') > -1 || klas.toLowerCase() === 'kejadian lainnya' || klas.toLowerCase() === 'lain-lain' || klas.indexOf('Non-Bencana') === 0);
+    if (isNonBencana) {
+      return { masukDibi: false, statusThreshold: 'NON_BENCANA', pillCls: 'st-dibi-no', shortLbl: '🛡️ Non-Bencana (SPM)', detail: 'Operasi Rescue / Non-Bencana (masuk Rekap Kinerja SPM).', checks: checks };
+    }
+
+    var isOfficial = (klasB === 'bencana alam' || klasB === 'bencana nonalam' || klasB === 'bencana sosial' || official.indexOf(klas) > -1);
+    if (!isOfficial) {
+      return { masukDibi: false, statusThreshold: 'NON_BENCANA', pillCls: 'st-dibi-no', shortLbl: '🛡️ Non-DIBI', detail: 'Bukan jenis bencana resmi DIBI.', checks: checks };
+    }
+
+    if (criteriaMet.length > 0) {
+      return { masukDibi: true, statusThreshold: 'MASUK_DIBI', pillCls: 'st-dibi-yes', shortLbl: '📊 Masuk DIBI (BNPB 7/2023)', detail: 'Memenuhi ambang batas: ' + criteriaMet.join('; '), checks: checks };
+    }
+
+    if (hasAnyImpact) {
+      return {
+        masukDibi: false, statusThreshold: 'DI_BAWAH_AMBANG_BATAS', pillCls: 'st-dibi-lokal',
+        shortLbl: '📋 Rekap Lokal BPBD',
+        detail: 'Di bawah ambang batas DIBI (bila digabung ke Peristiwa Induk, total agregat akan dihitung ulang otomatis).',
+        checks: checks
+      };
+    }
+
+    return {
+      masukDibi: false, statusThreshold: 'NIHIL_DAMPAK', pillCls: 'st-dibi-nihil',
+      shortLbl: 'ℹ️ Nihil Dampak',
+      detail: 'Belum ada dampak tercatat (0 korban, 0 kerusakan, 0 pengungsi).',
+      checks: checks
+    };
+  }
+
+  function updateAutoBadgesAndThreshold() {
+    var ev = evaluateClientThreshold();
+    var m = computeMetrics();
+    var st = getVal('asmStatusValidasi') || 'draf_lapangan';
+    var stL = { draf_lapangan: '📝 Draf Lapangan', tervalidasi_pusdalops: '✅ Tervalidasi', final_dibi: '🔒 Final DIBI' };
+    var induk = state.templateMode === 'bencana' ? resolveKejadianIndukValues(false) : { id: '' };
+    var kibVal = getVal('asmKodeKib').trim();
+
+    var badges = '<span class="asm-pill st-' + esc(st) + '">' + esc(stL[st] || st) + '</span>' +
+                 '<span class="asm-pill ' + ev.pillCls + '">' + ev.shortLbl + '</span>';
+    if (induk.id) badges += '<span class="asm-pill st-induk">🔗 ' + esc(induk.id) + '</span>';
+    if (kibVal) badges += '<span class="asm-pill st-kib">KIB: ' + esc(kibVal) + '</span>';
+    if (state.exists && state.assessmentId) badges += '<span class="asm-pill st-dibi-no" style="font-family:monospace;">' + esc(state.assessmentId) + '</span>';
+
+    document.getElementById('asmStatusBadges').innerHTML = badges;
+
+    // Checklist 6 Kriteria di Panel Admin
+    var chkBox = document.getElementById('asmThresholdChecklist');
+    if (chkBox && Array.isArray(ev.checks)) {
+      chkBox.innerHTML = ev.checks.map(function(c) {
+        return '<div class="asm-bnpb-chip' + (c.met ? ' met' : '') + '"><span>' + esc(c.label) + '</span><span>' + (c.met ? '✓ ' : '') + esc(c.val) + '</span></div>';
+      }).join('');
+    }
+    var detEl = document.getElementById('asmThresholdReasonDetail');
+    if (detEl) detEl.textContent = ev.detail;
+
+    document.getElementById('asmImpactCardKrs').classList.toggle('has-data', state.kerusakan.length > 0);
+    document.getElementById('asmImpactCardKbn').classList.toggle('has-data', state.korban.length > 0);
+    document.getElementById('asmImpactCardPos').classList.toggle('has-data', state.pengungsian.length > 0);
+    document.getElementById('asmImpactSubKrs').textContent = state.kerusakan.length > 0 ? (state.kerusakan.length + ' objek • ' + fmtRp(m.totRp)) : 'Nihil — klik untuk tambah';
+    document.getElementById('asmImpactSubKbn').textContent = state.korban.length > 0 ? (state.korban.length + ' orang (MD:' + m.md + ' LB:' + m.lb + ' LR:' + m.lr + ')') : 'Nihil — klik untuk tambah';
+    document.getElementById('asmImpactSubPos').textContent = state.pengungsian.length > 0 ? (m.posCount + ' pos • ' + m.posJiwa + ' jiwa') : 'Nihil — klik untuk tambah pos';
+  }
+
+  function applyReadOnlyState(reason) {
+    var ro = !!state.readOnly;
+    document.getElementById('asmFormContent').querySelectorAll('input, select, textarea').forEach(function(el) { el.disabled = ro; });
+    ['btnAsmMainGps', 'btnAsmMainMap', 'btnAsmAddPascaPhoto', 'btnAsmAddKerusakan', 'btnAsmAddKebUmum', 'btnAsmAddKorban', 'btnAsmRescueAddKorban', 'btnAsmAddPos', 'btnAsmSave'].forEach(function(id) {
+      var b = document.getElementById(id);
+      if (b) {
+        b.style.display = ro ? 'none' : 'inline-flex';
+        var wrap = b.closest('.asm-add-bottom');
+        if (wrap) wrap.style.display = ro ? 'none' : 'flex';
+      }
+    });
+    document.getElementById('btnAsmCopySitrep').style.display = state.exists ? 'inline-flex' : 'none';
+    document.getElementById('btnAsmDelete').style.display = (state.exists && state.isAdmin && !ro) ? 'inline-flex' : 'none';
+    document.getElementById('btnAsmSave').className = 'asm-btn ' + (state.templateMode === 'rescue' ? 'teal' : 'primary');
+    document.getElementById('lblAsmSaveBtn').textContent = state.isAdmin
+      ? (state.exists ? 'Simpan & Validasi' : 'Simpan Kaji Cepat')
+      : (state.exists ? 'Perbarui Draf' : 'Kirim Kaji Cepat');
+    document.getElementById('asmAutosaveNote').textContent = ro
+      ? ('Mode Baca' + (reason ? (' • ' + reason) : ''))
+      : 'Auto-save lokal aktif';
+  }
+
+  function switchTab(t) {
+    state.activeTab = t || 'kejadian';
+    document.querySelectorAll('#asmTabsBar .asm-tab-btn').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-tab') === state.activeTab);
+    });
+    document.querySelectorAll('#asmFormContent .asm-pane').forEach(function(p) {
+      p.classList.toggle('active', p.id === ('asmPane-' + state.activeTab));
+    });
+  }
+
+  // ============================================
+  // 5. WILAYAH, GPS, REVERSE GEOCODING, MINI MAP PICKER & FOTO
+  // ============================================
+  function updateKodeWilBadge(kap, exp) {
+    var b = document.getElementById('asmKodeWilBadge');
+    if (b) b.textContent = '(' + (exp || ((state.meta && state.meta.kodeWilayahBantul) || {})[normWil(kap)] || '34.02') + ')';
+  }
+
+  function populateKelurahanSelect(kap, selKel) {
+    var el = document.getElementById('asmKelurahan');
+    var ao = (state.meta && state.meta.alamat) || {};
+    var kels = (kap && ao[kap]) ? Object.keys(ao[kap]).sort() : [];
+    el.innerHTML = '<option value="">— Pilih Kalurahan —</option>' +
+      kels.map(function(k) { return '<option value="' + esc(k) + '"' + (k === selKel ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('');
+    if (selKel && kels.indexOf(selKel) === -1) {
+      el.innerHTML += '<option value="' + esc(selKel) + '" selected>' + esc(selKel) + '</option>';
+    }
+    var dl = document.getElementById('asmPedukuhanDatalist');
+    var peds = (kap && selKel && ao[kap] && Array.isArray(ao[kap][selKel])) ? ao[kap][selKel].slice().sort() : [];
+    if (dl) dl.innerHTML = peds.map(function(p) { return '<option value="' + esc(p) + '">'; }).join('');
+  }
+
+  function onKapanewonChange() {
+    var kap = getVal('asmKapanewon');
+    populateKelurahanSelect(kap, '');
+    setVal('asmPedukuhan', '');
+    updateKodeWilBadge(kap, '');
+    markDirty();
+  }
+
+  function onKelurahanChange() {
+    var kap = getVal('asmKapanewon');
+    var kel = getVal('asmKelurahan');
+    var ao = (state.meta && state.meta.alamat) || {};
+    var dl = document.getElementById('asmPedukuhanDatalist');
+    var peds = (kap && kel && ao[kap] && Array.isArray(ao[kap][kel])) ? ao[kap][kel].slice().sort() : [];
+    if (dl) dl.innerHTML = peds.map(function(p) { return '<option value="' + esc(p) + '">'; }).join('');
+    markDirty();
+  }
+
+  function reverseGeocode(lat, lng, cb) {
+    var fb = { alamat: lat.toFixed(6) + ', ' + lng.toFixed(6), kapanewon: '', kelurahan: '', candidates: [], failed: true };
+    var done = false;
+    var fin = function(o) { if (!done) { done = true; cb(o || fb); } };
+    var tm = setTimeout(function() { fin(fb); }, 6500);
+    try {
+      fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng) + '&zoom=18&addressdetails=1&accept-language=id', { headers: { 'Accept': 'application/json' } })
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(j) {
+          clearTimeout(tm);
+          if (j && (j.address || j.display_name)) {
+            var a = j.address || {};
+            var rKel = a.village || a.suburb || a.quarter || a.neighbourhood || a.hamlet || '';
+            var rKap = a.municipality || a.subdistrict || a.city_district || a.district || a.town || '';
+            var cands = [];
+            Object.keys(a).forEach(function(k) { if (a[k]) cands.push(String(a[k]).trim()); });
+            if (j.display_name) String(j.display_name).split(',').forEach(function(p) { var c = p.trim(); if (c) cands.push(c); });
+            fin({
+              alamat: [a.road || a.hamlet || a.neighbourhood, rKel, rKap].filter(Boolean).join(', ') || j.display_name || fb.alamat,
+              kapanewon: rKap, kelurahan: rKel, candidates: cands, failed: false
+            });
+          } else fin(fb);
+        }).catch(function() { clearTimeout(tm); fin(fb); });
+    } catch (e) { clearTimeout(tm); fin(fb); }
+  }
+
+  function matchWilayah(rawKap, rawKel, extra) {
+    var ao = (state.meta && state.meta.alamat) || {};
+    var kapKeys = Object.keys(ao);
+    if (!kapKeys.length) return { kapanewon: rawKap || '', kelurahan: rawKel || '', pedukuhan: '' };
+    var toks = [];
+    var addT = function(v) { var n = normWil(v); if (n && toks.indexOf(n) === -1) toks.push(n); };
+    addT(rawKel); addT(rawKap); (extra || []).forEach(addT);
+
+    var kapN = {}, kelIdx = {}, pedIdx = {};
+    kapKeys.forEach(function(kp) {
+      kapN[normWil(kp)] = kp;
+      Object.keys(ao[kp] || {}).forEach(function(kl) {
+        var nk = normWil(kl);
+        if (!kelIdx[nk]) kelIdx[nk] = [];
+        kelIdx[nk].push({ kap: kp, kel: kl });
+        (Array.isArray(ao[kp][kl]) ? ao[kp][kl] : []).forEach(function(pd) {
+          var np = normWil(pd);
+          if (!pedIdx[np]) pedIdx[np] = [];
+          pedIdx[np].push({ kap: kp, kel: kl, ped: pd });
+        });
+      });
+    });
+
+    var hint = '';
+    for (var i = 0; i < toks.length; i++) { if (kapN[toks[i]] && toks[i] !== 'BANTUL') { hint = kapN[toks[i]]; break; } }
+    if (!hint && toks.indexOf('BANTUL') > -1 && kapN['BANTUL']) hint = kapN['BANTUL'];
+    var pick = function(l) { return (!l || !l.length) ? null : ((hint && l.find(function(x) { return x.kap === hint; })) || l[0]); };
+
+    var hit = null, ped = '';
+    for (var j = 0; j < toks.length; j++) { if (toks[j] !== 'BANTUL' && kelIdx[toks[j]]) { hit = pick(kelIdx[toks[j]]); if (hit) break; } }
+    if (!hit) { for (var p = 0; p < toks.length; p++) { if (pedIdx[toks[p]]) { var ph = pick(pedIdx[toks[p]]); if (ph) { hit = { kap: ph.kap, kel: ph.kel }; ped = ph.ped; break; } } } }
+    if (!hit && kelIdx['BANTUL'] && hint === kapN['BANTUL']) hit = pick(kelIdx['BANTUL']);
+
+    if (hit) {
+      if (!ped) {
+        var pl = (ao[hit.kap] && ao[hit.kap][hit.kel]) || [];
+        for (var q = 0; q < toks.length; q++) { var fp = pl.find(function(x) { return normWil(x) === toks[q]; }); if (fp) { ped = fp; break; } }
+      }
+      return { kapanewon: hit.kap, kelurahan: hit.kel, pedukuhan: ped };
+    }
+    return { kapanewon: hint || rawKap || '', kelurahan: rawKel || '', pedukuhan: '' };
+  }
+
+  function applyCoordsTarget(kind, idx, lat, lng, preGeo) {
+    var apply = function(geo) {
+      var m = (geo && !geo.failed) ? matchWilayah(geo.kapanewon, geo.kelurahan, geo.candidates) : null;
+      if (kind === 'kejadian') {
+        setVal('asmKejLat', lat.toFixed(6));
+        setVal('asmKejLng', lng.toFixed(6));
+        if (m && m.kapanewon) { setVal('asmKapanewon', m.kapanewon); populateKelurahanSelect(m.kapanewon, m.kelurahan || ''); updateKodeWilBadge(m.kapanewon, ''); }
+        if (m && m.pedukuhan) setVal('asmPedukuhan', m.pedukuhan);
+        if (geo && !geo.failed && geo.alamat && !/^-?\d+\.\d+/.test(geo.alamat)) setVal('asmTitikKenal', geo.alamat);
+        markDirty();
+        return;
+      }
+      var arr = kind === 'kerusakan' ? state.kerusakan : state.pengungsian;
+      var it = arr[idx];
+      if (!it) return;
+      it.lat = Number(lat.toFixed(6));
+      it.lng = Number(lng.toFixed(6));
+      if (m) {
+        if (m.kapanewon) it.kapanewon = m.kapanewon;
+        if (m.kelurahan) it.kelurahan = m.kelurahan;
+        if (kind === 'kerusakan' && m.pedukuhan) it.pedukuhan = m.pedukuhan;
+      }
+      if (geo && !geo.failed && geo.alamat && !/^-?\d+\.\d+/.test(geo.alamat)) {
+        if (kind === 'kerusakan') it.kampung_titik_kenal = geo.alamat;
+        else if (!it.alamat) it.alamat = geo.alamat;
+      }
+      if (kind === 'kerusakan') renderKerusakanList(); else renderPosList();
+      markDirty();
+    };
+    if (preGeo) apply(preGeo);
+    else reverseGeocode(lat, lng, function(g) { apply(g); if (g && !g.failed) notify('Koordinat & wilayah disesuaikan otomatis', 'success'); });
+  }
+
+  function getGpsForItem(kind, idx) {
+    if (state.readOnly || !navigator.geolocation) { notify('GPS tidak tersedia di perangkat ini', 'error'); return; }
+    notify('Mengunci GPS...', 'info');
+    navigator.geolocation.getCurrentPosition(function(pos) {
+      if (!isInBantul(pos.coords.latitude, pos.coords.longitude)) {
+        notify('Koordinat GPS di luar wilayah Kabupaten Bantul', 'warning');
+        return;
+      }
+      applyCoordsTarget(kind, idx, pos.coords.latitude, pos.coords.longitude, null);
+    }, function(err) { notify('Gagal GPS: ' + err.message, 'error'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  }
+
+  function openMapPicker(kind, idx) {
+    if (state.readOnly || typeof L === 'undefined') return;
+    var la = -7.8950, ln = 110.3500;
+    if (kind === 'kejadian') {
+      la = parseFloat(getVal('asmKejLat')) || (state.laporan && state.laporan.lat) || -7.8950;
+      ln = parseFloat(getVal('asmKejLng')) || (state.laporan && state.laporan.lng) || 110.3500;
+    } else {
+      var it = (kind === 'kerusakan' ? state.kerusakan : state.pengungsian)[idx];
+      if (!it) return;
+      la = parseFloat(it.lat) || (state.laporan && state.laporan.lat) || -7.8950;
+      ln = parseFloat(it.lng) || (state.laporan && state.laporan.lng) || 110.3500;
+    }
+    if (!isInBantul(la, ln)) { la = -7.8950; ln = 110.3500; }
+
+    pickerTarget = { kind: kind, idx: idx };
+    pickerLastGeo = null;
+    document.getElementById('asmMapPickerTitle').textContent = kind === 'kerusakan'
+      ? ('Pilih Titik Kerusakan #' + (idx + 1))
+      : (kind === 'pos' ? ('Pilih Titik Pos #' + (idx + 1)) : 'Pilih Lokasi Penanganan');
+    document.getElementById('asmMapPickerModal').classList.add('active');
+
+    if (!pickerMap) {
+      var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OSM' });
+      var sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '&copy; Esri' });
+      pickerMap = L.map('asmMapPickerCanvas', { center: [la, ln], zoom: 16, layers: [osm] });
+      L.control.layers({ 'Peta Jalan': osm, 'Citra Satelit': sat }, null, { position: 'topright' }).addTo(pickerMap);
+      pickerMap.on('move', updatePickerPreview);
+      pickerMap.on('moveend', schedulePickerGeo);
+    } else {
+      pickerMap.setView([la, ln], 16);
+    }
+    setTimeout(function() { if (pickerMap) { pickerMap.invalidateSize(); updatePickerPreview(); schedulePickerGeo(); } }, 200);
+  }
+
+  function updatePickerPreview() {
+    if (!pickerMap) return;
+    pickerLastGeo = null;
+    var c = pickerMap.getCenter();
+    var ok = isInBantul(c.lat, c.lng);
+    var bar = document.getElementById('asmMapCoordsBar');
+    bar.textContent = c.lat.toFixed(6) + ', ' + c.lng.toFixed(6);
+    bar.className = 'asm-map-coords' + (ok ? '' : ' invalid');
+    document.getElementById('asmMapGeoPreview').textContent = ok ? 'Mendeteksi wilayah...' : '⚠️ Di luar Kabupaten Bantul';
+  }
+
+  function schedulePickerGeo() {
+    if (pickerGeoTimer) clearTimeout(pickerGeoTimer);
+    if (!pickerMap) return;
+    var c = pickerMap.getCenter();
+    if (!isInBantul(c.lat, c.lng)) return;
+    var seq = ++pickerGeoSeq;
+    pickerGeoTimer = setTimeout(function() {
+      reverseGeocode(c.lat, c.lng, function(g) {
+        if (seq !== pickerGeoSeq) return;
+        pickerLastGeo = g;
+        var m = matchWilayah(g.kapanewon, g.kelurahan, g.candidates);
+        document.getElementById('asmMapGeoPreview').textContent =
+          [m.pedukuhan ? 'Dk. ' + m.pedukuhan : '', m.kelurahan ? 'Kal. ' + m.kelurahan : '', m.kapanewon ? 'Kap. ' + m.kapanewon : ''].filter(Boolean).join(', ') || g.alamat;
+      });
+    }, 450);
+  }
+
+  function confirmMapPicker() {
+    if (!pickerMap || !pickerTarget) return;
+    var c = pickerMap.getCenter();
+    if (!isInBantul(c.lat, c.lng)) { notify('Koordinat harus berada di dalam Kabupaten Bantul', 'error'); return; }
+    var tgt = pickerTarget, g = pickerLastGeo;
+    closeMapPicker();
+    applyCoordsTarget(tgt.kind, tgt.idx, c.lat, c.lng, g);
+  }
+
+  function closeMapPicker() {
+    if (pickerGeoTimer) clearTimeout(pickerGeoTimer);
+    var m = document.getElementById('asmMapPickerModal');
+    if (m) m.classList.remove('active');
+    pickerTarget = null;
+  }
+
+  function toggleSumberDayaChip(btn) {
+    if (state.readOnly || !btn) return;
+    var sd = btn.getAttribute('data-sd') || '';
+    var inp = document.getElementById('asmSumberDaya');
+    var pts = inp.value.split(',').map(function(x) { return x.trim(); }).filter(Boolean);
+    var i = pts.findIndex(function(x) { return x.toLowerCase() === sd.toLowerCase(); });
+    if (i > -1) pts.splice(i, 1); else pts.push(sd);
+    inp.value = pts.join(', ');
+    syncSumberDayaChipHighlights();
+    markDirty();
+  }
+
+  function syncSumberDayaChipHighlights() {
+    var cur = getVal('asmSumberDaya').toLowerCase();
+    document.querySelectorAll('#asmSumberDayaChips .asm-chip').forEach(function(b) {
+      var sd = (b.getAttribute('data-sd') || '').toLowerCase();
+      b.classList.toggle('active', !!sd && cur.indexOf(sd) > -1);
+    });
+  }
+
+  function compressPhoto(url, maxS, q, cb) {
+    var img = new Image();
+    img.onload = function() {
+      var w = img.width, h = img.height;
+      if (w > h && w > maxS) { h = Math.round((h * maxS) / w); w = maxS; }
+      else if (h >= w && h > maxS) { w = Math.round((w * maxS) / h); h = maxS; }
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      cb(c.toDataURL('image/jpeg', q));
+    };
+    img.onerror = function() { cb(url); };
+    img.src = url;
+  }
+
+  function handlePascaPhotoSelect(inp) {
+    if (state.readOnly || !inp || !inp.files) return;
+    Array.prototype.slice.call(inp.files).slice(0, Math.max(0, 6 - state.pascaPhotos.length)).forEach(function(f) {
+      if (f.size > 6 * 1024 * 1024) return;
+      var r = new FileReader();
+      r.onload = function(ev) {
+        compressPhoto(ev.target.result, 1100, 0.76, function(c) {
+          if (state.pascaPhotos.length < 6) { state.pascaPhotos.push(c); renderPascaPhotoGrid(); markDirty(); }
+        });
+      };
+      r.readAsDataURL(f);
+    });
+    inp.value = '';
+  }
+
+  function removePascaPhoto(idx) {
+    if (state.readOnly) return;
+    state.pascaPhotos.splice(idx, 1);
+    renderPascaPhotoGrid();
+    markDirty();
+  }
+
+  function renderPascaPhotoGrid() {
+    var g = document.getElementById('asmPascaPhotoGrid');
+    if (!g) return;
+    g.innerHTML = !state.pascaPhotos.length
+      ? '<div style="grid-column:1/-1;font-size:0.74rem;color:#94a3b8;">Belum ada foto.</div>'
+      : state.pascaPhotos.map(function(s, i) {
+          return '<div class="asm-photo-thumb"><img src="' + esc(s) + '" onclick="asmOpenPhotoLightbox(this.src)" />' +
+            (state.readOnly ? '' : '<button type="button" class="asm-photo-del" onclick="MrantasiAssessment.removePascaPhoto(' + i + ')"><span class="material-icons">close</span></button>') +
+          '</div>';
+        }).join('');
+  }
+
+  function triggerChildPhotoUpload(kind, idx) {
+    if (state.readOnly) return;
+    state.childPhotoTarget = { kind: kind, idx: idx };
+    var inp = document.getElementById('asmChildPhotoInput');
+    if (inp) inp.click();
+  }
+
+  function handleChildPhotoSelect(inp) {
+    if (state.readOnly || !inp || !inp.files || !state.childPhotoTarget) return;
+    var t = state.childPhotoTarget;
+    var it = (t.kind === 'kerusakan' ? state.kerusakan : state.pengungsian)[t.idx];
+    if (!it) return;
+    if (!Array.isArray(it.foto_list)) it.foto_list = [];
+    Array.prototype.slice.call(inp.files).slice(0, Math.max(0, 3 - it.foto_list.length)).forEach(function(f) {
+      if (f.size > 6 * 1024 * 1024) return;
+      var r = new FileReader();
+      r.onload = function(ev) {
+        compressPhoto(ev.target.result, 1024, 0.75, function(c) {
+          if (it.foto_list.length < 3) {
+            it.foto_list.push(c);
+            if (t.kind === 'kerusakan') renderKerusakanList(); else renderPosList();
+            markDirty();
+          }
+        });
+      };
+      r.readAsDataURL(f);
+    });
+    inp.value = '';
+  }
+
+  function removeChildPhoto(kind, idx, pi) {
+    if (state.readOnly) return;
+    var it = (kind === 'kerusakan' ? state.kerusakan : state.pengungsian)[idx];
+    if (!it || !Array.isArray(it.foto_list)) return;
+    it.foto_list.splice(pi, 1);
+    if (kind === 'kerusakan') renderKerusakanList(); else renderPosList();
+    markDirty();
+  }
+
+  // === TEMPEL BAGIAN 3 ASSESSMENTMODAL.HTML v8.5 TEPAT DI BAWAH BARIS INI ===
+  // ============================================
+  // 6. TAB 2: KERUSAKAN (AUTO-SATUAN Ha + KETERANGAN OBJEK DINAMIS + TOMBOL BAWAH) & KEBUTUHAN UMUM
+  // ============================================
+  function jumpToImpactTab(tabName) {
+    switchTab(tabName);
+    if (!state.readOnly) {
+      if (tabName === 'kerusakan' && state.kerusakan.length === 0) addKerusakanRow();
+      else if (tabName === 'korban' && state.korban.length === 0) addKorbanRow();
+      else if (tabName === 'pengungsian' && state.pengungsian.length === 0) addPosRow();
+    }
+  }
+
+  function inferDefaultSatuanByObyek(obyek) {
+    var low = String(obyek || '').trim().toLowerCase();
+    if (low.indexOf('lahan') > -1 || low.indexOf('hutan') > -1) return 'Ha';
+    if (low.indexOf('talud') > -1 || low.indexOf('jalan') > -1 || low.indexOf('saluran') > -1) return 'Meter';
+    return 'Unit';
+  }
+
+  function addKerusakanRow() {
+    if (state.readOnly) return;
+    var prev = state.kerusakan[state.kerusakan.length - 1] || null;
+    var lap = state.laporan || {};
+    state.kerusakan.push({
+      sektor_bnpb: 'Pemukiman',
+      obyek_kerusakan: 'Rumah Tinggal',
+      ket_obyek: '',
+      detail_volume: '',
+      tingkat_kerusakan: 'RR',
+      jumlah_unit: 1,
+      satuan_unit: 'Unit',
+      estimasi_kerugian: 0,
+      pemilik_nama: '',
+      pemilik_nik: '',
+      pemilik_nkk: '',
+      jml_kk: 1,
+      jml_jiwa: 0,
+      kapanewon: (prev && prev.kapanewon) || lap.kapanewon || getVal('asmKapanewon') || '',
+      kelurahan: (prev && prev.kelurahan) || lap.kelurahan || getVal('asmKelurahan') || '',
+      pedukuhan: (prev && prev.pedukuhan) || getVal('asmPedukuhan') || '',
+      rt: (prev && prev.rt) || getVal('asmRt') || '',
+      kampung_titik_kenal: state.kerusakan.length === 0 ? (lap.alamat || getVal('asmTitikKenal') || '') : '',
+      lat: (prev && prev.lat) || lap.lat || parseFloat(getVal('asmKejLat')) || 0,
+      lng: (prev && prev.lng) || lap.lng || parseFloat(getVal('asmKejLng')) || 0,
+      petugas_titik: (prev && prev.petugas_titik) || getVal('asmPetugas') || '',
+      narasumber_nama: (prev && prev.narasumber_nama) || getVal('asmNarasumber') || '',
+      narasumber_telp: (prev && prev.narasumber_telp) || getVal('asmNarasumberTelp') || '',
+      foto_list: [],
+      kebutuhan: []
+    });
+    renderKerusakanList();
+    updateAutoBadgesAndThreshold();
+    markDirty();
+  }
+
+  function removeKerusakanRow(idx) {
+    if (state.readOnly) return;
+    state.kerusakan.splice(idx, 1);
+    if (state.syncLaporanLocIdx === idx) state.syncLaporanLocIdx = null;
+    else if (state.syncLaporanLocIdx !== null && state.syncLaporanLocIdx > idx) state.syncLaporanLocIdx--;
+    renderKerusakanList();
+    updateAutoBadgesAndThreshold();
+    markDirty();
+  }
+
+  function updateKerusakanField(idx, field, val) {
+    var k = state.kerusakan[idx];
+    if (!k) return;
+    k[field] = val;
+
+    if (field === 'sektor_bnpb') {
+      var sMap = (state.meta && state.meta.sektorKerusakanBnpb) || {};
+      var subs = sMap[val] || [];
+      if (subs.length > 0 && subs.indexOf(k.obyek_kerusakan) === -1) {
+        k.obyek_kerusakan = subs[0];
+        k.satuan_unit = inferDefaultSatuanByObyek(k.obyek_kerusakan);
+      }
+      renderKerusakanList();
+      updateAutoBadgesAndThreshold();
+    } else if (field === 'obyek_kerusakan') {
+      k.satuan_unit = inferDefaultSatuanByObyek(val);
+      renderKerusakanList();
+      updateAutoBadgesAndThreshold();
+    } else if (field === 'satuan_unit') {
+      renderKerusakanList();
+      updateAutoBadgesAndThreshold();
+    } else if (field === 'kapanewon') {
+      k.kelurahan = '';
+      k.pedukuhan = '';
+      renderKerusakanList();
+    } else if (field === 'kelurahan') {
+      renderKerusakanList();
+    } else if (field === 'jumlah_unit' || field === 'jml_kk' || field === 'jml_jiwa' || field === 'estimasi_kerugian' || field === 'tingkat_kerusakan') {
+      updateKerusakanKpiBar();
+      updateAutoBadgesAndThreshold();
+    }
+    markDirty();
+  }
+
+  function updateKerusakanKpiBar() {
+    var m = computeMetrics();
+    document.getElementById('asmCntKerusakan').textContent = state.kerusakan.length;
+    document.getElementById('asmKpiObjek').textContent = m.totObj;
+    document.getElementById('asmKpiKk').textContent = m.totKk + ' KK';
+    document.getElementById('asmKpiJiwa').textContent = m.totJiwa + ' Jiwa';
+    document.getElementById('asmKpiKerugian').textContent = fmtRp(m.totRp);
+  }
+
+  function toggleSyncLaporanLoc(idx, checked) {
+    state.syncLaporanLocIdx = checked ? idx : null;
+    renderKerusakanList();
+    markDirty();
+  }
+
+  function addKerusakanKeb(idx) {
+    if (state.readOnly || !state.kerusakan[idx]) return;
+    if (!Array.isArray(state.kerusakan[idx].kebutuhan)) state.kerusakan[idx].kebutuhan = [];
+    state.kerusakan[idx].kebutuhan.push({
+      jenis_kebutuhan: 'Papan / Terpal / Tenda',
+      nama_kebutuhan: '',
+      jumlah: 1,
+      satuan: 'Paket',
+      prioritas: 'Mendesak',
+      status_pemenuhan: 'Belum Terpenuhi'
+    });
+    renderKerusakanList();
+    markDirty();
+  }
+
+  function updateKerusakanKeb(idx, bi, field, val) {
+    var k = state.kerusakan[idx];
+    if (!k || !k.kebutuhan || !k.kebutuhan[bi]) return;
+    k.kebutuhan[bi][field] = val;
+    markDirty();
+  }
+
+  function removeKerusakanKeb(idx, bi) {
+    if (state.readOnly || !state.kerusakan[idx]) return;
+    state.kerusakan[idx].kebutuhan.splice(bi, 1);
+    renderKerusakanList();
+    markDirty();
+  }
+
+  function renderKerusakanList() {
+    var box = document.getElementById('asmKerusakanList');
+    updateKerusakanKpiBar();
+    if (!box) return;
+
+    if (!state.kerusakan.length) {
+      box.innerHTML = '<div style="text-align:center;padding:1.3rem;border:1.5px dashed #cbd5e1;border-radius:12px;color:#64748b;font-size:0.8rem;">Belum ada kerusakan fisik. Klik <strong>+ Tambah Objek Kerusakan</strong> di bawah.</div>';
+      return;
+    }
+
+    var mt = state.meta || {};
+    var ao = mt.alamat || {};
+    var kapKeys = Object.keys(ao).sort();
+    var sMap = mt.sektorKerusakanBnpb || {
+      'Pemukiman': ['Rumah Tinggal', 'Kos / Kontrakan', 'Pekarangan / Halaman'],
+      'Fasilitas Sosial & Umum': ['Fasilitas Peribadatan', 'Fasilitas Pendidikan', 'Fasilitas Kesehatan', 'Perkantoran / Pemerintahan', 'Fasilitas Umum Lainnya'],
+      'Infrastruktur Kritis': ['Akses Jalan', 'Jembatan / Sayap Jembatan', 'Talud / Tebing / Tanggul', 'Saluran Irigasi / Sungai / Pamsimas', 'Jaringan Listrik (PLN / PJU)', 'Jaringan Telekomunikasi / Internet'],
+      'Ekonomi & Produktif': ['Tempat Usaha / Toko / Warung', 'Gudang Usaha / Pabrik', 'Kandang Ternak / Hewan Ternak', 'Lahan Pertanian / Perkebunan', 'Lahan / Hutan'],
+      'Aset Lainnya': ['Kendaraan (Motor / Mobil / Truk)', 'Peralatan / Aset Lainnya']
+    };
+    var sKeys = Object.keys(sMap);
+    var tkL = mt.tingkatKerusakan || [
+      { code: 'RB', label: 'Rusak Berat (RB)' },
+      { code: 'RS', label: 'Rusak Sedang (RS)' },
+      { code: 'RR', label: 'Rusak Ringan (RR)' },
+      { code: 'Terendam', label: 'Terendam' },
+      { code: 'Terdampak', label: 'Terdampak / Tertutup Akses' }
+    ];
+    var satL = mt.satuanKerusakan || ['Unit', 'Titik', 'Meter', 'Ha', 'Ekor', 'Paket'];
+    var jkL = mt.jenisKebutuhan || ['Papan / Terpal / Tenda', 'Logistik Pangan', 'Sandang & Selimut', 'Bahan Bangunan / Material', 'Peralatan / Alat Berat', 'Layanan Medis / Psikososial', 'Air Bersih / Sanitasi / PLN', 'Kebutuhan Khusus (Bayi/Lansia/Wanita)', 'Lainnya'];
+    var skL = mt.statusPemenuhan || ['Belum Terpenuhi', 'Sebagian Terpenuhi', 'Terpenuhi'];
+    var dis = state.readOnly ? ' disabled' : '';
+
+    box.innerHTML = state.kerusakan.map(function(k, idx) {
+      var rowSKeys = sKeys.slice();
+      if (k.sektor_bnpb && rowSKeys.indexOf(k.sektor_bnpb) === -1) rowSKeys.push(k.sektor_bnpb);
+      var curS = k.sektor_bnpb || sKeys[0] || 'Pemukiman';
+      var subL = (sMap[curS] ? sMap[curS].slice() : []);
+      if (k.obyek_kerusakan && subL.indexOf(k.obyek_kerusakan) === -1) subL.unshift(k.obyek_kerusakan);
+      if (!subL.length) subL.push('Lain-Lain');
+
+      var km = getKetObyekMeta(k.obyek_kerusakan);
+      var kDlId = 'asmKetObj_' + idx;
+      var kDl = km.suggestions.length
+        ? ('<datalist id="' + kDlId + '">' + km.suggestions.map(function(s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist>')
+        : '';
+
+      var isHa = String(k.satuan_unit || '').toLowerCase() === 'ha';
+      var qtyStep = isHa ? 'any' : '1';
+      var qtyMin = isHa ? '0.01' : '1';
+
+      var cKap = k.kapanewon || '', cKel = k.kelurahan || '';
+      var kelKeys = (cKap && ao[cKap]) ? Object.keys(ao[cKap]).sort() : [];
+      var kapO = '<option value="">— Kapanewon —</option>' + kapKeys.map(function(kp) { return '<option value="' + esc(kp) + '"' + (kp === cKap ? ' selected' : '') + '>' + esc(kp) + '</option>'; }).join('');
+      var kelO = '<option value="">— Kalurahan —</option>' + kelKeys.map(function(kl) { return '<option value="' + esc(kl) + '"' + (kl === cKel ? ' selected' : '') + '>' + esc(kl) + '</option>'; }).join('');
+      if (cKel && kelKeys.indexOf(cKel) === -1) kelO += '<option value="' + esc(cKel) + '" selected>' + esc(cKel) + '</option>';
+
+      var peds = (cKap && cKel && ao[cKap] && Array.isArray(ao[cKap][cKel])) ? ao[cKap][cKel].slice().sort() : [];
+      var pDlId = 'asmPedKrs_' + idx;
+      var fotos = Array.isArray(k.foto_list) ? k.foto_list : [];
+      var kbs = Array.isArray(k.kebutuhan) ? k.kebutuhan : [];
+      var isSync = (state.syncLaporanLocIdx === idx);
+
+      var kebRowsHtml = !kbs.length
+        ? '<span class="asm-hint">Belum ada kebutuhan khusus untuk objek ini.</span>'
+        : kbs.map(function(kb, bi) {
+            return '<div class="asm-mini-keb-row">' +
+              '<select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKerusakanKeb(' + idx + ',' + bi + ',\'jenis_kebutuhan\',this.value)">' +
+                jkL.map(function(j) { return '<option value="' + esc(j) + '"' + (j === kb.jenis_kebutuhan ? ' selected' : '') + '>' + esc(j) + '</option>'; }).join('') +
+              '</select>' +
+              '<input type="text" class="asm-input" list="asmKebutuhanDatalist" placeholder="Nama kebutuhan..." value="' + esc(kb.nama_kebutuhan || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanKeb(' + idx + ',' + bi + ',\'nama_kebutuhan\',this.value)" />' +
+              '<input type="number" class="asm-input" min="1" value="' + esc(kb.jumlah || 1) + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanKeb(' + idx + ',' + bi + ',\'jumlah\',this.value)" />' +
+              '<input type="text" class="asm-input" placeholder="Satuan" value="' + esc(kb.satuan || 'Paket') + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanKeb(' + idx + ',' + bi + ',\'satuan\',this.value)" />' +
+              '<select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKerusakanKeb(' + idx + ',' + bi + ',\'status_pemenuhan\',this.value)">' +
+                skL.map(function(s) { return '<option value="' + esc(s) + '"' + (s === kb.status_pemenuhan ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') +
+              '</select>' +
+              (state.readOnly ? '<span></span>' : '<button type="button" class="asm-btn danger xs" onclick="MrantasiAssessment.removeKerusakanKeb(' + idx + ',' + bi + ')"><span class="material-icons">close</span></button>') +
+            '</div>';
+          }).join('');
+
+      return '<div class="asm-item-card">' +
+        '<div class="asm-item-head">' +
+          '<span class="asm-item-title">🏚️ Objek Kerusakan #' + (idx + 1) + (k.pemilik_nama ? (' — ' + esc(k.pemilik_nama)) : '') + '</span>' +
+          (state.readOnly ? '' : '<button type="button" class="asm-btn danger xs" onclick="MrantasiAssessment.removeKerusakanRow(' + idx + ')"><span class="material-icons">delete</span>Hapus</button>') +
+        '</div>' +
+        '<div class="asm-grid-4">' +
+          '<div class="asm-field"><label>Sektor Baku BNPB</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKerusakanField(' + idx + ',\'sektor_bnpb\',this.value)">' + rowSKeys.map(function(s) { return '<option value="' + esc(s) + '"' + (s === curS ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="asm-field"><label>Objek Kerusakan</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKerusakanField(' + idx + ',\'obyek_kerusakan\',this.value)">' + subL.map(function(o) { return '<option value="' + esc(o) + '"' + (o === k.obyek_kerusakan ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="asm-field"><label>Keterangan Objek</label><input type="text" class="asm-input" list="' + kDlId + '" placeholder="' + esc(km.placeholder) + '" value="' + esc(k.ket_obyek || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'ket_obyek\',this.value)" />' + kDl + '</div>' +
+          '<div class="asm-field"><label>Detail Dimensi / Bagian</label><input type="text" class="asm-input" placeholder="Mis: Atap 4x6m / Talud 8m" value="' + esc(k.detail_volume || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'detail_volume\',this.value)" /></div>' +
+        '</div>' +
+        '<div class="asm-grid-4">' +
+          '<div class="asm-field"><label>Tingkat Kerusakan *</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKerusakanField(' + idx + ',\'tingkat_kerusakan\',this.value)">' + tkL.map(function(t) { return '<option value="' + esc(t.code) + '"' + (t.code === k.tingkat_kerusakan ? ' selected' : '') + '>' + esc(t.label) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="asm-field"><label>Jumlah / Luas &amp; Satuan</label><div style="display:grid;grid-template-columns:0.85fr 1.15fr;gap:4px;"><input type="number" class="asm-input" min="' + qtyMin + '" step="' + qtyStep + '" inputmode="decimal" value="' + esc(k.jumlah_unit !== undefined ? k.jumlah_unit : 1) + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'jumlah_unit\',this.value)" /><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKerusakanField(' + idx + ',\'satuan_unit\',this.value)">' + satL.map(function(s) { return '<option value="' + esc(s) + '"' + (s === (k.satuan_unit || 'Unit') ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></div></div>' +
+          '<div class="asm-field"><label>KK / Jiwa Terdampak</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;"><input type="number" class="asm-input" min="0" placeholder="KK" value="' + esc(k.jml_kk || 0) + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'jml_kk\',this.value)" /><input type="number" class="asm-input" min="0" placeholder="Jiwa" value="' + esc(k.jml_jiwa || 0) + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'jml_jiwa\',this.value)" /></div></div>' +
+          '<div class="asm-field"><label>Estimasi Kerugian (Rp)</label><input type="number" class="asm-input" min="0" step="50000" value="' + esc(k.estimasi_kerugian || 0) + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'estimasi_kerugian\',this.value)" /></div>' +
+        '</div>' +
+        '<div class="asm-grid-3">' +
+          '<div class="asm-field"><label>Nama Pemilik / Pengelola</label><input type="text" class="asm-input" value="' + esc(k.pemilik_nama || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'pemilik_nama\',this.value)" /></div>' +
+          '<div class="asm-field"><label>NIK Pemilik (16 digit)</label><input type="text" class="asm-input" maxlength="16" inputmode="numeric" value="' + esc(k.pemilik_nik || '') + '"' + dis + ' oninput="this.value=this.value.replace(/\\D/g,\'\').slice(0,16);MrantasiAssessment.updateKerusakanField(' + idx + ',\'pemilik_nik\',this.value)" /></div>' +
+          '<div class="asm-field"><label>No. KK (16 digit)</label><input type="text" class="asm-input" maxlength="16" inputmode="numeric" value="' + esc(k.pemilik_nkk || '') + '"' + dis + ' oninput="this.value=this.value.replace(/\\D/g,\'\').slice(0,16);MrantasiAssessment.updateKerusakanField(' + idx + ',\'pemilik_nkk\',this.value)" /></div>' +
+        '</div>' +
+        '<div class="asm-subblock loc-box">' +
+          '<div class="asm-subblock-head" style="color:#0369a1;"><span>📍 Lokasi Presisi, Koordinat &amp; Petugas Titik #' + (idx + 1) + '</span>' + (state.readOnly ? '' : '<div class="asm-btn-group"><button type="button" class="asm-btn blue xs" onclick="MrantasiAssessment.getGpsForItem(\'kerusakan\',' + idx + ')"><span class="material-icons">gps_fixed</span>GPS</button><button type="button" class="asm-btn primary xs" onclick="MrantasiAssessment.openMapPicker(\'kerusakan\',' + idx + ')"><span class="material-icons">map</span>Peta</button></div>') + '</div>' +
+          '<div class="asm-grid-4">' +
+            '<div class="asm-field"><label>Kapanewon</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKerusakanField(' + idx + ',\'kapanewon\',this.value)">' + kapO + '</select></div>' +
+            '<div class="asm-field"><label>Kalurahan</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKerusakanField(' + idx + ',\'kelurahan\',this.value)">' + kelO + '</select></div>' +
+            '<div class="asm-field"><label>Pedukuhan</label><input type="text" class="asm-input" list="' + pDlId + '" value="' + esc(k.pedukuhan || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'pedukuhan\',this.value)" /><datalist id="' + pDlId + '">' + peds.map(function(pd) { return '<option value="' + esc(pd) + '">'; }).join('') + '</datalist></div>' +
+            '<div class="asm-field"><label>RT</label><input type="text" class="asm-input" maxlength="4" value="' + esc(k.rt || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'rt\',this.value)" /></div>' +
+          '</div>' +
+          '<div class="asm-grid-3">' +
+            '<div class="asm-field"><label>Alamat / Titik Kenal</label><input type="text" class="asm-input" value="' + esc(k.kampung_titik_kenal || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'kampung_titik_kenal\',this.value)" /></div>' +
+            '<div class="asm-field"><label>Latitude</label><input type="text" class="asm-input" style="font-family:monospace;" value="' + esc(k.lat || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'lat\',this.value)" /></div>' +
+            '<div class="asm-field"><label>Longitude</label><input type="text" class="asm-input" style="font-family:monospace;" value="' + esc(k.lng || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'lng\',this.value)" /></div>' +
+          '</div>' +
+          '<div class="asm-grid-2">' +
+            '<div class="asm-field"><label>Petugas Titik Ini</label><input type="text" class="asm-input" value="' + esc(k.petugas_titik || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'petugas_titik\',this.value)" /></div>' +
+            '<div class="asm-field"><label>Narasumber &amp; Telp</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;"><input type="text" class="asm-input" placeholder="Nama" value="' + esc(k.narasumber_nama || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'narasumber_nama\',this.value)" /><input type="tel" class="asm-input" placeholder="08xxx" value="' + esc(k.narasumber_telp || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKerusakanField(' + idx + ',\'narasumber_telp\',this.value)" /></div></div>' +
+          '</div>' +
+          (!state.readOnly && state.laporanId ? '<label class="asm-sync-check' + (isSync ? ' checked' : '') + '" style="margin-top:0.4rem;"><input type="checkbox" ' + (isSync ? 'checked' : '') + ' onchange="MrantasiAssessment.toggleSyncLaporanLoc(' + idx + ',this.checked)" /><span>Perbarui pin koordinat laporan utama di Peta pakai titik ini</span></label>' : '') +
+        '</div>' +
+        '<div class="asm-subblock"><div class="asm-subblock-head"><span>📷 Foto Kerusakan #' + (idx + 1) + ' (' + fotos.length + '/3)</span>' + (state.readOnly ? '' : '<button type="button" class="asm-btn ghost xs" onclick="MrantasiAssessment.triggerChildPhotoUpload(\'kerusakan\',' + idx + ')"><span class="material-icons">add_a_photo</span>Foto</button>') + '</div>' +
+          (!fotos.length ? '<span class="asm-hint">Belum ada foto.</span>' : '<div class="asm-photo-grid">' + fotos.map(function(s, pi) { return '<div class="asm-photo-thumb"><img src="' + esc(s) + '" onclick="asmOpenPhotoLightbox(this.src)" />' + (state.readOnly ? '' : '<button type="button" class="asm-photo-del" onclick="MrantasiAssessment.removeChildPhoto(\'kerusakan\',' + idx + ',' + pi + ')"><span class="material-icons">close</span></button>') + '</div>'; }).join('') + '</div>') +
+        '</div>' +
+        '<div class="asm-subblock">' +
+          '<div class="asm-subblock-head"><span>📦 Kebutuhan Objek #' + (idx + 1) + ' (' + kbs.length + ')</span></div>' +
+          kebRowsHtml +
+          (state.readOnly ? '' : '<div class="asm-subblock-add-bottom"><button type="button" class="asm-btn blue xs" onclick="MrantasiAssessment.addKerusakanKeb(' + idx + ')"><span class="material-icons">add</span>Tambah Kebutuhan</button></div>') +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function addKebutuhanUmumRow() {
+    if (state.readOnly) return;
+    state.kebutuhanUmum.push({
+      jenis_kebutuhan: 'Logistik Pangan',
+      nama_kebutuhan: '',
+      jumlah: 1,
+      satuan: 'Paket',
+      prioritas: 'Mendesak',
+      status_pemenuhan: 'Belum Terpenuhi'
+    });
+    var col = document.getElementById('asmKebUmumCollapse');
+    if (col) col.classList.add('open');
+    renderKebutuhanUmumList();
+    markDirty();
+  }
+
+  function updateKebUmum(idx, field, val) {
+    if (!state.kebutuhanUmum[idx]) return;
+    state.kebutuhanUmum[idx][field] = val;
+    markDirty();
+  }
+
+  function removeKebUmum(idx) {
+    if (state.readOnly) return;
+    state.kebutuhanUmum.splice(idx, 1);
+    renderKebutuhanUmumList();
+    markDirty();
+  }
+
+  function renderKebutuhanUmumList() {
+    var box = document.getElementById('asmKebutuhanUmumList');
+    var cnt = document.getElementById('asmKebUmumCnt');
+    if (cnt) cnt.textContent = state.kebutuhanUmum.length;
+    if (!box) return;
+    if (!state.kebutuhanUmum.length) {
+      box.innerHTML = '<span class="asm-hint">Belum ada kebutuhan umum tambahan.</span>';
+      return;
+    }
+    var mt = state.meta || {};
+    var jkL = mt.jenisKebutuhan || ['Logistik Pangan', 'Papan / Terpal / Tenda', 'Sandang & Selimut', 'Bahan Bangunan / Material', 'Peralatan / Alat Berat', 'Layanan Medis / Psikososial', 'Air Bersih / Sanitasi / PLN', 'Kebutuhan Khusus (Bayi/Lansia/Wanita)', 'Lainnya'];
+    var skL = mt.statusPemenuhan || ['Belum Terpenuhi', 'Sebagian Terpenuhi', 'Terpenuhi'];
+    var dis = state.readOnly ? ' disabled' : '';
+
+    box.innerHTML = state.kebutuhanUmum.map(function(kb, bi) {
+      return '<div class="asm-mini-keb-row">' +
+        '<select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKebUmum(' + bi + ',\'jenis_kebutuhan\',this.value)">' +
+          jkL.map(function(j) { return '<option value="' + esc(j) + '"' + (j === kb.jenis_kebutuhan ? ' selected' : '') + '>' + esc(j) + '</option>'; }).join('') +
+        '</select>' +
+        '<input type="text" class="asm-input" list="asmKebutuhanDatalist" placeholder="Nama kebutuhan..." value="' + esc(kb.nama_kebutuhan || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKebUmum(' + bi + ',\'nama_kebutuhan\',this.value)" />' +
+        '<input type="number" class="asm-input" min="1" value="' + esc(kb.jumlah || 1) + '"' + dis + ' oninput="MrantasiAssessment.updateKebUmum(' + bi + ',\'jumlah\',this.value)" />' +
+        '<input type="text" class="asm-input" placeholder="Satuan" value="' + esc(kb.satuan || 'Paket') + '"' + dis + ' oninput="MrantasiAssessment.updateKebUmum(' + bi + ',\'satuan\',this.value)" />' +
+        '<select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKebUmum(' + bi + ',\'status_pemenuhan\',this.value)">' +
+          skL.map(function(s) { return '<option value="' + esc(s) + '"' + (s === kb.status_pemenuhan ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') +
+        '</select>' +
+        (state.readOnly ? '<span></span>' : '<button type="button" class="asm-btn danger xs" onclick="MrantasiAssessment.removeKebUmum(' + bi + ')"><span class="material-icons">close</span></button>') +
+      '</div>';
+    }).join('');
+  }
+
+  // ============================================
+  // 7. TAB 3: KORBAN JIWA / LUKA (AUTO-KELOMPOK UMUR GEDSI BNPB 7/2023)
+  // ============================================
+  function inferKelompokUmurFromUsia(usiaVal, kuList) {
+    var age = parseInt(usiaVal, 10);
+    if (isNaN(age) || age < 0) return '';
+    var list = (kuList && kuList.length) ? kuList : ['Balita (0-5 th)', 'Anak (6-17 th)', 'Dewasa (18-59 th)', 'Lansia (>= 60 th)'];
+    var pick = function(kw) {
+      return list.find(function(x) { return String(x).toLowerCase().indexOf(kw) > -1; }) || '';
+    };
+    if (age <= 5) return pick('balita') || list[0];
+    if (age <= 17) return pick('anak') || list[1] || list[0];
+    if (age <= 59) return pick('dewasa') || list[2] || list[0];
+    return pick('lansia') || list[list.length - 1];
+  }
+
+  function addKorbanRow() {
+    if (state.readOnly) return;
+    var mt = state.meta || {};
+    var kuL = mt.kelompokUmur || ['Balita (0-5 th)', 'Anak (6-17 th)', 'Dewasa (18-59 th)', 'Lansia (>= 60 th)'];
+    state.korban.push({
+      kategori_data: 'korban',
+      nama: '',
+      nik: '',
+      jenis_kelamin: 'Laki-laki',
+      usia: '',
+      kelompok_umur: kuL[2] || 'Dewasa (18-59 th)',
+      ibu_hamil_menyusui: 'Tidak',
+      disabilitas: 'Tidak',
+      jenis_korban: 'Luka Ringan',
+      status_rawat: 'Rawat Jalan',
+      faskes_atau_pos_pengungsian: '',
+      upaya_tindakan: ''
+    });
+    if (state.templateMode === 'rescue') {
+      var col = document.getElementById('asmRescueKorbanCollapse');
+      if (col) col.classList.add('open');
+    }
+    renderKorbanList();
+    updateAutoBadgesAndThreshold();
+    markDirty();
+  }
+
+  function removeKorbanRow(idx) {
+    if (state.readOnly) return;
+    state.korban.splice(idx, 1);
+    renderKorbanList();
+    updateAutoBadgesAndThreshold();
+    markDirty();
+  }
+
+  function updateKorbanField(idx, field, val) {
+    var c = state.korban[idx];
+    if (!c) return;
+    c[field] = val;
+
+    if (field === 'usia' && String(val).trim() !== '') {
+      var kuL = (state.meta && state.meta.kelompokUmur) || ['Balita (0-5 th)', 'Anak (6-17 th)', 'Dewasa (18-59 th)', 'Lansia (>= 60 th)'];
+      var inferred = inferKelompokUmurFromUsia(val, kuL);
+      if (inferred) {
+        c.kelompok_umur = inferred;
+        var selKu = document.getElementById('asmKbnKu_' + idx);
+        if (selKu) selKu.value = inferred;
+      }
+    }
+
+    if (field === 'jenis_korban' || field === 'nama') {
+      updateKorbanKpiBar();
+      updateAutoBadgesAndThreshold();
+    }
+    markDirty();
+  }
+
+  function updateKorbanKpiBar() {
+    var m = computeMetrics();
+    document.getElementById('asmCntKorban').textContent = state.korban.length;
+    document.getElementById('asmRescueKorbanCnt').textContent = state.korban.length;
+    document.getElementById('asmKpiMd').textContent = m.md;
+    document.getElementById('asmKpiHilang').textContent = m.hl;
+    document.getElementById('asmKpiLb').textContent = m.lb;
+    document.getElementById('asmKpiLr').textContent = m.lr;
+  }
+
+  function renderKorbanList() {
+    updateKorbanKpiBar();
+    var targetId = (state.templateMode === 'rescue') ? 'asmRescueKorbanHost' : 'asmKorbanList';
+    var otherId = (state.templateMode === 'rescue') ? 'asmKorbanList' : 'asmRescueKorbanHost';
+    var box = document.getElementById(targetId);
+    var other = document.getElementById(otherId);
+    if (other) other.innerHTML = '';
+    if (!box) return;
+
+    if (!state.korban.length) {
+      box.innerHTML = '<div style="text-align:center;padding:1.2rem;border:1.5px dashed #cbd5e1;border-radius:12px;color:#64748b;font-size:0.79rem;">Nihil korban jiwa / luka. Klik <strong>+ Tambah Korban</strong> di bawah bila ada.</div>';
+      return;
+    }
+
+    var mt = state.meta || {};
+    var kuL = mt.kelompokUmur || ['Balita (0-5 th)', 'Anak (6-17 th)', 'Dewasa (18-59 th)', 'Lansia (>= 60 th)'];
+    var disL = mt.jenisDisabilitas || ['Tidak', 'Fisik', 'Intelektual', 'Mental', 'Sensorik', 'Ganda'];
+    var jkL = mt.jenisKorban || ['Meninggal', 'Hilang', 'Luka Berat', 'Luka Ringan', 'Terdampak'];
+    var rwL = mt.statusRawat || ['Rawat Inap', 'Rawat Jalan', 'Mandiri / Di Rumah', 'Meninggal'];
+    var dis = state.readOnly ? ' disabled' : '';
+
+    box.innerHTML = state.korban.map(function(c, idx) {
+      var jkOpts = jkL.slice();
+      if (c.jenis_korban && jkOpts.indexOf(c.jenis_korban) === -1) jkOpts.push(c.jenis_korban);
+      var kuOpts = kuL.slice();
+      if (c.kelompok_umur && kuOpts.indexOf(c.kelompok_umur) === -1) kuOpts.push(c.kelompok_umur);
+      var rwOpts = rwL.slice();
+      if (c.status_rawat && rwOpts.indexOf(c.status_rawat) === -1) rwOpts.push(c.status_rawat);
+      var disOpts = disL.slice();
+      if (c.disabilitas && disOpts.indexOf(c.disabilitas) === -1) disOpts.push(c.disabilitas);
+
+      return '<div class="asm-item-card korban">' +
+        '<div class="asm-item-head">' +
+          '<span class="asm-item-title">🚑 Korban #' + (idx + 1) + (c.nama ? (' — ' + esc(c.nama)) : '') + '</span>' +
+          (state.readOnly ? '' : '<button type="button" class="asm-btn danger xs" onclick="MrantasiAssessment.removeKorbanRow(' + idx + ')"><span class="material-icons">delete</span>Hapus</button>') +
+        '</div>' +
+        '<div class="asm-grid-4">' +
+          '<div class="asm-field"><label>Nama Korban *</label><input type="text" class="asm-input" value="' + esc(c.nama || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKorbanField(' + idx + ',\'nama\',this.value)" /></div>' +
+          '<div class="asm-field"><label>NIK (Opsional)</label><input type="text" class="asm-input" maxlength="16" inputmode="numeric" value="' + esc(c.nik || '') + '"' + dis + ' oninput="this.value=this.value.replace(/\\D/g,\'\').slice(0,16);MrantasiAssessment.updateKorbanField(' + idx + ',\'nik\',this.value)" /></div>' +
+          '<div class="asm-field"><label>Jenis Kelamin</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKorbanField(' + idx + ',\'jenis_kelamin\',this.value)">' + ['Laki-laki', 'Perempuan'].map(function(g) { return '<option value="' + g + '"' + (g === c.jenis_kelamin || (g === 'Perempuan' && String(c.jenis_kelamin || '').toUpperCase() === 'P') ? ' selected' : '') + '>' + g + '</option>'; }).join('') + '</select></div>' +
+          '<div class="asm-field"><label>Usia &amp; Kelompok Umur (Auto)</label><div style="display:grid;grid-template-columns:0.55fr 1.45fr;gap:4px;"><input type="number" class="asm-input" min="0" max="120" placeholder="Th" value="' + esc(c.usia || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKorbanField(' + idx + ',\'usia\',this.value)" /><select id="asmKbnKu_' + idx + '" class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKorbanField(' + idx + ',\'kelompok_umur\',this.value)">' + kuOpts.map(function(u) { return '<option value="' + esc(u) + '"' + (u === c.kelompok_umur ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select></div></div>' +
+        '</div>' +
+        '<div class="asm-grid-4">' +
+          '<div class="asm-field"><label>Status Korban *</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKorbanField(' + idx + ',\'jenis_korban\',this.value)">' + jkOpts.map(function(j) { return '<option value="' + esc(j) + '"' + (j === c.jenis_korban ? ' selected' : '') + '>' + esc(j) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="asm-field"><label>Status Rawat</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKorbanField(' + idx + ',\'status_rawat\',this.value)">' + rwOpts.map(function(r) { return '<option value="' + esc(r) + '"' + (r === c.status_rawat ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="asm-field"><label>Bumil / Busui</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKorbanField(' + idx + ',\'ibu_hamil_menyusui\',this.value)">' + ['Tidak', 'Ya'].map(function(x) { return '<option value="' + x + '"' + (x === c.ibu_hamil_menyusui ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' +
+          '<div class="asm-field"><label>Disabilitas</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updateKorbanField(' + idx + ',\'disabilitas\',this.value)">' + disOpts.map(function(d) { return '<option value="' + esc(d) + '"' + (d === c.disabilitas ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') + '</select></div>' +
+        '</div>' +
+        '<div class="asm-grid-2">' +
+          '<div class="asm-field"><label>Faskes Rujukan (RS / Puskesmas)</label><input type="text" class="asm-input" placeholder="Mis: RSUD Panembahan Senopati" value="' + esc(c.faskes_atau_pos_pengungsian || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKorbanField(' + idx + ',\'faskes_atau_pos_pengungsian\',this.value)" /></div>' +
+          '<div class="asm-field"><label>Upaya / Tindakan Medis</label><input type="text" class="asm-input" placeholder="Mis: P3K di lokasi / Dirujuk ambulans PMI" value="' + esc(c.upaya_tindakan || '') + '"' + dis + ' oninput="MrantasiAssessment.updateKorbanField(' + idx + ',\'upaya_tindakan\',this.value)" /></div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  // ============================================
+  // 8. TAB 4: MULTI-POS PENGUNGSIAN (AUTO-TOTAL JIWA L+P / BNBA + TOMBOL BAWAH)
+  // ============================================
+  function addPosRow() {
+    if (state.readOnly) return;
+    var lap = state.laporan || {};
+    var firstKrs = state.kerusakan[0] || null;
+    state.pengungsian.push({
+      nama_pos: '',
+      jenis_pos: 'Pos Terpusat (Balai/Sekolah/Masjid)',
+      status_pos: 'Aktif',
+      tgl_buka: getVal('asmTglKejadian') || '',
+      kapanewon: (firstKrs && firstKrs.kapanewon) || lap.kapanewon || getVal('asmKapanewon') || '',
+      kelurahan: (firstKrs && firstKrs.kelurahan) || lap.kelurahan || getVal('asmKelurahan') || '',
+      alamat: '',
+      lat: (firstKrs && firstKrs.lat) || lap.lat || parseFloat(getVal('asmKejLat')) || 0,
+      lng: (firstKrs && firstKrs.lng) || lap.lng || parseFloat(getVal('asmKejLng')) || 0,
+      pj_nama: '',
+      pj_hp: '',
+      mode_input: 'agregat',
+      jml_kk: 0, jml_jiwa: 0, jml_l: 0, jml_p: 0,
+      jml_balita: 0, jml_anak: 0, jml_dewasa: 0, jml_lansia: 0,
+      jml_bumil_busui: 0, jml_disabilitas: 0,
+      daftarPengungsi: [],
+      kebutuhan: [],
+      foto_list: []
+    });
+    renderPosList();
+    updateAutoBadgesAndThreshold();
+    markDirty();
+  }
+
+  function removePosRow(idx) {
+    if (state.readOnly) return;
+    state.pengungsian.splice(idx, 1);
+    renderPosList();
+    updateAutoBadgesAndThreshold();
+    markDirty();
+  }
+
+  function updatePosField(idx, field, val) {
+    var p = state.pengungsian[idx];
+    if (!p) return;
+    p[field] = val;
+
+    if (field === 'jml_l' || field === 'jml_p') {
+      var sumLp = (parseInt(p.jml_l, 10) || 0) + (parseInt(p.jml_p, 10) || 0);
+      if (sumLp > 0) {
+        p.jml_jiwa = sumLp;
+        var inpJiwa = document.getElementById('asmPosJiwa_' + idx);
+        if (inpJiwa) inpJiwa.value = sumLp;
+      }
+    }
+
+    if (field === 'mode_input' || field === 'kapanewon') {
+      renderPosList();
+    } else if (field.indexOf('jml_') === 0 || field === 'nama_pos') {
+      updatePosKpiBar();
+      updateAutoBadgesAndThreshold();
+    }
+    markDirty();
+  }
+
+  function addPosBnba(idx) {
+    if (state.readOnly || !state.pengungsian[idx]) return;
+    if (!Array.isArray(state.pengungsian[idx].daftarPengungsi)) state.pengungsian[idx].daftarPengungsi = [];
+    var kuL = (state.meta && state.meta.kelompokUmur) || ['Balita (0-5 th)', 'Anak (6-17 th)', 'Dewasa (18-59 th)', 'Lansia (>= 60 th)'];
+    state.pengungsian[idx].daftarPengungsi.push({
+      kategori_data: 'pengungsi', nama: '', nik: '', jenis_kelamin: 'Laki-laki',
+      kelompok_umur: kuL[2] || 'Dewasa (18-59 th)', ibu_hamil_menyusui: 'Tidak', disabilitas: 'Tidak'
+    });
+    renderPosList();
+    updateAutoBadgesAndThreshold();
+    markDirty();
+  }
+
+  function updatePosBnba(idx, pi, field, val) {
+    var p = state.pengungsian[idx];
+    if (!p || !p.daftarPengungsi || !p.daftarPengungsi[pi]) return;
+    p.daftarPengungsi[pi][field] = val;
+    updatePosKpiBar();
+    updateAutoBadgesAndThreshold();
+    markDirty();
+  }
+
+  function removePosBnba(idx, pi) {
+    if (state.readOnly || !state.pengungsian[idx]) return;
+    state.pengungsian[idx].daftarPengungsi.splice(pi, 1);
+    renderPosList();
+    updateAutoBadgesAndThreshold();
+    markDirty();
+  }
+
+  function addPosKeb(idx) {
+    if (state.readOnly || !state.pengungsian[idx]) return;
+    if (!Array.isArray(state.pengungsian[idx].kebutuhan)) state.pengungsian[idx].kebutuhan = [];
+    state.pengungsian[idx].kebutuhan.push({
+      jenis_kebutuhan: 'Logistik Pangan', nama_kebutuhan: '', jumlah: 1,
+      satuan: 'Paket', prioritas: 'Mendesak', status_pemenuhan: 'Belum Terpenuhi'
+    });
+    renderPosList();
+    markDirty();
+  }
+
+  function updatePosKeb(idx, bi, field, val) {
+    var p = state.pengungsian[idx];
+    if (!p || !p.kebutuhan || !p.kebutuhan[bi]) return;
+    p.kebutuhan[bi][field] = val;
+    markDirty();
+  }
+
+  function removePosKeb(idx, bi) {
+    if (state.readOnly || !state.pengungsian[idx]) return;
+    state.pengungsian[idx].kebutuhan.splice(bi, 1);
+    renderPosList();
+    markDirty();
+  }
+
+  function updatePosKpiBar() {
+    var m = computeMetrics();
+    document.getElementById('asmCntPos').textContent = state.pengungsian.length;
+    document.getElementById('asmKpiPosCount').textContent = m.posCount + ' Pos';
+    document.getElementById('asmKpiPosKk').textContent = m.posKk + ' KK';
+    document.getElementById('asmKpiPosJiwa').textContent = m.posJiwa + ' Jiwa';
+    document.getElementById('asmKpiPosRentan').textContent = 'Balita: ' + m.posBalita + ' • Lansia: ' + m.posLansia + ' • Disab: ' + m.posDisab;
+  }
+
+  function renderPosList() {
+    var box = document.getElementById('asmPosList');
+    updatePosKpiBar();
+    if (!box) return;
+    if (!state.pengungsian.length) {
+      box.innerHTML = '<div style="text-align:center;padding:1.3rem;border:1.5px dashed #cbd5e1;border-radius:12px;color:#64748b;font-size:0.8rem;">Nihil pengungsian. Klik <strong>+ Tambah Pos</strong> di bawah bila ada warga mengungsi.</div>';
+      return;
+    }
+
+    var mt = state.meta || {};
+    var ao = mt.alamat || {};
+    var kapKeys = Object.keys(ao).sort();
+    var jpL = mt.jenisPosPengungsian || ['Pos Terpusat (Balai/Sekolah/Masjid)', 'Tenda Darurat', 'Rumah Kerabat / Mandiri'];
+    var kuL = mt.kelompokUmur || ['Balita (0-5 th)', 'Anak (6-17 th)', 'Dewasa (18-59 th)', 'Lansia (>= 60 th)'];
+    var disL = mt.jenisDisabilitas || ['Tidak', 'Fisik', 'Intelektual', 'Mental', 'Sensorik', 'Ganda'];
+    var jkL = mt.jenisKebutuhan || ['Logistik Pangan', 'Sandang & Selimut', 'Air Bersih / Sanitasi / PLN', 'Layanan Medis / Psikososial', 'Papan / Terpal / Tenda', 'Kebutuhan Khusus (Bayi/Lansia/Wanita)', 'Lainnya'];
+    var skL = mt.statusPemenuhan || ['Belum Terpenuhi', 'Sebagian Terpenuhi', 'Terpenuhi'];
+    var dis = state.readOnly ? ' disabled' : '';
+
+    box.innerHTML = state.pengungsian.map(function(p, idx) {
+      var cKap = p.kapanewon || '', cKel = p.kelurahan || '';
+      var kelKeys = (cKap && ao[cKap]) ? Object.keys(ao[cKap]).sort() : [];
+      var kapO = '<option value="">— Kapanewon —</option>' + kapKeys.map(function(kp) { return '<option value="' + esc(kp) + '"' + (kp === cKap ? ' selected' : '') + '>' + esc(kp) + '</option>'; }).join('');
+      var kelO = '<option value="">— Kalurahan —</option>' + kelKeys.map(function(kl) { return '<option value="' + esc(kl) + '"' + (kl === cKel ? ' selected' : '') + '>' + esc(kl) + '</option>'; }).join('');
+      if (cKel && kelKeys.indexOf(cKel) === -1) kelO += '<option value="' + esc(cKel) + '" selected>' + esc(cKel) + '</option>';
+
+      var jpOpts = jpL.slice();
+      if (p.jenis_pos && jpOpts.indexOf(p.jenis_pos) === -1) jpOpts.push(p.jenis_pos);
+
+      var agg = computePosAggregate(p);
+      var isBnba = (p.mode_input === 'bnba');
+      var kbs = Array.isArray(p.kebutuhan) ? p.kebutuhan : [];
+      var fotos = Array.isArray(p.foto_list) ? p.foto_list : [];
+
+      var dataBody = isBnba
+        ? '<div class="asm-subblock"><div class="asm-subblock-head"><span>📋 Daftar Pengungsi BNBA (' + (p.daftarPengungsi || []).length + ' jiwa • Total ' + agg.jml_kk + ' KK)</span></div>' +
+            '<div class="asm-field" style="max-width:160px;margin-bottom:0.5rem;"><label>Jumlah KK di Pos</label><input type="number" class="asm-input" min="0" value="' + esc(p.jml_kk || 0) + '"' + dis + ' oninput="MrantasiAssessment.updatePosField(' + idx + ',\'jml_kk\',this.value)" /></div>' +
+            (!(p.daftarPengungsi || []).length ? '<span class="asm-hint">Klik + Tambah Jiwa di bawah untuk mengisi BNBA.</span>' : (p.daftarPengungsi || []).map(function(c, pi) {
+              var disOpts = disL.slice();
+              if (c.disabilitas && disOpts.indexOf(c.disabilitas) === -1) disOpts.push(c.disabilitas);
+              return '<div class="asm-mini-bnba-row">' +
+                '<input type="text" class="asm-input" placeholder="Nama *" value="' + esc(c.nama || '') + '"' + dis + ' oninput="MrantasiAssessment.updatePosBnba(' + idx + ',' + pi + ',\'nama\',this.value)" />' +
+                '<input type="text" class="asm-input" placeholder="NIK" maxlength="16" value="' + esc(c.nik || '') + '"' + dis + ' oninput="MrantasiAssessment.updatePosBnba(' + idx + ',' + pi + ',\'nik\',this.value)" />' +
+                '<select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updatePosBnba(' + idx + ',' + pi + ',\'jenis_kelamin\',this.value)"><option value="Laki-laki"' + (String(c.jenis_kelamin || '').toUpperCase().indexOf('P') !== 0 ? ' selected' : '') + '>L</option><option value="Perempuan"' + (String(c.jenis_kelamin || '').toUpperCase().indexOf('P') === 0 ? ' selected' : '') + '>P</option></select>' +
+                '<select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updatePosBnba(' + idx + ',' + pi + ',\'kelompok_umur\',this.value)">' + kuL.map(function(u) { return '<option value="' + esc(u) + '"' + (u === c.kelompok_umur ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select>' +
+                '<select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updatePosBnba(' + idx + ',' + pi + ',\'ibu_hamil_menyusui\',this.value)"><option value="Tidak"' + (c.ibu_hamil_menyusui !== 'Ya' ? ' selected' : '') + '>Bumil: Tdk</option><option value="Ya"' + (c.ibu_hamil_menyusui === 'Ya' ? ' selected' : '') + '>Bumil: Ya</option></select>' +
+                '<select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updatePosBnba(' + idx + ',' + pi + ',\'disabilitas\',this.value)">' +
+                  disOpts.map(function(d) { return '<option value="' + esc(d) + '"' + (d === (c.disabilitas || 'Tidak') ? ' selected' : '') + '>' + (d === 'Tidak' ? 'Disab: Tdk' : 'Disab: ' + esc(d)) + '</option>'; }).join('') +
+                '</select>' +
+                (state.readOnly ? '<span></span>' : '<button type="button" class="asm-btn danger xs" onclick="MrantasiAssessment.removePosBnba(' + idx + ',' + pi + ')"><span class="material-icons">close</span></button>') +
+              '</div>';
+            }).join('')) +
+            (state.readOnly ? '' : '<div class="asm-subblock-add-bottom"><button type="button" class="asm-btn purple xs" onclick="MrantasiAssessment.addPosBnba(' + idx + ')"><span class="material-icons">person_add</span>Tambah Jiwa</button></div>') +
+          '</div>'
+        : '<div class="asm-subblock"><div class="asm-subblock-head"><span>📊 Rekap Cepat Pengungsi &amp; Kelompok Rentan (L+P otomatis hitung Total Jiwa)</span></div>' +
+            '<div class="asm-grid-5">' +
+              '<div class="asm-field"><label>KK</label><input type="number" class="asm-input" min="0" value="' + esc(p.jml_kk || 0) + '"' + dis + ' oninput="MrantasiAssessment.updatePosField(' + idx + ',\'jml_kk\',this.value)" /></div>' +
+              '<div class="asm-field"><label>Total Jiwa</label><input id="asmPosJiwa_' + idx + '" type="number" class="asm-input" min="0" value="' + esc(p.jml_jiwa || 0) + '"' + dis + ' oninput="MrantasiAssessment.updatePosField(' + idx + ',\'jml_jiwa\',this.value)" /></div>' +
+              '<div class="asm-field"><label>Laki-laki</label><input type="number" class="asm-input" min="0" value="' + esc(p.jml_l || 0) + '"' + dis + ' oninput="MrantasiAssessment.updatePosField(' + idx + ',\'jml_l\',this.value)" /></div>' +
+              '<div class="asm-field"><label>Perempuan</label><input type="number" class="asm-input" min="0" value="' + esc(p.jml_p || 0) + '"' + dis + ' oninput="MrantasiAssessment.updatePosField(' + idx + ',\'jml_p\',this.value)" /></div>' +
+              '<div class="asm-field"><label>Balita</label><input type="number" class="asm-input" min="0" value="' + esc(p.jml_balita || 0) + '"' + dis + ' oninput="MrantasiAssessment.updatePosField(' + idx + ',\'jml_balita\',this.value)" /></div>' +
+            '</div>' +
+            '<div class="asm-grid-5" style="margin-top:0.35rem;">' +
+              '<div class="asm-field"><label>Anak</label><input type="number" class="asm-input" min="0" value="' + esc(p.jml_anak || 0) + '"' + dis + ' oninput="MrantasiAssessment.updatePosField(' + idx + ',\'jml_anak\',this.value)" /></div>' +
+              '<div class="asm-field"><label>Dewasa</label><input type="number" class="asm-input" min="0" value="' + esc(p.jml_dewasa || 0) + '"' + dis + ' oninput="MrantasiAssessment.updatePosField(' + idx + ',\'jml_dewasa\',this.value)" /></div>' +
+              '<div class="asm-field"><label>Lansia</label><input type="number" class="asm-input" min="0" value="' + esc(p.jml_lansia || 0) + '"' + dis + ' oninput="MrantasiAssessment.updatePosField(' + idx + ',\'jml_lansia\',this.value)" /></div>' +
+              '<div class="asm-field"><label>Bumil/Busui</label><input type="number" class="asm-input" min="0" value="' + esc(p.jml_bumil_busui || 0) + '"' + dis + ' oninput="MrantasiAssessment.updatePosField(' + idx + ',\'jml_bumil_busui\',this.value)" /></div>' +
+              '<div class="asm-field"><label>Disabilitas</label><input type="number" class="asm-input" min="0" value="' + esc(p.jml_disabilitas || 0) + '"' + dis + ' oninput="MrantasiAssessment.updatePosField(' + idx + ',\'jml_disabilitas\',this.value)" /></div>' +
+            '</div>' +
+          '</div>';
+
+      var kebHtml = !kbs.length
+        ? '<span class="asm-hint">Belum ada kebutuhan khusus pos ini.</span>'
+        : kbs.map(function(kb, bi) {
+            return '<div class="asm-mini-keb-row">' +
+              '<select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updatePosKeb(' + idx + ',' + bi + ',\'jenis_kebutuhan\',this.value)">' + jkL.map(function(j) { return '<option value="' + esc(j) + '"' + (j === kb.jenis_kebutuhan ? ' selected' : '') + '>' + esc(j) + '</option>'; }).join('') + '</select>' +
+              '<input type="text" class="asm-input" list="asmKebutuhanDatalist" placeholder="Nama kebutuhan..." value="' + esc(kb.nama_kebutuhan || '') + '"' + dis + ' oninput="MrantasiAssessment.updatePosKeb(' + idx + ',' + bi + ',\'nama_kebutuhan\',this.value)" />' +
+              '<input type="number" class="asm-input" min="1" value="' + esc(kb.jumlah || 1) + '"' + dis + ' oninput="MrantasiAssessment.updatePosKeb(' + idx + ',' + bi + ',\'jumlah\',this.value)" />' +
+              '<input type="text" class="asm-input" placeholder="Satuan" value="' + esc(kb.satuan || 'Paket') + '"' + dis + ' oninput="MrantasiAssessment.updatePosKeb(' + idx + ',' + bi + ',\'satuan\',this.value)" />' +
+              '<select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updatePosKeb(' + idx + ',' + bi + ',\'status_pemenuhan\',this.value)">' + skL.map(function(s) { return '<option value="' + esc(s) + '"' + (s === kb.status_pemenuhan ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>' +
+              (state.readOnly ? '<span></span>' : '<button type="button" class="asm-btn danger xs" onclick="MrantasiAssessment.removePosKeb(' + idx + ',' + bi + ')"><span class="material-icons">close</span></button>') +
+            '</div>';
+          }).join('');
+
+      return '<div class="asm-item-card pos">' +
+        '<div class="asm-item-head">' +
+          '<span class="asm-item-title">🏕️ Pos Pengungsian #' + (idx + 1) + (p.nama_pos ? (' — ' + esc(p.nama_pos)) : '') + '</span>' +
+          (state.readOnly ? '' : '<button type="button" class="asm-btn danger xs" onclick="MrantasiAssessment.removePosRow(' + idx + ')"><span class="material-icons">delete</span>Hapus</button>') +
+        '</div>' +
+        '<div class="asm-grid-4">' +
+          '<div class="asm-field"><label>Nama Pos *</label><input type="text" class="asm-input" placeholder="Mis: Balai Kalurahan Sriharjo" value="' + esc(p.nama_pos || '') + '"' + dis + ' oninput="MrantasiAssessment.updatePosField(' + idx + ',\'nama_pos\',this.value)" /></div>' +
+          '<div class="asm-field"><label>Jenis Pos</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updatePosField(' + idx + ',\'jenis_pos\',this.value)">' + jpOpts.map(function(j) { return '<option value="' + esc(j) + '"' + (j === p.jenis_pos ? ' selected' : '') + '>' + esc(j) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="asm-field"><label>Status Pos</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updatePosField(' + idx + ',\'status_pos\',this.value)">' + ['Aktif', 'Tutup / Sudah Kembali'].map(function(s) { return '<option value="' + s + '"' + (s === p.status_pos ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></div>' +
+          '<div class="asm-field"><label>Mode Pencatatan</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updatePosField(' + idx + ',\'mode_input\',this.value)"><option value="agregat"' + (!isBnba ? ' selected' : '') + '>Angka Cepat (Agregat)</option><option value="bnba"' + (isBnba ? ' selected' : '') + '>Daftar Nama (BNBA)</option></select></div>' +
+        '</div>' +
+        '<div class="asm-subblock loc-box">' +
+          '<div class="asm-subblock-head" style="color:#0369a1;"><span>📍 Lokasi &amp; PJ Pos #' + (idx + 1) + '</span>' + (state.readOnly ? '' : '<div class="asm-btn-group"><button type="button" class="asm-btn blue xs" onclick="MrantasiAssessment.getGpsForItem(\'pos\',' + idx + ')"><span class="material-icons">gps_fixed</span>GPS</button><button type="button" class="asm-btn primary xs" onclick="MrantasiAssessment.openMapPicker(\'pos\',' + idx + ')"><span class="material-icons">map</span>Peta</button></div>') + '</div>' +
+          '<div class="asm-grid-4">' +
+            '<div class="asm-field"><label>Kapanewon</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updatePosField(' + idx + ',\'kapanewon\',this.value)">' + kapO + '</select></div>' +
+            '<div class="asm-field"><label>Kalurahan</label><select class="asm-select"' + dis + ' onchange="MrantasiAssessment.updatePosField(' + idx + ',\'kelurahan\',this.value)">' + kelO + '</select></div>' +
+            '<div class="asm-field"><label>Nama PJ Pos</label><input type="text" class="asm-input" value="' + esc(p.pj_nama || '') + '"' + dis + ' oninput="MrantasiAssessment.updatePosField(' + idx + ',\'pj_nama\',this.value)" /></div>' +
+            '<div class="asm-field"><label>No. HP PJ</label><input type="tel" class="asm-input" value="' + esc(p.pj_hp || '') + '"' + dis + ' oninput="MrantasiAssessment.updatePosField(' + idx + ',\'pj_hp\',this.value)" /></div>' +
+          '</div>' +
+        '</div>' +
+        dataBody +
+        '<div class="asm-subblock"><div class="asm-subblock-head"><span>📷 Foto Pos #' + (idx + 1) + ' (' + fotos.length + '/3)</span>' + (state.readOnly ? '' : '<button type="button" class="asm-btn ghost xs" onclick="MrantasiAssessment.triggerChildPhotoUpload(\'pos\',' + idx + ')"><span class="material-icons">add_a_photo</span>Foto</button>') + '</div>' +
+          (!fotos.length ? '<span class="asm-hint">Belum ada foto pos.</span>' : '<div class="asm-photo-grid">' + fotos.map(function(s, pi) { return '<div class="asm-photo-thumb"><img src="' + esc(s) + '" onclick="asmOpenPhotoLightbox(this.src)" />' + (state.readOnly ? '' : '<button type="button" class="asm-photo-del" onclick="MrantasiAssessment.removeChildPhoto(\'pos\',' + idx + ',' + pi + ')"><span class="material-icons">close</span></button>') + '</div>'; }).join('') + '</div>') +
+        '</div>' +
+        '<div class="asm-subblock">' +
+          '<div class="asm-subblock-head"><span>📦 Kebutuhan Logistik Pos #' + (idx + 1) + ' (' + kbs.length + ')</span></div>' +
+          kebHtml +
+          (state.readOnly ? '' : '<div class="asm-subblock-add-bottom"><button type="button" class="asm-btn blue xs" onclick="MrantasiAssessment.addPosKeb(' + idx + ')"><span class="material-icons">add</span>Tambah Kebutuhan</button></div>') +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  // ============================================
+  // 9. AUTO-SAVE LOKAL, COLLECT PAYLOAD (6 KRITERIA + KIB), SAVE, SITREP WA & DELETE
+  // ============================================
+  function markDirty() {
+    if (state.readOnly) return;
+    state.dirty = true;
+    if (state.autosaveTimer) clearTimeout(state.autosaveTimer);
+    state.autosaveTimer = setTimeout(saveLocalDraft, 1200);
+  }
+
+  function saveLocalDraft() {
+    if (state.readOnly) return;
+    try {
+      var snap = { savedAt: new Date().toISOString(), payload: collectPayload() };
+      localStorage.setItem(draftKey(), JSON.stringify(snap));
+      var note = document.getElementById('asmAutosaveNote');
+      if (note) note.textContent = 'Draf lokal tersimpan ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) {}
+  }
+
+  function clearLocalDraft() {
+    try { localStorage.removeItem(draftKey()); } catch (e) {}
+  }
+
+  function checkLocalDraft() {
+    try {
+      var raw = localStorage.getItem(draftKey());
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (!parsed || !parsed.payload) return;
+      state.pendingDraft = parsed.payload;
+      var t = parsed.savedAt ? new Date(parsed.savedAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+      document.getElementById('asmDraftBannerText').textContent = 'Ditemukan draf lokal tersimpan (' + t + '). Pulihkan?';
+      document.getElementById('asmDraftBanner').classList.add('visible');
+    } catch (e) {}
+  }
+
+  function restoreLocalDraft() {
+    if (!state.pendingDraft) return;
+    var p = state.pendingDraft;
+    var kej = p.kejadian || {};
+    state.kerusakan = Array.isArray(p.kerusakan) ? p.kerusakan : [];
+    state.korban = Array.isArray(p.korban) ? p.korban : [];
+    state.pengungsian = Array.isArray(p.pengungsian) ? p.pengungsian : [];
+    state.kebutuhanUmum = Array.isArray(p.kebutuhanUmum) ? p.kebutuhanUmum : [];
+    state.pascaPhotos = Array.isArray(kej.foto_pasca_list) ? kej.foto_pasca_list : [];
+    state.skipAutoAttach = !!kej.skip_auto_attach;
+
+    setChecked('asmChkBantuanNasional', !!kej.permintaan_bantuan_nasional);
+    setChecked('asmChkStatusDarurat', !!kej.status_darurat_bencana);
+    setVal('asmKodeKib', String(kej.kode_kib || '').replace(/\D/g, '').substring(0, 16));
+    if (kej.dibi_override_mode) setVal('asmDibiOverrideMode', kej.dibi_override_mode);
+    if (kej.klasifikasi_bnpb) state.existingKlasBnpb = String(kej.klasifikasi_bnpb).trim();
+    if (kej.klasifikasi_bencana) state.existingKlasBencana = String(kej.klasifikasi_bencana).trim();
+
+    fillKejadianFields(kej);
+    applyTemplateFromJenis(true, kej.nama_kejadian || '');
+    renderPascaPhotoGrid(); renderKerusakanList(); renderKebutuhanUmumList(); renderKorbanList(); renderPosList();
+    updateAutoBadgesAndThreshold();
+    document.getElementById('asmDraftBanner').classList.remove('visible');
+    state.pendingDraft = null;
+    notify('Draf lokal berhasil dipulihkan', 'info');
+  }
+
+  function discardLocalDraft() {
+    clearLocalDraft();
+    state.pendingDraft = null;
+    document.getElementById('asmDraftBanner').classList.remove('visible');
+  }
+
+  function collectPayload() {
+    var induk = state.templateMode === 'bencana' ? resolveKejadianIndukValues(false) : { id: '', nama: '' };
+    var ov = (state.isAdmin && document.getElementById('asmDibiOverrideMode')) ? getVal('asmDibiOverrideMode') : 'auto';
+    var firstKrs = state.kerusakan[0] || null;
+    var firstPos = state.pengungsian[0] || null;
+    var isRescue = (state.templateMode === 'rescue');
+
+    var refKap = isRescue ? getVal('asmKapanewon') : ((firstKrs && firstKrs.kapanewon) || (firstPos && firstPos.kapanewon) || getVal('asmKapanewon') || (state.laporan && state.laporan.kapanewon) || '');
+    var refKel = isRescue ? getVal('asmKelurahan') : ((firstKrs && firstKrs.kelurahan) || (firstPos && firstPos.kelurahan) || getVal('asmKelurahan') || (state.laporan && state.laporan.kelurahan) || '');
+    var refPed = isRescue ? getVal('asmPedukuhan').trim() : ((firstKrs && firstKrs.pedukuhan) || getVal('asmPedukuhan').trim() || '');
+    var refRt  = isRescue ? getVal('asmRt').trim() : ((firstKrs && firstKrs.rt) || getVal('asmRt').trim() || '');
+    var refTtk = isRescue ? getVal('asmTitikKenal').trim() : ((firstKrs && firstKrs.kampung_titik_kenal) || getVal('asmTitikKenal').trim() || (state.laporan && state.laporan.alamat) || '');
+    var refLat = isRescue ? (parseFloat(getVal('asmKejLat')) || 0) : ((firstKrs && parseFloat(firstKrs.lat)) || (firstPos && parseFloat(firstPos.lat)) || parseFloat(getVal('asmKejLat')) || (state.laporan && parseFloat(state.laporan.lat)) || 0);
+    var refLng = isRescue ? (parseFloat(getVal('asmKejLng')) || 0) : ((firstKrs && parseFloat(firstKrs.lng)) || (firstPos && parseFloat(firstPos.lng)) || parseFloat(getVal('asmKejLng')) || (state.laporan && parseFloat(state.laporan.lng)) || 0);
+
+    var detailRescue = {};
+    if (state.rumpun === 'animal_rescue') {
+      detailRescue = {
+        jenis_hewan: getVal('asmRescueJenisHewan').trim(),
+        jumlah_ekor: parseInt(getVal('asmRescueJmlEkor'), 10) || 1,
+        ketinggian_sarang: getVal('asmRescueKetinggian').trim(),
+        status_hewan: getVal('asmRescueStatusHewan'),
+        lokasi_lepas_liar: getVal('asmRescueLokasiLepas').trim()
+      };
+    } else if (state.rumpun === 'human_rescue') {
+      detailRescue = {
+        jenis_evakuasi: getVal('asmHumanJenisEvak').trim(),
+        jumlah_diselamatkan: parseInt(getVal('asmHumanJmlSelamat'), 10) || 0,
+        kondisi_korban: getVal('asmHumanKondisi').trim(),
+        peralatan_digunakan: getVal('asmHumanAlat').trim()
+      };
+    }
+
+    var syncLoc = null;
+    if (state.syncLaporanLocIdx !== null && state.kerusakan[state.syncLaporanLocIdx]) {
+      var sk = state.kerusakan[state.syncLaporanLocIdx];
+      if (sk.lat && sk.lng) {
+        syncLoc = { lat: parseFloat(sk.lat), lng: parseFloat(sk.lng), kapanewon: sk.kapanewon || '', kelurahan: sk.kelurahan || '', alamat: sk.kampung_titik_kenal || '' };
+      }
+    }
+
+    var namaKejFinal = getVal('asmNamaKejadian').trim() || state.klasifikasiBnpb || 'Kejadian';
+
+    return {
+      laporan_id: state.laporanId || '',
+      laporanId: state.laporanId || '',
+      assessment_id: state.assessmentId || '',
+      assessmentId: state.assessmentId || '',
+      createTicketOnMap: state.isStandalone && !state.laporanId && !state.exists && isChecked('asmCreateTicketOnMap'),
+      updateLaporanLocation: syncLoc,
+      syncLaporanLocation: syncLoc,
+      fotoPasca: state.pascaPhotos.slice(),
+      kejadian: {
+        id: state.assessmentId || '',
+        laporan_id: state.laporanId || '',
+        kejadian_induk_id: induk.id,
+        kejadian_induk_nama: induk.nama,
+        kode_kib: state.isAdmin ? getVal('asmKodeKib').replace(/\D/g, '').slice(0, 16) : '',
+        skip_auto_attach: !!state.skipAutoAttach,
+        rumpun_layanan: state.rumpun,
+        klasifikasi_bencana: state.klasifikasiBencana,
+        klasifikasi_bnpb: state.klasifikasiBnpb,
+        nama_kejadian: namaKejFinal,
+        hasil_penanganan: getVal('asmHasilPenanganan'),
+        petugas_assessment: getVal('asmPetugas').trim(),
+        tgl_kejadian: getVal('asmTglKejadian'),
+        jam_kejadian: getVal('asmJamKejadian'),
+        tgl_assessment: getVal('asmTglAssessment'),
+        jam_assessment: getVal('asmJamAssessment'),
+        sumber_informasi: getVal('asmSumberInformasi'),
+        kapanewon: refKap,
+        kelurahan: refKel,
+        pedukuhan: refPed,
+        rt: refRt,
+        kampung_titik_kenal: refTtk,
+        lat: refLat,
+        lng: refLng,
+        narasumber_nama: getVal('asmNarasumber').trim(),
+        narasumber_telp: getVal('asmNarasumberTelp').trim(),
+        penyebab: getVal('asmPenyebab').trim(),
+        catatan_tambahan: getVal('asmCatatanTambahan').trim(),
+        kronologi_ringkas: getVal('asmKronologi').trim(),
+        tindakan_dilakukan: getVal('asmTindakan').trim(),
+        sumber_daya_terlibat: getVal('asmSumberDaya').trim(),
+        foto_pasca_list: state.pascaPhotos.slice(),
+        detail_rescue: detailRescue,
+        permintaan_bantuan_nasional: state.isAdmin ? isChecked('asmChkBantuanNasional') : false,
+        status_darurat_bencana: state.isAdmin ? isChecked('asmChkStatusDarurat') : false,
+        status_validasi: state.isAdmin ? getVal('asmStatusValidasi') : 'draf_lapangan',
+        dibi_override_mode: state.isAdmin ? ov : 'auto'
+      },
+      kerusakan: state.templateMode === 'rescue' ? [] : state.kerusakan,
+      korban: state.korban,
+      pengungsian: state.templateMode === 'rescue' ? [] : state.pengungsian,
+      kebutuhanUmum: state.templateMode === 'rescue' ? [] : state.kebutuhanUmum
+    };
+  }
+
+  function save() {
+    if (state.readOnly) return;
+    var namaKej = getVal('asmNamaKejadian').trim();
+    var petugas = getVal('asmPetugas').trim();
+    var tindakan = getVal('asmTindakan').trim();
+    var tglKej = getVal('asmTglKejadian').trim();
+
+    if (!namaKej) {
+      setVal('asmNamaKejadian', state.klasifikasiBnpb || 'Kejadian Darurat');
+    }
+    var isHistEdit = !!(state.exists && (
+      /^ASM-\d{8}-/i.test(state.assessmentId) && /IMPOR HISTORIS/i.test(getVal('asmCatatanTambahan'))
+    ));
+    if (!petugas && !isHistEdit) { notify('Nama Petugas Assessment wajib diisi', 'warning'); switchTab('kejadian'); document.getElementById('asmPetugas').focus(); return; }
+    if (!tglKej) { notify('Tanggal Kejadian wajib diisi', 'warning'); switchTab('kejadian'); return; }
+    if (!tindakan && !isHistEdit) { notify('Pilih chip cepat atau isi uraian tindakan di lapangan', 'warning'); switchTab('kejadian'); document.getElementById('asmTindakan').focus(); return; }
+
+    var btn = document.getElementById('btnAsmSave');
+    if (btn) btn.disabled = true;
+    if (typeof window.showLoading === 'function') window.showLoading('Menyimpan Kaji Cepat...');
+
+    var payload = collectPayload();
+    callApi('saveAssessment', getToken(), payload)
+      .then(function(res) {
+        if (btn) btn.disabled = false;
+        if (typeof window.hideLoading === 'function') window.hideLoading();
+        if (res && res.success) {
+          clearLocalDraft();
+          state.dirty = false;
+          state.exists = true;
+          if (res.data) {
+            if (res.data.id || res.data.assessmentId) state.assessmentId = res.data.id || res.data.assessmentId;
+            if (res.data.laporan_id || res.data.laporanId) state.laporanId = res.data.laporan_id || res.data.laporanId;
+          }
+          notify(res.message || 'Kaji Cepat berhasil disimpan', 'success');
+          try { window.dispatchEvent(new CustomEvent('mrantasi:assessment-saved', { detail: res.data || {} })); } catch (e) {}
+          if (typeof state.onSavedCallback === 'function') state.onSavedCallback(res.data || {});
+          close();
+        } else {
+          notify((res && res.message) || 'Gagal menyimpan Kaji Cepat', 'error');
+        }
+      })
+      .catch(function(err) {
+        if (btn) btn.disabled = false;
+        if (typeof window.hideLoading === 'function') window.hideLoading();
+        notify('Error: ' + (err && err.message ? err.message : 'Gagal menyimpan'), 'error');
+      });
+  }
+
+  function copySitrepWa() {
+    var targetId = state.assessmentId || state.laporanId;
+    if (!targetId) { notify('Simpan Kaji Cepat terlebih dahulu sebelum menyalin Sitrep WA', 'warning'); return; }
+    if (typeof window.showLoading === 'function') window.showLoading('Menyusun Sitrep WA...');
+    callApi('generateSitrepWaText', getToken(), targetId)
+      .then(function(res) {
+        if (typeof window.hideLoading === 'function') window.hideLoading();
+        if (res && res.success && res.data && res.data.text) {
+          var txt = res.data.text;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(function() { notify('Format Laporan WA (Sitrep) berhasil disalin!', 'success'); })
+              .catch(function() { prompt('Salin teks Sitrep WA:', txt); });
+          } else {
+            prompt('Salin teks Sitrep WA:', txt);
+          }
+        } else {
+          notify((res && res.message) || 'Gagal menyusun Sitrep WA', 'warning');
+        }
+      })
+      .catch(function(err) {
+        if (typeof window.hideLoading === 'function') window.hideLoading();
+        notify('Error: ' + (err && err.message ? err.message : 'Gagal'), 'error');
+      });
+  }
+
+  function deleteCurrent() {
+    if (!state.isAdmin || !state.assessmentId) return;
+    if (!confirm('Hapus permanen Kaji Cepat ' + state.assessmentId + ' beserta seluruh rincian kerusakan, korban, pengungsian, & kebutuhannya?')) return;
+    if (typeof window.showLoading === 'function') window.showLoading('Menghapus Kaji Cepat...');
+    callApi('deleteAssessment', getToken(), state.assessmentId)
+      .then(function(res) {
+        if (typeof window.hideLoading === 'function') window.hideLoading();
+        if (res && res.success) {
+          clearLocalDraft();
+          notify(res.message || 'Kaji Cepat berhasil dihapus', 'success');
+          try { window.dispatchEvent(new CustomEvent('mrantasi:assessment-saved', { detail: { deleted: state.assessmentId } })); } catch (e) {}
+          if (typeof state.onSavedCallback === 'function') state.onSavedCallback({ deleted: state.assessmentId });
+          close();
+        } else {
+          notify((res && res.message) || 'Gagal menghapus', 'error');
+        }
+      })
+      .catch(function(err) {
+        if (typeof window.hideLoading === 'function') window.hideLoading();
+        notify('Error: ' + (err && err.message ? err.message : 'Gagal'), 'error');
+      });
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    var mp = document.getElementById('asmMapPickerModal');
+    if (mp && mp.classList.contains('active')) { closeMapPicker(); return; }
+    var bd = document.getElementById('assessmentModalBackdrop');
+    if (bd && bd.classList.contains('active')) { close(); }
+  });
+
+  // ============================================
+  // 10. PUBLIC API
+  // ============================================
+  return {
+    open: open,
+    close: close,
+    toggleWide: toggleWide,
+    switchTab: switchTab,
+    onJenisTunggalChange: onJenisTunggalChange,
+    onKapanewonChange: onKapanewonChange,
+    onKelurahanChange: onKelurahanChange,
+    onSmartIndukSelect: onSmartIndukSelect,
+    onIndukModeChange: onIndukModeChange,
+    onThresholdInputChange: onThresholdInputChange,
+    toggleSkipAutoAttach: toggleSkipAutoAttach,
+    toggleSumberDayaChip: toggleSumberDayaChip,
+    toggleQuickTextChip: toggleQuickTextChip,
+    handlePascaPhotoSelect: handlePascaPhotoSelect,
+    removePascaPhoto: removePascaPhoto,
+    triggerChildPhotoUpload: triggerChildPhotoUpload,
+    handleChildPhotoSelect: handleChildPhotoSelect,
+    removeChildPhoto: removeChildPhoto,
+    getGpsForItem: getGpsForItem,
+    openMapPicker: openMapPicker,
+    confirmMapPicker: confirmMapPicker,
+    closeMapPicker: closeMapPicker,
+    jumpToImpactTab: jumpToImpactTab,
+    addKerusakanRow: addKerusakanRow,
+    removeKerusakanRow: removeKerusakanRow,
+    updateKerusakanField: updateKerusakanField,
+    toggleSyncLaporanLoc: toggleSyncLaporanLoc,
+    addKerusakanKeb: addKerusakanKeb,
+    updateKerusakanKeb: updateKerusakanKeb,
+    removeKerusakanKeb: removeKerusakanKeb,
+    addKebutuhanUmumRow: addKebutuhanUmumRow,
+    updateKebUmum: updateKebUmum,
+    removeKebUmum: removeKebUmum,
+    addKorbanRow: addKorbanRow,
+    removeKorbanRow: removeKorbanRow,
+    updateKorbanField: updateKorbanField,
+    addPosRow: addPosRow,
+    removePosRow: removePosRow,
+    updatePosField: updatePosField,
+    addPosBnba: addPosBnba,
+    updatePosBnba: updatePosBnba,
+    removePosBnba: removePosBnba,
+    addPosKeb: addPosKeb,
+    updatePosKeb: updatePosKeb,
+    removePosKeb: removePosKeb,
+    markDirty: markDirty,
+    restoreLocalDraft: restoreLocalDraft,
+    discardLocalDraft: discardLocalDraft,
+    save: save,
+    copySitrepWa: copySitrepWa,
+    deleteCurrent: deleteCurrent
+  };
+})();
+
+window.openAssessmentModal = function(laporanIdOrAsmId, options) {
+  return window.MrantasiAssessment.open(laporanIdOrAsmId, options);
+};
+
+window.openAssessmentModalById = function(assessmentId, options) {
+  return window.MrantasiAssessment.open(assessmentId, options);
+};
+
+window.closeAssessmentModal = function() {
+  return window.MrantasiAssessment.close();
+};
+</script>
+
+<div id="asmPhotoLightbox" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(9,19,34,0.92);align-items:center;justify-content:center;flex-direction:column;gap:0.75rem;padding:1rem;">
+  <button type="button" onclick="document.getElementById('asmPhotoLightbox').style.display='none'" style="position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.15);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+    <span class="material-icons">close</span>
+  </button>
+  <img id="asmPhotoLightboxImg" src="" alt="Pratinjau Foto" style="max-width:94vw;max-height:82vh;border-radius:10px;object-fit:contain;box-shadow:0 16px 40px rgba(0,0,0,0.5);" />
+</div>
+<script>
+window.asmOpenPhotoLightbox = function(src) {
+  if (!src) return;
+  var lb = document.getElementById('asmPhotoLightbox');
+  var img = document.getElementById('asmPhotoLightboxImg');
+  if (img) img.src = src;
+  if (lb) lb.style.display = 'flex';
+};
+</script>

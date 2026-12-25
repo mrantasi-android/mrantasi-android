@@ -1,0 +1,1629 @@
+<!-- ============================================
+     MRANTASI v9.7 — KENDALI PERISTIWA MASIF (AUDITED & OPTIMIZED), OPEN CALL & LIVE TRACKING
+     Include di Admin.html tepat sebelum </body>: <?!= include('AdminPeristiwaOpenCall'); ?>
+     ============================================ -->
+<style>
+.poc-bar {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #f8fafc; border-radius: 14px; padding: 0.9rem 1.05rem; margin-bottom: 1rem;
+  border: 1px solid #334155; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+}
+.poc-bar-top { display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; flex-wrap: wrap; }
+.poc-title { display: flex; align-items: center; gap: 0.5rem; font-size: 0.92rem; font-weight: 800; color: #ffffff; }
+.poc-title .material-icons { color: #fb923c; font-size: 20px; }
+.poc-btn-row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.poc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 0.42rem 0.78rem; border-radius: 8px; text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc; font-family: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+}
+.poc-btn:hover { background: rgba(249, 115, 22, 0.25); border-color: #fb923c; }
+.poc-btn.orange { background: linear-gradient(135deg, #f97316, #ea580c); border-color: transparent; color: #ffffff; }
+.poc-btn.purple { background: linear-gradient(135deg, #7c3aed, #6d28d9); border-color: transparent; color: #ffffff; }
+.poc-btn.teal   { background: linear-gradient(135deg, #0d9488, #0f766e); border-color: transparent; color: #ffffff; }
+.poc-btn.blue   { background: linear-gradient(135deg, #2563eb, #1d4ed8); border-color: transparent; color: #ffffff; }
+.poc-btn.green  { background: linear-gradient(135deg, #10b981, #059669); border-color: transparent; color: #ffffff; }
+.poc-btn.amber  { background: linear-gradient(135deg, #d97706, #b45309); border-color: transparent; color: #ffffff; }
+.poc-btn.danger { background: rgba(239, 68, 68, 0.22); border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }
+.poc-btn.light  { background: #ffffff; border-color: #cbd5e1; color: #0f172a; }
+.poc-btn .material-icons { font-size: 16px; }
+
+.poc-active-pill {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap;
+  margin-top: 0.7rem; padding: 0.62rem 0.85rem; border-radius: 10px;
+  background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.4); font-size: 0.78rem;
+}
+.poc-suggest-box {
+  margin-top: 0.65rem; padding: 0.65rem 0.85rem; border-radius: 10px;
+  background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(251, 191, 36, 0.45);
+  font-size: 0.77rem; color: #fef3c7; display: flex; flex-direction: column; gap: 0.5rem;
+}
+.poc-suggest-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.55rem; flex-wrap: wrap;
+  padding-bottom: 0.45rem; border-bottom: 1px dashed rgba(251, 191, 36, 0.28);
+}
+.poc-suggest-item:last-child { padding-bottom: 0; border-bottom: none; }
+.poc-suggest-badge {
+  display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px;
+  font-size: 0.66rem; font-weight: 800; margin-right: 4px;
+}
+.poc-suggest-badge.dibi { background: #2563eb; color: #ffffff; }
+.poc-suggest-badge.ext  { background: #7c3aed; color: #ffffff; }
+.poc-suggest-badge.hyd  { background: #0d9488; color: #ffffff; }
+
+.poc-events-strip {
+  display: flex; flex-direction: column; gap: 0.55rem;
+  margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid rgba(148, 163, 184, 0.22);
+}
+.poc-events-row { display: flex; align-items: center; gap: 0.42rem; flex-wrap: wrap; }
+.poc-select-dark {
+  padding: 0.42rem 0.68rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.22);
+  background: #0f172a; color: #f8fafc; font-family: inherit; font-size: 0.76rem; font-weight: 600;
+  min-width: 240px; max-width: 100%; flex: 1;
+}
+.poc-ev-meta-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;
+  padding: 0.5rem 0.75rem; border-radius: 9px; background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.22); font-size: 0.73rem; color: #e2e8f0;
+}
+.poc-ev-meta-chips { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.poc-dark-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+  font-size: 0.68rem; font-weight: 700; background: rgba(255, 255, 255, 0.12); color: #f8fafc;
+}
+.poc-dark-chip.dibi-yes { background: rgba(37, 99, 235, 0.35); border: 1px solid #60a5fa; color: #dbeafe; }
+.poc-dark-chip.dibi-no  { background: rgba(245, 158, 11, 0.25); border: 1px solid #fbbf24; color: #fef3c7; }
+.poc-dark-chip.draf     { background: rgba(239, 68, 68, 0.28); border: 1px solid #f87171; color: #fee2e2; }
+.poc-dark-chip.valid    { background: rgba(16, 185, 129, 0.28); border: 1px solid #34d399; color: #d1fae5; }
+
+/* Checkbox Inline di Tabel Kaji Cepat + Bar Aksi Mengambang */
+.poc-tbl-cell-flex { display: flex; align-items: flex-start; gap: 8px; }
+.poc-row-chk {
+  width: 16px; height: 16px; margin-top: 2px; cursor: pointer; accent-color: #7c3aed; flex-shrink: 0;
+}
+tr.poc-row-selected td { background: #f5f3ff !important; }
+#pocFloatingBulkBar {
+  display: none; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+  z-index: 8250; background: #0f172a; color: #ffffff; border: 1.5px solid #a78bfa;
+  border-radius: 14px; padding: 0.62rem 0.95rem; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.45);
+  align-items: center; gap: 0.55rem; flex-wrap: wrap; max-width: calc(100vw - 24px);
+}
+#pocFloatingBulkBar.show { display: flex; animation: pocSlideIn 0.18s ease; }
+body.poc-bulk-bar-open #pocOpenCallFab { bottom: 84px; }
+
+/* Live Banner Notifikasi & Progress Bar Open Call di Atas Admin */
+#pocAdminLiveNotice {
+  display: none; margin: 0 0 0.9rem; padding: 0.75rem 0.95rem; border-radius: 13px;
+  background: linear-gradient(135deg, #f0fdfa 0%, #ecfeff 100%);
+  border: 1.5px solid #5eead4; color: #0f172a; box-shadow: 0 4px 14px rgba(13, 148, 136, 0.12);
+}
+#pocAdminLiveNotice.visible { display: block; animation: pocSlideIn 0.22s ease; }
+#pocAdminLiveNotice.has-pending {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border-color: #f59e0b; box-shadow: 0 4px 16px rgba(245, 158, 11, 0.2);
+}
+@keyframes pocSlideIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Multi-Segment Progress Bar Open Call */
+.poc-prog-wrap { margin: 0.45rem 0; }
+.poc-prog-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;
+  font-size: 0.75rem; font-weight: 700; color: #0f172a; margin-bottom: 4px;
+}
+.poc-prog-track {
+  width: 100%; height: 11px; border-radius: 999px; background: #e2e8f0;
+  overflow: hidden; display: flex; box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+.poc-prog-seg { height: 100%; transition: width 0.35s ease; }
+.poc-prog-seg.tiba      { background: linear-gradient(90deg, #059669, #10b981); }
+.poc-prog-seg.berangkat { background: linear-gradient(90deg, #2563eb, #3b82f6); }
+.poc-prog-seg.selesai   { background: #0f766e; }
+.poc-prog-seg.menunggu  {
+  background: repeating-linear-gradient(45deg, #f59e0b, #f59e0b 6px, #fbbf24 6px, #fbbf24 12px);
+}
+.poc-prog-legend {
+  display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;
+  margin-top: 5px; font-size: 0.7rem; color: #475569; font-weight: 600;
+}
+.poc-prog-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 3px; }
+
+/* Floating Quick Launcher Open Call */
+.poc-fab-oc {
+  position: fixed; right: 18px; bottom: 18px; z-index: 8100;
+  display: inline-flex; align-items: center; gap: 7px; padding: 0.65rem 1rem;
+  border-radius: 999px; border: none; background: linear-gradient(135deg, #0d9488, #0f766e);
+  color: #ffffff; font-family: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer;
+  box-shadow: 0 10px 26px rgba(15, 118, 110, 0.42);
+  transition: bottom 0.2s ease;
+}
+.poc-fab-oc.pulse { animation: pocFabPulse 1.5s infinite; }
+@keyframes pocFabPulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75); }
+  50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+}
+.poc-fab-badge {
+  display: none; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 999px;
+  background: #ef4444; color: #ffffff; font-size: 0.7rem; font-weight: 800;
+  align-items: center; justify-content: center;
+}
+.poc-fab-badge.show { display: inline-flex; }
+
+/* Modal Universal POC */
+.poc-modal-backdrop {
+  position: fixed; inset: 0; z-index: 9994; background: rgba(9, 19, 34, 0.75);
+  backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 0.75rem;
+}
+.poc-modal-backdrop.active { display: flex; }
+.poc-modal {
+  width: 100%; max-width: 920px; max-height: 92vh; background: #ffffff; color: #0f172a;
+  border-radius: 16px; display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.4); font-family: 'Inter', sans-serif;
+}
+.poc-modal.wide { max-width: 1080px; }
+.poc-modal-head {
+  padding: 0.9rem 1.15rem; background: #0f172a; color: #ffffff;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+}
+.poc-modal-head h3 { margin: 0; font-size: 0.98rem; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+.poc-modal-close { width: 32px; height: 32px; border-radius: 8px; border: none; background: rgba(255,255,255,0.14); color: #ffffff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.poc-modal-body { padding: 1rem 1.15rem; overflow-y: auto; flex: 1; }
+.poc-modal-foot { padding: 0.8rem 1.15rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 0.45rem; flex-wrap: wrap; }
+
+.poc-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+@media (max-width: 640px) { .poc-grid-2 { grid-template-columns: 1fr; } .poc-input, .poc-select, .poc-textarea { font-size: 16px !important; } }
+.poc-field { display: flex; flex-direction: column; gap: 0.22rem; margin-bottom: 0.6rem; }
+.poc-field label { font-size: 0.72rem; font-weight: 700; color: #334155; }
+.poc-input, .poc-select, .poc-textarea {
+  width: 100%; padding: 0.5rem 0.68rem; border: 1.5px solid #cbd5e1; border-radius: 8px;
+  font-family: inherit; font-size: 0.81rem; color: #0f172a; background: #ffffff; box-sizing: border-box;
+}
+.poc-card-item { border: 1.5px solid #e2e8f0; border-radius: 11px; padding: 0.85rem; margin-bottom: 0.7rem; background: #f8fafc; }
+.poc-dup-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; margin-top: 0.5rem; }
+@media (max-width: 640px) { .poc-dup-pair { grid-template-columns: 1fr; } }
+.poc-dup-side { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 9px; padding: 0.65rem; font-size: 0.76rem; }
+.poc-chk-row {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;
+  padding: 0.6rem 0.72rem; border-radius: 9px; background: #ffffff; border: 1px solid #e2e8f0; margin-top: 0.45rem; font-size: 0.77rem;
+}
+.poc-pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 0.67rem; font-weight: 700; }
+.poc-pill.aktif, .poc-pill.tiba_di_posko { background: #dcfce7; color: #166534; }
+.poc-pill.menunggu_konfirmasi { background: #fef3c7; color: #92400e; }
+.poc-pill.diterima_berangkat { background: #dbeafe; color: #1d4ed8; }
+.poc-pill.penuh, .poc-pill.ditolak_penuh { background: #fee2e2; color: #b91c1c; }
+.poc-pill.ditutup, .poc-pill.selesai_checkout { background: #f1f5f9; color: #475569; }
+.poc-gps-chip {
+  display: inline-flex; align-items: center; gap: 3px; padding: 1.5px 7px; border-radius: 999px;
+  background: #f0f9ff; border: 1px solid #bae6fd; color: #0369a1; font-size: 0.68rem; font-weight: 700;
+}
+
+/* Layout Modal Peta Live Pergerakan Relawan */
+.poc-live-layout { display: grid; grid-template-columns: 1.55fr 1fr; gap: 0.85rem; align-items: start; }
+@media (max-width: 820px) { .poc-live-layout { grid-template-columns: 1fr; } }
+.poc-live-map-box {
+  width: 100%; height: 430px; border-radius: 12px; overflow: hidden;
+  border: 1.5px solid #cbd5e1; background: #e2e8f0; position: relative;
+}
+@media (max-width: 640px) { .poc-live-map-box { height: 320px; } }
+.poc-live-side { max-height: 430px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.45rem; padding-right: 2px; }
+.poc-live-item {
+  padding: 0.6rem 0.72rem; border-radius: 10px; border: 1.5px solid #e2e8f0;
+  background: #f8fafc; cursor: pointer; transition: all 0.15s ease; font-size: 0.76rem;
+}
+.poc-live-item:hover { border-color: #3b82f6; background: #eff6ff; }
+.poc-live-pin-posko {
+  width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #0d9488, #059669);
+  border: 3px solid #ffffff; box-shadow: 0 4px 12px rgba(13, 148, 136, 0.5);
+  display: flex; align-items: center; justify-content: center; color: #ffffff;
+}
+.poc-live-pin-rel {
+  width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.38); color: #ffffff;
+  display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11px;
+  position: relative;
+}
+.poc-live-pin-rel.st-menunggu_konfirmasi { background: #f59e0b; }
+.poc-live-pin-rel.st-diterima_berangkat  { background: #2563eb; }
+.poc-live-pin-rel.st-tiba_di_posko       { background: #10b981; }
+.poc-live-pin-rel.st-diterima_berangkat::after {
+  content: ''; position: absolute; inset: -6px; border-radius: 50%;
+  border: 2px solid #3b82f6; animation: pocRing 1.6s infinite;
+}
+@keyframes pocRing { 0% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(1.45); opacity: 0; } }
+</style>
+
+<!-- BAR AKSI MENGAMBANG SAAT MENCENTANG BARIS DI TABEL KAJI CEPAT -->
+<div id="pocFloatingBulkBar">
+  <span style="font-size:0.78rem;font-weight:800;display:inline-flex;align-items:center;gap:5px;">
+    <span class="material-icons" style="font-size:18px;color:#c4b5fd;">checklist</span>
+    <span id="pocFloatingBulkCount">0</span> titik dipilih
+  </span>
+  <button type="button" class="poc-btn purple" onclick="MrantasiPusdalopsHub.openQuickMergeFromTable()">
+    <span class="material-icons">merge_type</span>Gabungkan ke Peristiwa
+  </button>
+  <button type="button" class="poc-btn danger" onclick="MrantasiPusdalopsHub.bulkUnlinkSelectedFromTable()">
+    <span class="material-icons">link_off</span>Lepas Induk
+  </button>
+  <button type="button" class="poc-btn" onclick="MrantasiPusdalopsHub.clearTableSelection()">Batal</button>
+</div>
+
+<!-- TOMBOL CEPAT OPEN CALL RELAWAN -->
+<button type="button" class="poc-fab-oc" id="pocOpenCallFab" onclick="MrantasiPusdalopsHub.openOpenCallModal()">
+  <span class="material-icons" style="font-size:19px;">campaign</span>
+  <span>Open Call Relawan</span>
+  <span class="poc-fab-badge" id="pocPendingChkBadge">0</span>
+</button>
+
+<!-- MODAL UNIVERSAL -->
+<div class="poc-modal-backdrop" id="pocModalBackdrop" onclick="if(event.target===this) MrantasiPusdalopsHub.closeModal()">
+  <div class="poc-modal" id="pocModalDialog">
+    <div class="poc-modal-head">
+      <h3 id="pocModalTitle"><span class="material-icons" style="color:#fb923c;">hub</span><span>Kendali Peristiwa</span></h3>
+      <button type="button" class="poc-modal-close" onclick="MrantasiPusdalopsHub.closeModal()"><span class="material-icons">close</span></button>
+    </div>
+    <div class="poc-modal-body" id="pocModalBody"></div>
+    <div class="poc-modal-foot" id="pocModalFoot"></div>
+  </div>
+</div>
+
+<script>
+window.MrantasiPusdalopsHub = (function() {
+  var st = {
+    activeEvent: null, suggestions: [], eventGroups: [], openCalls: [],
+    selectedEventId: '',
+    selectedMergeIds: {}, modalMergeRows: [],
+    tableSelectedIds: {},
+    knownPendingIds: {}, firstCheckDone: false,
+    isRefreshing: false,
+    chimeCtx: null,
+    liveMap: null, liveLayer: null, liveMarkersById: {}, liveModalOcId: '',
+    mainMapOverlayLayer: null,
+    pollBgTimer: null, pollLiveTimer: null
+  };
+
+  function tok() { return typeof window.getSessionToken === 'function' ? window.getSessionToken() : (localStorage.getItem('session_token') || ''); }
+  function api(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (window.MrantasiAPI && typeof MrantasiAPI.call === 'function') return MrantasiAPI.call.apply(MrantasiAPI, [fn].concat(args));
+    return new Promise(function(resolve, reject) { var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject); r[fn].apply(r, args); });
+  }
+  function toast(m, t, ti) { if (typeof window.showToast === 'function') window.showToast(m, t || 'info', ti); else alert(m); }
+  function ld(m) { if (typeof window.showLoading === 'function') window.showLoading(m); }
+  function hld() { if (typeof window.hideLoading === 'function') window.hideLoading(); }
+  function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
+  function escJs(s) { return esc(String(s === null || s === undefined ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")); }
+  function fmtRp(n) { return 'Rp ' + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function fmtAgo(iso) {
+    if (!iso) return 'belum ada GPS';
+    var ts = new Date(iso).getTime();
+    if (isNaN(ts)) return '-';
+    var m = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+    if (m < 1) return 'baru saja';
+    if (m < 60) return m + ' mnt lalu';
+    return Math.floor(m / 60) + ' jam lalu';
+  }
+  function fmtTglWib(val) {
+    if (!val) return '-';
+    var s = String(val).trim();
+    if (!s) return '-';
+    var bln = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    var mIso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (mIso) {
+      return mIso[3] + ' ' + (bln[(parseInt(mIso[2], 10) || 1) - 1] || mIso[2]) + ' ' + mIso[1];
+    }
+    var d = new Date(s);
+    if (isNaN(d.getTime())) return s;
+    var wib = new Date(d.getTime() + 7 * 3600000);
+    return String(wib.getUTCDate()).padStart(2, '0') + ' ' + bln[wib.getUTCMonth()] + ' ' + wib.getUTCFullYear();
+  }
+  function fmtJamWib(val) {
+    if (!val) return '';
+    var s = String(val).trim();
+    var mShort = s.match(/^(\d{1,2})[:.](\d{2})/);
+    if (mShort) return ('0' + mShort[1]).slice(-2) + ':' + mShort[2];
+    var d = new Date(s);
+    if (isNaN(d.getTime())) return '';
+    var wib = new Date(d.getTime() + 7 * 3600000);
+    return String(wib.getUTCHours()).padStart(2, '0') + ':' + String(wib.getUTCMinutes()).padStart(2, '0');
+  }
+  function copyText(txt, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function() { toast(okMsg, 'success'); }).catch(function() { prompt('Salin teks:', txt); });
+    } else prompt('Salin teks:', txt);
+  }
+
+  function playCheckinChime() {
+    try {
+      var ctx = window.audioContext || st.chimeCtx;
+      if (!ctx) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        st.chimeCtx = new Ctx();
+        ctx = st.chimeCtx;
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      var now = ctx.currentTime;
+      [660, 880].forEach(function(freq, i) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.16, now + i * 0.16);
+        g.gain.exponentialRampToValueAtTime(0.005, now + i * 0.16 + 0.28);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + i * 0.16); o.stop(now + i * 0.16 + 0.29);
+      });
+    } catch (e) {}
+  }
+
+  function buildProgressBarHtml(oc) {
+    var kuota = Math.max(1, Number(oc.kuota_personel) || 20);
+    var tiba = Number(oc.tiba_personel) || 0;
+    var ber = Number(oc.berangkat_personel) || 0;
+    var sel = Number(oc.selesai_personel) || 0;
+    var men = Number(oc.menunggu_personel) || 0;
+    var terisi = Number(oc.terisi_personel) || (tiba + ber + sel);
+    var sisa = Math.max(0, kuota - terisi);
+    var pct = Math.min(100, Math.round((terisi / kuota) * 100));
+
+    var wTiba = Math.min(100, (tiba / kuota) * 100);
+    var wBer  = Math.min(Math.max(0, 100 - wTiba), (ber / kuota) * 100);
+    var wSel  = Math.min(Math.max(0, 100 - wTiba - wBer), (sel / kuota) * 100);
+    var wMen  = Math.min(Math.max(0, 100 - wTiba - wBer - wSel), (men / kuota) * 100);
+
+    return (
+      '<div class="poc-prog-wrap">' +
+        '<div class="poc-prog-head">' +
+          '<span>Progress Kuota: <strong style="color:#0f766e;">' + terisi + ' / ' + kuota + ' personel (' + pct + '%)</strong></span>' +
+          '<span style="color:' + (sisa === 0 ? '#dc2626' : '#0369a1') + ';">' + (sisa === 0 ? 'Kuota Penuh' : ('Sisa ' + sisa + ' pers')) + '</span>' +
+        '</div>' +
+        '<div class="poc-prog-track">' +
+          (wTiba > 0 ? '<div class="poc-prog-seg tiba" style="width:' + wTiba.toFixed(1) + '%;"></div>' : '') +
+          (wBer  > 0 ? '<div class="poc-prog-seg berangkat" style="width:' + wBer.toFixed(1) + '%;"></div>' : '') +
+          (wSel  > 0 ? '<div class="poc-prog-seg selesai" style="width:' + wSel.toFixed(1) + '%;"></div>' : '') +
+          (wMen  > 0 ? '<div class="poc-prog-seg menunggu" style="width:' + wMen.toFixed(1) + '%;"></div>' : '') +
+        '</div>' +
+        '<div class="poc-prog-legend">' +
+          '<span><i class="poc-prog-dot" style="background:#10b981;"></i>Tiba: <strong>' + tiba + '</strong></span>' +
+          '<span><i class="poc-prog-dot" style="background:#3b82f6;"></i>Berangkat: <strong>' + ber + '</strong></span>' +
+          '<span><i class="poc-prog-dot" style="background:#f59e0b;"></i>Menunggu: <strong>' + men + '</strong></span>' +
+          (sel > 0 ? '<span><i class="poc-prog-dot" style="background:#0f766e;"></i>Selesai: <strong>' + sel + '</strong></span>' : '') +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function refreshParentAssessmentTable() {
+    clearTableSelection();
+    if (typeof window.loadAssessmentData === 'function') window.loadAssessmentData(false);
+    if (typeof window.loadOverviewStats === 'function') window.loadOverviewStats();
+    refreshAll(false);
+  }
+
+  // ---- 0. CHECKBOX BULK MERGE LANGSUNG DI TABEL KAJI CEPAT ADMIN.HTML ----
+  function updateFloatingBulkBar() {
+    var keys = Object.keys(st.tableSelectedIds);
+    var bar = document.getElementById('pocFloatingBulkBar');
+    var cnt = document.getElementById('pocFloatingBulkCount');
+    if (cnt) cnt.textContent = keys.length;
+    if (bar) bar.classList.toggle('show', keys.length > 0);
+    document.body.classList.toggle('poc-bulk-bar-open', keys.length > 0);
+  }
+
+  function toggleTableRowPick(asmId, checked, trEl) {
+    if (checked) st.tableSelectedIds[asmId] = true;
+    else delete st.tableSelectedIds[asmId];
+    if (trEl) trEl.classList.toggle('poc-row-selected', !!checked);
+    updateFloatingBulkBar();
+  }
+
+  function clearTableSelection() {
+    st.tableSelectedIds = {};
+    document.querySelectorAll('#assessmentTableBody .poc-row-chk').forEach(function(cb) { cb.checked = false; });
+    document.querySelectorAll('#assessmentTableBody tr.poc-row-selected').forEach(function(tr) { tr.classList.remove('poc-row-selected'); });
+    updateFloatingBulkBar();
+  }
+
+  function decorateAssessmentTableCheckboxes() {
+    var tbody = document.getElementById('assessmentTableBody');
+    if (!tbody) return;
+    tbody.querySelectorAll('tr').forEach(function(tr) {
+      var td0 = tr.querySelector('td');
+      if (!td0 || td0.hasAttribute('colspan') || td0.querySelector('.poc-row-chk')) return;
+      var firstDiv = td0.querySelector('div');
+      var asmId = firstDiv ? String(firstDiv.textContent || '').trim() : '';
+      if (!asmId || asmId.indexOf('ASM-') !== 0) return;
+
+      var wrap = document.createElement('div');
+      wrap.className = 'poc-tbl-cell-flex';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'poc-row-chk';
+      cb.value = asmId;
+      cb.title = 'Centang untuk gabung / lepas Peristiwa Induk';
+      cb.checked = !!st.tableSelectedIds[asmId];
+      if (cb.checked) tr.classList.add('poc-row-selected');
+      cb.onchange = function() { toggleTableRowPick(asmId, this.checked, tr); };
+
+      var inner = document.createElement('div');
+      while (td0.firstChild) inner.appendChild(td0.firstChild);
+      wrap.appendChild(cb);
+      wrap.appendChild(inner);
+      td0.appendChild(wrap);
+    });
+  }
+
+  function hookAdminAssessmentTable() {
+    if (typeof window.renderAssessmentTable === 'function' && !window.renderAssessmentTable.__pocV97Hooked) {
+      var origRender = window.renderAssessmentTable;
+      window.renderAssessmentTable = function() {
+        var r = origRender.apply(this, arguments);
+        decorateAssessmentTableCheckboxes();
+        return r;
+      };
+      window.renderAssessmentTable.__pocV97Hooked = true;
+      decorateAssessmentTableCheckboxes();
+    }
+  }
+
+  function openQuickMergeFromTable() {
+    var ids = Object.keys(st.tableSelectedIds);
+    if (!ids.length) { toast('Centang minimal 1 baris Kaji Cepat terlebih dahulu', 'warning'); return; }
+    var dlg = document.getElementById('pocModalDialog'); if (dlg) dlg.classList.remove('wide');
+    st.liveModalOcId = '';
+
+    var evOpts = '<option value="__NEW__">+ Buat Peristiwa Induk Baru (Otomatis EVN-...)</option>' +
+      (st.eventGroups || []).map(function(g) {
+        return '<option value="' + esc(g.id) + '" data-nama="' + esc(g.nama) + '">' + esc(g.id + ' — ' + g.nama + ' (' + g.count + ' titik)') + '</option>';
+      }).join('');
+
+    var body =
+      '<div style="padding:0.65rem 0.85rem;border-radius:10px;background:#faf5ff;border:1px solid #d8b4fe;color:#581c87;font-size:0.8rem;margin-bottom:0.85rem;">' +
+        'Akan menggabungkan <strong>' + ids.length + ' titik Kaji Cepat</strong> terpilih ke dalam 1 Peristiwa Induk dan menghitung ulang 6 Kriteria Ambang Batas DIBI BNPB.' +
+      '</div>' +
+      '<div class="poc-field"><label>Tujuan Peristiwa Induk</label><select id="pocQuickTarget" class="poc-select" onchange="document.getElementById(\'pocQuickNewNameWrap\').style.display=this.value===\'__NEW__\'?\'flex\':\'none\'">' + evOpts + '</select></div>' +
+      '<div class="poc-field" id="pocQuickNewNameWrap"><label>Nama Peristiwa Baru *</label><input id="pocQuickNewName" class="poc-input" placeholder="Mis: Cuaca Ekstrem Bantul 21 Des 2026" /></div>' +
+      '<div style="font-size:0.72rem;color:#64748b;font-family:monospace;">ID terpilih: ' + esc(ids.join(', ')) + '</div>';
+
+    showModal('merge_type', 'Gabungkan ' + ids.length + ' Titik Terpilih ke 1 Peristiwa', body,
+      '<button type="button" class="poc-btn light" onclick="MrantasiPusdalopsHub.closeModal()">Batal</button>' +
+      '<button type="button" class="poc-btn purple" onclick="MrantasiPusdalopsHub.submitQuickMergeFromTable()"><span class="material-icons">merge_type</span>Gabungkan Sekarang</button>');
+  }
+
+  function submitQuickMergeFromTable() {
+    var ids = Object.keys(st.tableSelectedIds);
+    if (!ids.length) return;
+    var sel = document.getElementById('pocQuickTarget');
+    var isNew = sel.value === '__NEW__';
+    var nama = isNew ? document.getElementById('pocQuickNewName').value.trim() : (sel.options[sel.selectedIndex].getAttribute('data-nama') || sel.value);
+    if (isNew && !nama) { toast('Isi Nama Peristiwa Baru terlebih dahulu', 'warning'); return; }
+    ld('Menggabungkan ' + ids.length + ' Kaji Cepat...');
+    api('bulkMergeAssessments', tok(), { assessmentIds: ids, kejadianIndukId: isNew ? '' : sel.value, kejadianIndukNama: nama })
+      .then(function(res) {
+        hld();
+        if (res && res.success) { toast(res.message, 'success'); closeModal(); refreshParentAssessmentTable(); }
+        else toast((res && res.message) || 'Gagal menggabungkan', 'error');
+      }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function bulkUnlinkSelectedFromTable() {
+    var ids = Object.keys(st.tableSelectedIds);
+    if (!ids.length) return;
+    if (!confirm('Lepaskan ' + ids.length + ' Kaji Cepat terpilih dari Peristiwa Induknya (kembali menjadi kejadian tunggal)?')) return;
+    ld('Melepaskan ' + ids.length + ' titik dari Peristiwa Induk...');
+    var okCnt = 0, failCnt = 0;
+    ids.reduce(function(chain, id) {
+      return chain.then(function() {
+        return api('unlinkAssessmentFromEvent', tok(), id)
+          .then(function(r) { if (r && r.success) okCnt++; else failCnt++; })
+          .catch(function() { failCnt++; });
+      });
+    }, Promise.resolve()).then(function() {
+      hld();
+      if (failCnt > 0) toast(okCnt + ' berhasil dilepaskan, ' + failCnt + ' gagal.', 'warning');
+      else toast(okCnt + ' Kaji Cepat dilepaskan & ambang batas dihitung ulang.', 'info');
+      refreshParentAssessmentTable();
+    });
+  }
+
+  // ---- 1. SUNTIK PANEL KENDALI DI #tab-assessment & BANNER LIVE OPEN CALL ----
+  function ensureCommandBarInAssessment() {
+    var asmTab = document.getElementById('tab-assessment');
+    if (!asmTab) return null;
+
+    var bar = document.getElementById('pocCommandBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'pocCommandBar';
+      bar.className = 'poc-bar';
+      bar.innerHTML =
+        '<div class="poc-bar-top">' +
+          '<div class="poc-title"><span class="material-icons">hub</span><span>Kendali Peristiwa Masif (1 Kejadian Lintas Wilayah) &amp; Open Call</span></div>' +
+          '<div class="poc-btn-row">' +
+            '<button type="button" class="poc-btn orange" onclick="MrantasiPusdalopsHub.openActiveEventModal()"><span class="material-icons">bolt</span>Mode Peristiwa Aktif</button>' +
+            '<button type="button" class="poc-btn purple" onclick="MrantasiPusdalopsHub.openBulkMergeModal()"><span class="material-icons">merge_type</span>Bulk Merge 1-Klik</button>' +
+            '<button type="button" class="poc-btn" onclick="MrantasiPusdalopsHub.openDuplicateAuditModal()"><span class="material-icons">fact_check</span>Cek Duplikat</button>' +
+            '<button type="button" class="poc-btn teal" onclick="MrantasiPusdalopsHub.openOpenCallModal()"><span class="material-icons">campaign</span>Open Call Relawan</button>' +
+            '<button type="button" class="poc-btn" onclick="MrantasiPusdalopsHub.refreshAll(true)" title="Segarkan Peristiwa &amp; Saran"><span class="material-icons">refresh</span></button>' +
+          '</div>' +
+        '</div>' +
+        '<div id="pocActiveEventArea"></div>' +
+        '<div id="pocSmartSuggestArea"></div>' +
+        '<div class="poc-events-strip" id="pocEventGroupsBar"></div>';
+    }
+
+    // Jika skrip lain sempat memindahkan #pocCommandBar ke Peta / Open Call, tarik kembali ke Kaji Cepat
+    if (bar.parentElement !== asmTab || asmTab.firstElementChild !== bar) {
+      asmTab.insertBefore(bar, asmTab.firstChild);
+    }
+    bar.style.display = '';
+
+    // Sembunyikan duplikat panel "Kendali Peristiwa Masif" bila skrip lain membuatnya di dalam #tab-peta
+    var petaTab = document.getElementById('tab-peta');
+    if (petaTab) {
+      petaTab.querySelectorAll('.poc-bar').forEach(function(dup) {
+        if (dup.id !== 'pocCommandBar' && /kendali peristiwa masif/i.test(dup.textContent || '')) {
+          dup.style.display = 'none';
+        }
+      });
+    }
+
+    return bar;
+  }
+
+  function mountAdminContainers() {
+    ensureCommandBarInAssessment();
+
+    if (!document.getElementById('pocAdminLiveNotice')) {
+      var mainHost = document.querySelector('.main-content, .admin-main, main');
+      if (mainHost) {
+        var notice = document.createElement('div');
+        notice.id = 'pocAdminLiveNotice';
+        var topbar = mainHost.querySelector('.dashboard-header, .admin-topbar, header');
+        if (topbar && topbar.nextSibling) mainHost.insertBefore(notice, topbar.nextSibling);
+        else mainHost.insertBefore(notice, mainHost.firstChild);
+      }
+    }
+  }
+
+  function refreshAll(showMsg) {
+    if (!tok() || st.isRefreshing) return;
+    st.isRefreshing = true;
+    mountAdminContainers();
+    hookAdminAssessmentTable();
+    Promise.all([
+      api('getActiveEventMode', tok()).catch(function() { return null; }),
+      api('getSmartMergeSuggestions', tok()).catch(function() { return null; }),
+      api('getEventGroupsSummary', tok()).catch(function() { return null; }),
+      api('getOpenCalls', tok(), {}).catch(function() { return null; })
+    ]).then(function(res) {
+      st.isRefreshing = false;
+      st.activeEvent = (res[0] && res[0].success) ? res[0].data : null;
+      st.suggestions = (res[1] && res[1].success && Array.isArray(res[1].data)) ? res[1].data : [];
+      st.eventGroups = (res[2] && res[2].success && Array.isArray(res[2].data)) ? res[2].data : [];
+      st.openCalls = (res[3] && res[3].success && Array.isArray(res[3].data)) ? res[3].data : [];
+
+      renderCommandBarState();
+      renderAdminLiveNoticeAndNotifications();
+      syncMainAdminMapOverlay();
+
+      if (st.liveModalOcId && document.getElementById('pocModalBackdrop').classList.contains('active')) {
+        var ocNow = st.openCalls.find(function(x) { return String(x.id) === String(st.liveModalOcId); });
+        if (ocNow) renderLiveTrackingLayers(ocNow, false);
+      }
+      if (showMsg) toast('Status Peristiwa & Open Call disegarkan', 'success');
+    }).catch(function() {
+      st.isRefreshing = false;
+    });
+  }
+
+  function refreshOpenCallsOnly() {
+    if (!tok() || !st.liveModalOcId) return;
+    api('getOpenCalls', tok(), {}).then(function(res) {
+      if (res && res.success && Array.isArray(res.data)) {
+        st.openCalls = res.data;
+        renderAdminLiveNoticeAndNotifications();
+        syncMainAdminMapOverlay();
+        var ocNow = st.openCalls.find(function(x) { return String(x.id) === String(st.liveModalOcId); });
+        if (ocNow && document.getElementById('pocModalBackdrop').classList.contains('active')) {
+          renderLiveTrackingLayers(ocNow, false);
+        }
+      }
+    }).catch(function() {});
+  }
+
+  function renderAdminLiveNoticeAndNotifications() {
+    var activeOcs = (st.openCalls || []).filter(function(oc) { return oc.status === 'aktif' || oc.status === 'penuh'; });
+    var pendingItems = [];
+    (st.openCalls || []).forEach(function(oc) {
+      (oc.checkins || []).forEach(function(c) {
+        if (String(c.status_checkin || '').toLowerCase() === 'menunggu_konfirmasi') pendingItems.push({ oc: oc, chk: c });
+      });
+    });
+
+    var b = document.getElementById('pocPendingChkBadge');
+    var fab = document.getElementById('pocOpenCallFab');
+    if (b) { b.textContent = pendingItems.length; b.classList.toggle('show', pendingItems.length > 0); }
+    if (fab) fab.classList.toggle('pulse', pendingItems.length > 0);
+
+    var newPending = pendingItems.filter(function(x) { return !st.knownPendingIds[x.chk.id]; });
+    pendingItems.forEach(function(x) { st.knownPendingIds[x.chk.id] = true; });
+
+    if (newPending.length > 0) {
+      var first = newPending[0];
+      var msg = newPending.length === 1
+        ? (first.chk.lembaga_nama + ' (' + first.chk.jumlah_personel + ' pers) Check-in untuk "' + first.oc.judul + '"')
+        : ('Ada ' + newPending.length + ' Check-in relawan baru menunggu konfirmasi Pusdalops!');
+      toast(msg, 'warning', '📢 Check-in Relawan Masuk');
+      playCheckinChime();
+      if (st.firstCheckDone && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          var n = new Notification('📢 Check-in Relawan Baru — MRANTASI', { body: msg, tag: 'mrantasi-oc-checkin' });
+          n.onclick = function() { window.focus(); openOpenCallModal(); this.close(); };
+        } catch (e) {}
+      }
+    }
+    st.firstCheckDone = true;
+
+    var box = document.getElementById('pocAdminLiveNotice');
+    if (!box) return;
+    if (activeOcs.length === 0 && pendingItems.length === 0) {
+      box.classList.remove('visible', 'has-pending');
+      box.innerHTML = '';
+      return;
+    }
+
+    var agg = { kuota_personel: 0, terisi_personel: 0, tiba_personel: 0, berangkat_personel: 0, menunggu_personel: 0, selesai_personel: 0 };
+    activeOcs.forEach(function(oc) {
+      agg.kuota_personel += Number(oc.kuota_personel) || 0;
+      agg.terisi_personel += Number(oc.terisi_personel) || 0;
+      agg.tiba_personel += Number(oc.tiba_personel) || 0;
+      agg.berangkat_personel += Number(oc.berangkat_personel) || 0;
+      agg.menunggu_personel += Number(oc.menunggu_personel) || 0;
+      agg.selesai_personel += Number(oc.selesai_personel) || 0;
+    });
+
+    var primaryOcId = activeOcs[0] ? activeOcs[0].id : '';
+    box.classList.add('visible');
+    box.classList.toggle('has-pending', pendingItems.length > 0);
+    box.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.35rem;">' +
+        '<div style="display:flex;align-items:center;gap:6px;font-size:0.83rem;font-weight:800;color:' + (pendingItems.length > 0 ? '#92400e' : '#0f766e') + ';">' +
+          '<span class="material-icons" style="font-size:19px;">' + (pendingItems.length > 0 ? 'notifications_active' : 'campaign') + '</span>' +
+          '<span>' + (pendingItems.length > 0
+            ? (pendingItems.length + ' Check-in Relawan Menunggu Konfirmasi Pusdalops!')
+            : (activeOcs.length + ' Open Call Pengerahan Relawan Aktif')) + '</span>' +
+        '</div>' +
+        '<div class="poc-btn-row">' +
+          (primaryOcId ? '<button type="button" class="poc-btn blue" onclick="MrantasiPusdalopsHub.openLiveTrackingMap(\'' + escJs(primaryOcId) + '\')"><span class="material-icons">my_location</span>Peta Live Relawan</button>' : '') +
+          '<button type="button" class="poc-btn ' + (pendingItems.length > 0 ? 'orange' : 'teal') + '" onclick="MrantasiPusdalopsHub.openOpenCallModal()"><span class="material-icons">how_to_reg</span>' + (pendingItems.length > 0 ? 'Verifikasi' : 'Kelola') + '</button>' +
+        '</div>' +
+      '</div>' +
+      (activeOcs.length === 1
+        ? '<div style="font-size:0.75rem;color:#334155;margin-bottom:2px;"><strong>' + esc(activeOcs[0].judul) + '</strong> — 📍 ' + esc(activeOcs[0].titik_kumpul) + '</div>'
+        : '') +
+      buildProgressBarHtml(agg);
+  }
+
+  // ---- 2. OVERLAY OTOMATIS PERGERAKAN RELAWAN KE PETA UTAMA ADMIN.HTML ----
+  function getMainAdminLeafletMap() {
+    var cands = [window.adminMap, window.petaAdminMap, window.dashboardMap, window.map];
+    for (var i = 0; i < cands.length; i++) {
+      if (cands[i] && typeof cands[i].addLayer === 'function' && typeof cands[i].setView === 'function') return cands[i];
+    }
+    return null;
+  }
+
+  function createPoskoIcon(label) {
+    return L.divIcon({
+      className: 'mrantasi-div-icon',
+      html: '<div class="poc-live-pin-posko" title="' + esc(label || 'Posko Open Call') + '"><span class="material-icons" style="font-size:18px;">flag</span></div>',
+      iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -16]
+    });
+  }
+
+  function createRelawanLiveIcon(chk) {
+    var stC = String(chk.status_checkin || 'menunggu_konfirmasi').toLowerCase();
+    var qty = Math.max(1, parseInt(chk.jumlah_personel, 10) || 1);
+    return L.divIcon({
+      className: 'mrantasi-div-icon',
+      html: '<div class="poc-live-pin-rel st-' + esc(stC) + '" title="' + esc(chk.lembaga_nama + ' (' + qty + ' pers)') + '">' + qty + '</div>',
+      iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -15]
+    });
+  }
+
+  function buildRelawanMapPopup(oc, c) {
+    var stC = String(c.status_checkin || 'menunggu_konfirmasi').toLowerCase();
+    var waBtn = '';
+    if (c.no_hp) {
+      var nc = String(c.no_hp).replace(/\D/g, '');
+      if (nc.startsWith('0')) nc = '62' + nc.substring(1);
+      waBtn = '<a href="https://wa.me/' + nc + '" target="_blank" class="poc-btn green" style="padding:3px 7px;font-size:0.69rem;">WA</a>';
+    }
+    var stepBtn = '';
+    if (stC === 'menunggu_konfirmasi') {
+      stepBtn = '<button type="button" class="poc-btn blue" style="padding:3px 7px;font-size:0.69rem;" onclick="MrantasiPusdalopsHub.setCheckinStatus(\'' + escJs(c.id) + '\',\'diterima_berangkat\')">✓ Terima</button>';
+    } else if (stC === 'diterima_berangkat') {
+      stepBtn = '<button type="button" class="poc-btn teal" style="padding:3px 7px;font-size:0.69rem;" onclick="MrantasiPusdalopsHub.setCheckinStatus(\'' + escJs(c.id) + '\',\'tiba_di_posko\')">📍 Tiba</button>';
+    }
+    return (
+      '<div style="font-family:Inter,sans-serif;min-width:220px;font-size:12px;color:#0f172a;">' +
+        '<div style="font-weight:800;font-size:13px;margin-bottom:3px;">' + esc(c.lembaga_nama) + ' (' + c.jumlah_personel + ' pers)</div>' +
+        '<div style="margin-bottom:5px;"><span class="poc-pill ' + esc(stC) + '">' + esc(stC.replace(/_/g, ' ').toUpperCase()) + '</span> <span style="font-size:11px;color:#64748b;">' + esc(c.kategori_unsur) + '</span></div>' +
+        '<div><strong>CP:</strong> ' + esc(c.nama_relawan) + (c.no_hp ? (' (' + esc(c.no_hp) + ')') : '') + '</div>' +
+        (c.distance_km !== null && c.distance_km !== undefined ? '<div><strong>Jarak ke Posko:</strong> ± ' + c.distance_km + ' km</div>' : '') +
+        (c.peralatan_dibawa ? '<div><strong>Alat:</strong> ' + esc(c.peralatan_dibawa) + '</div>' : '') +
+        '<div style="font-size:11px;color:#64748b;margin-top:2px;">Update GPS: ' + esc(fmtAgo(c.loc_updated_at || c.checkin_at)) + (c.gps_accuracy ? (' (±' + Math.round(c.gps_accuracy) + 'm)') : '') + '</div>' +
+        '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:7px;">' + stepBtn + waBtn + '</div>' +
+      '</div>'
+    );
+  }
+
+  function syncMainAdminMapOverlay() {
+    if (typeof L === 'undefined') return;
+    var map = getMainAdminLeafletMap();
+    if (!map) return;
+    if (!st.mainMapOverlayLayer) st.mainMapOverlayLayer = L.layerGroup().addTo(map);
+    else if (!map.hasLayer(st.mainMapOverlayLayer)) st.mainMapOverlayLayer.addTo(map);
+    st.mainMapOverlayLayer.clearLayers();
+
+    (st.openCalls || []).filter(function(oc) { return oc.status === 'aktif' || oc.status === 'penuh'; }).forEach(function(oc) {
+      var hasPosko = !!(oc.lat && oc.lng);
+      if (hasPosko) {
+        var poskoMarker = L.marker([oc.lat, oc.lng], { icon: createPoskoIcon(oc.titik_kumpul), zIndexOffset: 650 })
+          .addTo(st.mainMapOverlayLayer);
+        if (window.MrantasiMapSheet && typeof MrantasiMapSheet.openOpenCallPosko === 'function') {
+          poskoMarker.on('click', function(ev) {
+            if (ev && ev.originalEvent && ev.originalEvent.stopPropagation) ev.originalEvent.stopPropagation();
+            MrantasiMapSheet.openOpenCallPosko(oc, { map: map, role: 'admin' });
+          });
+        } else {
+          poskoMarker.bindPopup('<div style="font-family:Inter,sans-serif;font-size:12px;"><strong>🚩 Posko Open Call: ' + esc(oc.judul) + '</strong><br>' + esc(oc.titik_kumpul) + '<br>Kuota: <strong>' + oc.terisi_personel + '/' + oc.kuota_personel + ' pers</strong></div>');
+        }
+      }
+      (oc.checkins || []).forEach(function(c) {
+        var stC = String(c.status_checkin || '').toLowerCase();
+        if (stC === 'selesai_checkout' || stC === 'ditolak_penuh') return;
+        if (!c.lat || !c.lng) return;
+        if (hasPosko) {
+          L.polyline([[c.lat, c.lng], [oc.lat, oc.lng]], {
+            color: stC === 'tiba_di_posko' ? '#10b981' : (stC === 'diterima_berangkat' ? '#2563eb' : '#f59e0b'),
+            weight: 2.5, dashArray: '6, 6', opacity: 0.78
+          }).addTo(st.mainMapOverlayLayer);
+        }
+        var relMarker = L.marker([c.lat, c.lng], { icon: createRelawanLiveIcon(c), zIndexOffset: 680 })
+          .addTo(st.mainMapOverlayLayer);
+        if (window.MrantasiMapSheet && typeof MrantasiMapSheet.openOpenCallRelawan === 'function') {
+          relMarker.on('click', function(ev) {
+            if (ev && ev.originalEvent && ev.originalEvent.stopPropagation) ev.originalEvent.stopPropagation();
+            MrantasiMapSheet.openOpenCallRelawan(oc, c, { map: map, role: 'admin' });
+          });
+        } else {
+          relMarker.bindPopup(buildRelawanMapPopup(oc, c));
+        }
+      });
+    });
+  }
+
+  // ---- 3. MODAL PETA LIVE PERGERAKAN RELAWAN (AUTO-REFRESH 15 DETIK KHUSUS SAAT TERBUKA) ----
+  function openLiveTrackingMap(ocId) {
+    var oc = (st.openCalls || []).find(function(x) { return String(x.id) === String(ocId); });
+    if (!oc) { toast('Data Open Call tidak ditemukan', 'warning'); return; }
+    st.liveModalOcId = oc.id;
+
+    if (st.pollLiveTimer) clearInterval(st.pollLiveTimer);
+    st.pollLiveTimer = setInterval(function() {
+      if (!document.hidden && st.liveModalOcId) refreshOpenCallsOnly();
+    }, 15000);
+
+    var dlg = document.getElementById('pocModalDialog');
+    if (dlg) dlg.classList.add('wide');
+
+    var body =
+      '<div style="margin-bottom:0.65rem;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">' +
+          '<div><strong>' + esc(oc.judul) + '</strong> <span style="font-family:monospace;font-size:0.74rem;color:#64748b;">(' + esc(oc.id) + ')</span><div style="font-size:0.75rem;color:#475569;">📍 Titik Kumpul: ' + esc(oc.titik_kumpul) + '</div></div>' +
+          '<div class="poc-btn-row">' +
+            '<button type="button" class="poc-btn blue" onclick="MrantasiPusdalopsHub.fitLiveTrackingBounds()"><span class="material-icons">center_focus_strong</span>Fit Semua</button>' +
+            '<button type="button" class="poc-btn light" onclick="MrantasiPusdalopsHub.refreshAll(true)"><span class="material-icons">refresh</span>Refresh Live</button>' +
+          '</div>' +
+        '</div>' +
+        '<div id="pocLiveModalProg">' + buildProgressBarHtml(oc) + '</div>' +
+      '</div>' +
+      '<div class="poc-live-layout">' +
+        '<div class="poc-live-map-box"><div id="pocLiveMapCanvas" style="width:100%;height:100%;"></div></div>' +
+        '<div class="poc-live-side" id="pocLiveTeamList"></div>' +
+      '</div>';
+
+    var foot =
+      '<button type="button" class="poc-btn teal" onclick="MrantasiPusdalopsHub.openOpenCallModal()"><span class="material-icons">arrow_back</span>Kembali ke Daftar Open Call</button>' +
+      '<button type="button" class="poc-btn light" onclick="MrantasiPusdalopsHub.closeModal()">Tutup</button>';
+
+    showModal('my_location', 'Peta Live Pergerakan Relawan (Auto-Refresh 15 Detik)', body, foot);
+
+    setTimeout(function() {
+      if (typeof L === 'undefined') {
+        document.getElementById('pocLiveMapCanvas').innerHTML = '<div style="padding:2rem;text-align:center;color:#64748b;">Library peta Leaflet tidak tersedia.</div>';
+        return;
+      }
+      if (st.liveMap) { try { st.liveMap.remove(); } catch (e) {} st.liveMap = null; }
+      var cLat = (oc.lat && oc.lng) ? oc.lat : -7.8950;
+      var cLng = (oc.lat && oc.lng) ? oc.lng : 110.3500;
+      var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OSM' });
+      var sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '&copy; Esri' });
+      st.liveMap = L.map('pocLiveMapCanvas', { center: [cLat, cLng], zoom: 13, layers: [osm] });
+      L.control.layers({ 'Peta Jalan': osm, 'Citra Satelit': sat }, null, { position: 'topright' }).addTo(st.liveMap);
+      st.liveLayer = L.layerGroup().addTo(st.liveMap);
+      renderLiveTrackingLayers(oc, true);
+    }, 180);
+  }
+
+  function renderLiveTrackingLayers(oc, autoFit) {
+    var progEl = document.getElementById('pocLiveModalProg');
+    if (progEl) progEl.innerHTML = buildProgressBarHtml(oc);
+
+    var sideEl = document.getElementById('pocLiveTeamList');
+    var activeChks = (oc.checkins || []).filter(function(c) {
+      return String(c.status_checkin || '').toLowerCase() !== 'ditolak_penuh';
+    });
+
+    if (sideEl) {
+      sideEl.innerHTML = !activeChks.length
+        ? '<div style="padding:1.25rem;text-align:center;color:#64748b;font-size:0.79rem;border:1px dashed #cbd5e1;border-radius:10px;">Belum ada tim relawan yang Check-in.</div>'
+        : activeChks.map(function(c) {
+            var stC = String(c.status_checkin || '').toLowerCase();
+            var hasGps = !!(c.lat && c.lng);
+            return '<div class="poc-live-item" onclick="MrantasiPusdalopsHub.focusLiveRelawan(\'' + escJs(c.id) + '\')">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">' +
+                '<strong>' + esc(c.lembaga_nama) + ' (' + c.jumlah_personel + ' pers)</strong>' +
+                '<span class="poc-pill ' + esc(stC) + '">' + esc(stC.replace(/_/g, ' ')) + '</span>' +
+              '</div>' +
+              '<div style="color:#475569;margin-top:2px;">CP: ' + esc(c.nama_relawan) + (c.estimasi_tiba ? (' • ETA: ' + esc(c.estimasi_tiba)) : '') + '</div>' +
+              '<div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;">' +
+                (hasGps ? '<span class="poc-gps-chip">📡 ' + (c.distance_km !== null && c.distance_km !== undefined ? ('± ' + c.distance_km + ' km') : 'GPS Aktif') + ' • ' + esc(fmtAgo(c.loc_updated_at || c.checkin_at)) + '</span>' : '<span style="font-size:0.69rem;color:#94a3b8;">Menunggu sinyal GPS</span>') +
+              '</div>' +
+            '</div>';
+          }).join('');
+    }
+
+    if (!st.liveMap || !st.liveLayer) return;
+    st.liveLayer.clearLayers();
+    st.liveMarkersById = {};
+    var pts = [];
+
+    if (oc.lat && oc.lng) {
+      pts.push([oc.lat, oc.lng]);
+      L.marker([oc.lat, oc.lng], { icon: createPoskoIcon(oc.titik_kumpul), zIndexOffset: 700 })
+        .bindPopup('<div style="font-family:Inter,sans-serif;font-size:12px;"><strong>🚩 Titik Kumpul / Posko</strong><br>' + esc(oc.titik_kumpul) + '</div>')
+        .addTo(st.liveLayer);
+    }
+
+    activeChks.forEach(function(c) {
+      if (!c.lat || !c.lng) return;
+      pts.push([c.lat, c.lng]);
+      var stC = String(c.status_checkin || '').toLowerCase();
+      if (oc.lat && oc.lng && stC !== 'selesai_checkout') {
+        L.polyline([[c.lat, c.lng], [oc.lat, oc.lng]], {
+          color: stC === 'tiba_di_posko' ? '#10b981' : (stC === 'diterima_berangkat' ? '#2563eb' : '#f59e0b'),
+          weight: 3, dashArray: '7, 7', opacity: 0.85
+        }).addTo(st.liveLayer);
+      }
+      var m = L.marker([c.lat, c.lng], { icon: createRelawanLiveIcon(c), zIndexOffset: 750 })
+        .bindPopup(buildRelawanMapPopup(oc, c))
+        .addTo(st.liveLayer);
+      st.liveMarkersById[String(c.id)] = m;
+    });
+
+    if (autoFit && pts.length > 0) {
+      if (pts.length > 1) st.liveMap.fitBounds(L.latLngBounds(pts), { padding: [38, 38], maxZoom: 15 });
+      else st.liveMap.setView(pts[0], 14);
+    }
+  }
+
+  function focusLiveRelawan(chkId) {
+    var m = st.liveMarkersById[String(chkId)];
+    if (m && st.liveMap) {
+      st.liveMap.setView(m.getLatLng(), 15, { animate: true });
+      m.openPopup();
+    } else toast('Tim ini belum mengirimkan koordinat GPS live.', 'info');
+  }
+
+  function fitLiveTrackingBounds() {
+    var oc = (st.openCalls || []).find(function(x) { return String(x.id) === String(st.liveModalOcId); });
+    if (oc) renderLiveTrackingLayers(oc, true);
+  }
+
+  // ---- 4. COMMAND BAR PERISTIWA INDUK ----
+  function renderCommandBarState() {
+    var aeBox = document.getElementById('pocActiveEventArea');
+    if (aeBox) {
+      if (st.activeEvent && st.activeEvent.active) {
+        var exp = st.activeEvent.expiresAt ? new Date(st.activeEvent.expiresAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
+        aeBox.innerHTML =
+          '<div class="poc-active-pill">' +
+            '<div>🟢 <strong>AUTO-ATTACH AKTIF:</strong> ' + esc(st.activeEvent.nama) + ' <span style="font-family:monospace;font-weight:800;color:#6ee7b7;">(' + esc(st.activeEvent.id) + ')</span> • ' + (st.activeEvent.linkedCount || 0) + ' titik tergabung • s.d. ' + esc(exp) + ' WIB</div>' +
+            '<div class="poc-btn-row">' +
+              '<button type="button" class="poc-btn green" onclick="MrantasiPusdalopsHub.copyEventSitrep(\'' + escJs(st.activeEvent.id) + '\')"><span class="material-icons">content_copy</span>Sitrep Gabungan</button>' +
+              '<button type="button" class="poc-btn danger" onclick="MrantasiPusdalopsHub.deactivateActiveEvent()"><span class="material-icons">stop_circle</span>Tutup Mode</button>' +
+            '</div>' +
+          '</div>';
+      } else aeBox.innerHTML = '';
+    }
+
+    var sgBox = document.getElementById('pocSmartSuggestArea');
+    if (sgBox) {
+      sgBox.innerHTML = st.suggestions.length
+        ? '<div class="poc-suggest-box">' + st.suggestions.map(function(s, i) {
+            var kapCnt = Array.isArray(s.kapanewonList) ? s.kapanewonList.length : 0;
+            var badges = '';
+            if (s.isExistingEvent) badges += '<span class="poc-suggest-badge ext">🔗 Tambah ke ' + esc(s.suggestedEventId) + '</span>';
+            else if (s.type === 'hydromet_bundle') badges += '<span class="poc-suggest-badge hyd">🌧️ Hidrometeorologi</span>';
+            if (s.projectedMasukDibi) badges += '<span class="poc-suggest-badge dibi">📊 Lolos DIBI jika digabung</span>';
+
+            var desc = s.isExistingEvent
+              ? ('Ditemukan <strong>' + s.count + ' titik susulan ' + esc(s.klasifikasi) + '</strong> (' + esc(s.tgl) + ') yang cocok dengan <strong>' + esc(s.suggestedEventName) + '</strong> (' + (s.existingCount || 0) + ' titik ada).')
+              : ('Terdeteksi <strong>' + s.count + ' Kaji Cepat ' + esc(s.klasifikasi) + '</strong> (' + esc(s.tgl) + ') di ' + (kapCnt || 1) + ' Kapanewon belum digabung.');
+
+            var btnLbl = s.isExistingEvent ? ('Masukkan ke ' + esc(s.suggestedEventId)) : 'Gabungkan 1-Klik';
+            return '<div class="poc-suggest-item">' +
+              '<div style="flex:1;min-width:220px;">' + badges + '<span>💡 ' + desc + '</span></div>' +
+              '<button type="button" class="poc-btn orange" onclick="MrantasiPusdalopsHub.acceptSuggestion(' + i + ')"><span class="material-icons">merge_type</span>' + btnLbl + '</button>' +
+            '</div>';
+          }).join('') + '</div>'
+        : '';
+    }
+
+    var egBox = document.getElementById('pocEventGroupsBar');
+    if (egBox) {
+      // Jangan timpa dropdown saat Admin sedang membuka/memilih opsi di dalamnya
+      if (document.activeElement && document.activeElement.id === 'pocSelectedEventSelect') return;
+
+      if (!st.eventGroups.length) {
+        egBox.innerHTML = '<span style="font-size:0.74rem;color:#94a3b8;">Belum ada Peristiwa Induk gabungan. Aktifkan <strong>Mode Peristiwa Aktif</strong> atau centang beberapa baris di tabel Kaji Cepat di bawah untuk menggabungkan.</span>';
+      } else {
+        if (!st.selectedEventId || !st.eventGroups.some(function(g) { return g.id === st.selectedEventId; })) {
+          st.selectedEventId = st.eventGroups[0].id;
+        }
+        egBox.innerHTML =
+          '<div class="poc-events-row">' +
+            '<span style="font-size:0.73rem;font-weight:700;color:#cbd5e1;">Peristiwa Induk:</span>' +
+            '<select id="pocSelectedEventSelect" class="poc-select-dark" onchange="MrantasiPusdalopsHub.onSelectedEventChange(this.value)">' +
+              st.eventGroups.map(function(g) {
+                var kapCnt = Array.isArray(g.kapanewonList) ? g.kapanewonList.length : 0;
+                var drafTag = (g.drafCount > 0) ? (' • ' + g.drafCount + ' draf') : '';
+                return '<option value="' + esc(g.id) + '"' + (g.id === st.selectedEventId ? ' selected' : '') + '>' +
+                  esc(g.id + ' — ' + g.nama + ' (' + g.count + ' titik, ' + kapCnt + ' Kap' + drafTag + ')') +
+                '</option>';
+              }).join('') +
+            '</select>' +
+          '</div>' +
+          '<div id="pocEventSelectedMeta"></div>';
+        renderSelectedEventMetaBar();
+      }
+    }
+  }
+
+  function onSelectedEventChange(eid) {
+    st.selectedEventId = eid || '';
+    renderSelectedEventMetaBar();
+  }
+
+  function renderSelectedEventMetaBar() {
+    var box = document.getElementById('pocEventSelectedMeta');
+    if (!box) return;
+    var g = st.eventGroups.find(function(x) { return x.id === st.selectedEventId; }) || st.eventGroups[0];
+    if (!g) { box.innerHTML = ''; return; }
+
+    var drafCnt = Number(g.drafCount) || 0;
+    var valBtn = drafCnt > 0
+      ? '<button type="button" class="poc-btn amber" onclick="MrantasiPusdalopsHub.bulkValidateSelectedEvent(\'tervalidasi_pusdalops\')"><span class="material-icons">verified</span>Validasi Semua (' + drafCnt + ' Draf)</button>'
+      : (g.masukDibi && (g.finalDibiCount || 0) < g.count
+          ? '<button type="button" class="poc-btn blue" onclick="MrantasiPusdalopsHub.bulkValidateSelectedEvent(\'final_dibi\')"><span class="material-icons">lock</span>Kunci Final DIBI</button>'
+          : '');
+
+    box.innerHTML =
+      '<div class="poc-ev-meta-strip">' +
+        '<div class="poc-ev-meta-chips">' +
+          '<span class="poc-dark-chip ' + (g.masukDibi ? 'dibi-yes' : 'dibi-no') + '">' + (g.masukDibi ? '📊 Lolos DIBI BNPB' : '📋 Rekap Lokal BPBD') + '</span>' +
+          (g.kodeKib ? '<span class="poc-dark-chip" style="font-family:monospace;">KIB: ' + esc(g.kodeKib) + '</span>' : '') +
+          '<span class="poc-dark-chip">🏚️ ' + (g.totalRumah || 0) + ' Rumah • ' + (g.totalObjekKerusakan || 0) + ' Objek</span>' +
+          '<span class="poc-dark-chip">👥 ' + (g.totalKk || 0) + ' KK • ' + (g.totalKorban || 0) + ' Korban</span>' +
+          '<span class="poc-dark-chip">' + fmtRp(g.totalKerugian || 0) + '</span>' +
+          '<span class="poc-dark-chip ' + (drafCnt > 0 ? 'draf' : 'valid') + '">' + (drafCnt > 0 ? ('📝 ' + drafCnt + ' Draf Belum Valid') : ('✅ Semua Valid (' + g.count + ')')) + '</span>' +
+        '</div>' +
+        '<div class="poc-btn-row">' +
+          valBtn +
+          '<button type="button" class="poc-btn" onclick="MrantasiPusdalopsHub.filterTableToSelectedEvent()" title="Filter tabel Kaji Cepat ke peristiwa ini"><span class="material-icons">filter_alt</span>Lihat Titik</button>' +
+          '<button type="button" class="poc-btn" onclick="MrantasiPusdalopsHub.renameSelectedEvent()" title="Ubah nama peristiwa serentak"><span class="material-icons">edit</span>Rename</button>' +
+          '<button type="button" class="poc-btn green" onclick="MrantasiPusdalopsHub.copySelectedEventSitrep()"><span class="material-icons">content_copy</span>Sitrep WA</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function bulkValidateSelectedEvent(nextStatus) {
+    var eid = getSelectedEventId();
+    if (!eid) return;
+    var g = st.eventGroups.find(function(x) { return x.id === eid; });
+    var lbl = nextStatus === 'final_dibi' ? 'FINAL DIBI BNPB (Terkunci)' : 'TERVALIDASI PUSDALOPS';
+    if (!confirm('Ubah status seluruh ' + (g ? g.count : '') + ' titik Kaji Cepat pada peristiwa ' + eid + ' menjadi ' + lbl + ' sekaligus?')) return;
+    ld('Memvalidasi massal peristiwa ' + eid + '...');
+    api('bulkValidateEventAssessments', tok(), eid, nextStatus).then(function(res) {
+      hld();
+      if (res && res.success) { toast(res.message, 'success'); refreshParentAssessmentTable(); }
+      else toast((res && res.message) || 'Gagal validasi massal', 'error');
+    }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function renameSelectedEvent() {
+    var eid = getSelectedEventId();
+    if (!eid) return;
+    var g = st.eventGroups.find(function(x) { return x.id === eid; });
+    var curName = g ? g.nama : '';
+    var nextName = prompt('Ubah Nama Peristiwa Induk (' + eid + '):', curName);
+    if (!nextName || !nextName.trim() || nextName.trim() === curName) return;
+    ld('Menyinkronkan nama peristiwa...');
+    api('renameEventGroup', tok(), eid, nextName.trim()).then(function(res) {
+      hld();
+      if (res && res.success) { toast(res.message, 'success'); refreshParentAssessmentTable(); }
+      else toast((res && res.message) || 'Gagal mengubah nama', 'error');
+    }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function filterTableToSelectedEvent() {
+    var eid = getSelectedEventId();
+    if (!eid) return;
+    if (typeof window.filterAssessmentByInduk === 'function') window.filterAssessmentByInduk(eid);
+    else {
+      var inp = document.getElementById('searchAssessment');
+      if (inp) { inp.value = eid; if (typeof window.applyAssessmentFilter === 'function') window.applyAssessmentFilter(); }
+    }
+  }
+
+  function showModal(icon, title, bodyHtml, footHtml) {
+    document.getElementById('pocModalTitle').innerHTML = '<span class="material-icons" style="color:#fb923c;">' + icon + '</span><span>' + esc(title) + '</span>';
+    document.getElementById('pocModalBody').innerHTML = bodyHtml;
+    document.getElementById('pocModalFoot').innerHTML = footHtml;
+    document.getElementById('pocModalBackdrop').classList.add('active');
+  }
+
+  function closeModal() {
+    st.liveModalOcId = '';
+    if (st.pollLiveTimer) { clearInterval(st.pollLiveTimer); st.pollLiveTimer = null; }
+    if (st.liveMap) { try { st.liveMap.remove(); } catch (e) {} st.liveMap = null; }
+    var dlg = document.getElementById('pocModalDialog');
+    if (dlg) dlg.classList.remove('wide');
+    document.getElementById('pocModalBackdrop').classList.remove('active');
+  }
+
+  // ---- 5. MODE PERISTIWA AKTIF (+ RETROACTIVE SWEEP & HIDROMETEOROLOGI), BULK MERGE, DUPLIKAT & SITREP ----
+  function openActiveEventModal() {
+    var dlg = document.getElementById('pocModalDialog'); if (dlg) dlg.classList.remove('wide');
+    st.liveModalOcId = '';
+    var ev = st.activeEvent || {};
+    var curTrig = (ev.jenisTriggers && ev.jenisTriggers[0]) || 'hidrometeorologi';
+    var curDur = parseInt(ev.durationHours, 10) || 24;
+    var trigOpts = [
+      { v: 'hidrometeorologi', l: '🌧️ Hidrometeorologi Terpadu (Cuaca Ekstrem + Banjir + Longsor)' },
+      { v: '*', l: 'Semua Kejadian Bencana (Otomatis)' },
+      { v: 'Cuaca Ekstrem', l: 'Khusus Cuaca Ekstrem / Angin Kencang' },
+      { v: 'Banjir', l: 'Khusus Banjir' },
+      { v: 'Banjir Bandang', l: 'Khusus Banjir Bandang' },
+      { v: 'Gerakan Tanah', l: 'Khusus Gerakan Tanah / Tanah Longsor' },
+      { v: 'Gempa Bumi', l: 'Khusus Gempa Bumi' },
+      { v: 'Kebakaran Gedung & Pemukiman', l: 'Khusus Kebakaran Gedung & Pemukiman' },
+      { v: 'Kebakaran Hutan & Lahan', l: 'Khusus Kebakaran Hutan & Lahan (Karhutla)' }
+    ];
+    var durOpts = [
+      { v: 12, l: '12 Jam' },
+      { v: 24, l: '24 Jam' },
+      { v: 48, l: '48 Jam (2 Hari)' },
+      { v: 72, l: '72 Jam (3 Hari)' }
+    ];
+
+    var body =
+      '<p style="font-size:0.8rem;color:#475569;margin:0 0 0.85rem;">Saat mode ini aktif, seluruh Kaji Cepat Bencana yang masuk dari petugas lapangan akan <strong>otomatis digabung ke 1 Peristiwa Induk</strong> tanpa membebani petugas memilih kode.</p>' +
+      '<div class="poc-grid-2">' +
+        '<div class="poc-field"><label>Nama Peristiwa Besar *</label><input id="pocEvNama" class="poc-input" placeholder="Mis: Cuaca Ekstrem Kab. Bantul (21 Des 2026)" value="' + esc(ev.nama || '') + '" /></div>' +
+        '<div class="poc-field"><label>Kode Induk (Kosongkan = Otomatis EVN-...)</label><input id="pocEvId" class="poc-input" style="font-family:monospace;" placeholder="EVN-YYYYMMDD-01" value="' + esc(ev.id || '') + '" /></div>' +
+      '</div>' +
+      '<div class="poc-grid-2">' +
+        '<div class="poc-field"><label>Pemicu Jenis Kejadian</label><select id="pocEvTrigger" class="poc-select">' +
+          trigOpts.map(function(o) { return '<option value="' + esc(o.v) + '"' + (o.v === curTrig ? ' selected' : '') + '>' + esc(o.l) + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="poc-field"><label>Durasi Aktif (Jam)</label><select id="pocEvDur" class="poc-select">' +
+          durOpts.map(function(o) { return '<option value="' + o.v + '"' + (o.v === curDur ? ' selected' : '') + '>' + o.l + '</option>'; }).join('') +
+        '</select></div>' +
+      '</div>' +
+      '<div class="poc-grid-2">' +
+        '<div class="poc-field"><label>Tarik Otomatis Kaji Cepat yg Sudah Masuk (Retroactive Sweep)</label><select id="pocEvSweep" class="poc-select">' +
+          '<option value="6" selected>Tarik otomatis 6 jam terakhir (Disarankan)</option>' +
+          '<option value="12">Tarik otomatis 12 jam terakhir</option>' +
+          '<option value="24">Tarik otomatis 24 jam terakhir</option>' +
+          '<option value="0">Jangan tarik laporan sebelumnya (hanya yg baru)</option>' +
+        '</select></div>' +
+        '<div class="poc-field"><label>Catatan Komando (Opsional)</label><input id="pocEvNote" class="poc-input" placeholder="Mis: Hujan lebat disertai angin kencang merata di Bantul" value="' + esc(ev.catatan || '') + '" /></div>' +
+      '</div>';
+    var foot =
+      (ev.active ? '<button type="button" class="poc-btn danger" onclick="MrantasiPusdalopsHub.deactivateActiveEvent()">Nonaktifkan</button>' : '') +
+      '<button type="button" class="poc-btn light" onclick="MrantasiPusdalopsHub.closeModal()">Batal</button>' +
+      '<button type="button" class="poc-btn orange" onclick="MrantasiPusdalopsHub.saveActiveEvent()"><span class="material-icons">bolt</span>Aktifkan Auto-Attach</button>';
+    showModal('bolt', 'Mode Peristiwa Aktif (Auto-Attach + Tarik Otomatis)', body, foot);
+  }
+
+  function saveActiveEvent() {
+    var payload = {
+      id: document.getElementById('pocEvId').value.trim(),
+      nama: document.getElementById('pocEvNama').value.trim(),
+      jenisTriggers: [document.getElementById('pocEvTrigger').value],
+      durationHours: parseInt(document.getElementById('pocEvDur').value, 10) || 24,
+      autoAttachRecentHours: parseInt(document.getElementById('pocEvSweep').value, 10) || 0,
+      catatan: document.getElementById('pocEvNote').value.trim()
+    };
+    if (!payload.nama) { toast('Nama Peristiwa wajib diisi', 'warning'); return; }
+    ld('Mengaktifkan Mode Peristiwa Aktif...');
+    api('setActiveEventMode', tok(), payload).then(function(res) {
+      hld();
+      if (res && res.success) { toast(res.message, 'success'); closeModal(); refreshParentAssessmentTable(); }
+      else toast((res && res.message) || 'Gagal mengaktifkan', 'error');
+    }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function deactivateActiveEvent() {
+    if (!confirm('Nonaktifkan Mode Peristiwa Aktif?')) return;
+    ld('Menonaktifkan...');
+    api('clearActiveEventMode', tok()).then(function(res) {
+      hld();
+      if (res && res.success) { toast(res.message, 'info'); closeModal(); refreshAll(false); }
+      else toast((res && res.message) || 'Gagal', 'error');
+    }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function acceptSuggestion(idx) {
+    var s = st.suggestions[idx]; if (!s) return;
+    var actionTxt = s.isExistingEvent
+      ? ('Masukkan ' + s.count + ' titik susulan "' + s.klasifikasi + '" ke Peristiwa Induk:\n' + s.suggestedEventId + ' — ' + s.suggestedEventName + '?')
+      : ('Gabungkan ' + s.count + ' Kaji Cepat "' + s.klasifikasi + '" menjadi 1 Peristiwa:\n' + s.suggestedEventId + ' — ' + s.suggestedEventName + '?');
+    if (!confirm(actionTxt)) return;
+    ld('Menggabungkan ' + s.count + ' Kaji Cepat...');
+    api('bulkMergeAssessments', tok(), { assessmentIds: s.assessmentIds, kejadianIndukId: s.suggestedEventId, kejadianIndukNama: s.suggestedEventName })
+      .then(function(res) {
+        hld();
+        if (res && res.success) { toast(res.message, 'success'); refreshParentAssessmentTable(); }
+        else toast((res && res.message) || 'Gagal', 'error');
+      }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function openBulkMergeModal() {
+    var dlg = document.getElementById('pocModalDialog'); if (dlg) dlg.classList.remove('wide');
+    st.liveModalOcId = '';
+    ld('Memuat daftar Kaji Cepat...');
+    api('getAssessmentList', tok(), {}).then(function(res) {
+      hld();
+      st.modalMergeRows = (res && res.success && Array.isArray(res.data))
+        ? res.data.filter(function(r) { return r.rumpun_layanan === 'bencana' || r.rumpun_layanan === 'kebakaran'; })
+        : [];
+      st.selectedMergeIds = {};
+      var evOpts = '<option value="__NEW__">+ Buat Peristiwa Induk Baru (Otomatis)</option>' +
+        (st.eventGroups || []).map(function(g) { return '<option value="' + esc(g.id) + '" data-nama="' + esc(g.nama) + '">' + esc(g.id + ' — ' + g.nama + ' (' + g.count + ' titik)') + '</option>'; }).join('');
+
+      var body =
+        '<div class="poc-grid-2">' +
+          '<div class="poc-field"><label>Tujuan Peristiwa Induk</label><select id="pocMergeTarget" class="poc-select" onchange="document.getElementById(\'pocMergeNewNameWrap\').style.display=this.value===\'__NEW__\'?\'flex\':\'none\'">' + evOpts + '</select></div>' +
+          '<div class="poc-field" id="pocMergeNewNameWrap"><label>Nama Peristiwa Baru *</label><input id="pocMergeNewName" class="poc-input" placeholder="Mis: Cuaca Ekstrem Bantul 21 Des 2026" /></div>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin:0.4rem 0 0.55rem;">' +
+          '<input id="pocMergeSearch" class="poc-input" style="max-width:280px;padding:0.38rem 0.6rem;" placeholder="Cari jenis, wilayah, petugas..." oninput="MrantasiPusdalopsHub.renderBulkMergeList()" />' +
+          '<label style="font-size:0.75rem;font-weight:700;color:#334155;display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="pocMergeOnlyUnlinked" checked onchange="MrantasiPusdalopsHub.renderBulkMergeList()" /> Hanya yang belum punya induk</label>' +
+          '<button type="button" class="poc-btn light" style="padding:4px 9px;font-size:0.72rem;" onclick="MrantasiPusdalopsHub.selectAllVisibleMerge()">Pilih Semua Tampil</button>' +
+        '</div>' +
+        '<div style="font-size:0.75rem;font-weight:700;color:#334155;margin-bottom:0.35rem;">Centang Kaji Cepat yang akan digabungkan (<span id="pocMergePickedCnt">0</span> dipilih):</div>' +
+        '<div id="pocBulkMergeListHost" style="max-height:340px;overflow-y:auto;padding-right:4px;"></div>';
+
+      showModal('merge_type', 'Bulk Merge 1-Klik Kaji Cepat ke 1 Peristiwa', body,
+        '<button type="button" class="poc-btn light" onclick="MrantasiPusdalopsHub.closeModal()">Tutup</button><button type="button" class="poc-btn purple" onclick="MrantasiPusdalopsHub.submitBulkMerge()"><span class="material-icons">merge_type</span>Gabungkan Terpilih</button>');
+      renderBulkMergeList();
+    }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function getFilteredModalMergeRows() {
+    var q = (document.getElementById('pocMergeSearch') ? document.getElementById('pocMergeSearch').value : '').trim().toLowerCase();
+    var onlyUnlinked = !!(document.getElementById('pocMergeOnlyUnlinked') && document.getElementById('pocMergeOnlyUnlinked').checked);
+    return (st.modalMergeRows || []).filter(function(r) {
+      if (onlyUnlinked && String(r.kejadian_induk_id || '').trim() !== '') return false;
+      var tglTxt = fmtTglWib(r.tgl_kejadian);
+      if (q && [r.id, r.klasifikasi_bnpb, r.nama_kejadian, r.kapanewon, r.kelurahan, r.petugas_assessment, r.kejadian_induk_id, tglTxt].join(' ').toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    }).slice(0, 80);
+  }
+
+  function renderBulkMergeList() {
+    var host = document.getElementById('pocBulkMergeListHost');
+    if (!host) return;
+    var rows = getFilteredModalMergeRows();
+    host.innerHTML = !rows.length
+      ? '<div style="text-align:center;padding:1.5rem;color:#64748b;font-size:0.8rem;">Tidak ada Kaji Cepat yang cocok dengan filter.</div>'
+      : rows.map(function(r) {
+          var wil = [r.kelurahan, r.kapanewon].filter(Boolean).join(', ');
+          var checked = !!st.selectedMergeIds[r.id];
+          var tglDisp = fmtTglWib(r.tgl_kejadian);
+          var jamDisp = fmtJamWib(r.jam_kejadian);
+          var waktuDisp = tglDisp + (jamDisp ? (' ' + jamDisp + ' WIB') : '');
+          return '<label class="poc-chk-row" style="cursor:pointer;">' +
+            '<div style="display:flex;align-items:flex-start;gap:8px;flex:1;">' +
+              '<input type="checkbox" value="' + esc(r.id) + '" ' + (checked ? 'checked' : '') + ' onchange="MrantasiPusdalopsHub.toggleMergePick(this.value,this.checked)" />' +
+              '<div><div style="font-weight:700;color:#0f172a;">' + esc(r.id) + ' • ' + esc(r.klasifikasi_bnpb) + (r.nama_kejadian ? (' — ' + esc(r.nama_kejadian)) : '') + '</div>' +
+              '<div style="font-size:0.72rem;color:#64748b;">' + esc(waktuDisp) + ' • ' + esc(wil || '-') + ' • Petugas: ' + esc(r.petugas_assessment || '-') + '</div></div>' +
+            '</div>' +
+            '<div>' + (r.kejadian_induk_id
+              ? '<span class="poc-pill diterima_berangkat" style="font-family:monospace;">🔗 ' + esc(r.kejadian_induk_id) + '</span> <button type="button" class="poc-btn light" style="padding:2px 6px;font-size:0.68rem;" onclick="event.preventDefault();MrantasiPusdalopsHub.unlinkOne(\'' + escJs(r.id) + '\')">Lepas</button>'
+              : '<span class="poc-pill menunggu_konfirmasi">Tunggal</span>') + '</div>' +
+          '</label>';
+        }).join('');
+    var el = document.getElementById('pocMergePickedCnt');
+    if (el) el.textContent = Object.keys(st.selectedMergeIds).length;
+  }
+
+  function selectAllVisibleMerge() {
+    var rows = getFilteredModalMergeRows();
+    var allPicked = rows.length > 0 && rows.every(function(r) { return !!st.selectedMergeIds[r.id]; });
+    rows.forEach(function(r) {
+      if (allPicked) delete st.selectedMergeIds[r.id];
+      else st.selectedMergeIds[r.id] = true;
+    });
+    renderBulkMergeList();
+  }
+
+  function toggleMergePick(id, checked) {
+    if (checked) st.selectedMergeIds[id] = true; else delete st.selectedMergeIds[id];
+    var el = document.getElementById('pocMergePickedCnt'); if (el) el.textContent = Object.keys(st.selectedMergeIds).length;
+  }
+
+  function submitBulkMerge() {
+    var ids = Object.keys(st.selectedMergeIds);
+    if (!ids.length) { toast('Centang minimal 1 Kaji Cepat terlebih dahulu', 'warning'); return; }
+    var sel = document.getElementById('pocMergeTarget'), isNew = sel.value === '__NEW__';
+    var nama = isNew ? document.getElementById('pocMergeNewName').value.trim() : (sel.options[sel.selectedIndex].getAttribute('data-nama') || sel.value);
+    if (isNew && !nama) { toast('Isi Nama Peristiwa Baru terlebih dahulu', 'warning'); return; }
+    ld('Menggabungkan ' + ids.length + ' Kaji Cepat...');
+    api('bulkMergeAssessments', tok(), { assessmentIds: ids, kejadianIndukId: isNew ? '' : sel.value, kejadianIndukNama: nama })
+      .then(function(res) {
+        hld();
+        if (res && res.success) { toast(res.message, 'success'); closeModal(); refreshParentAssessmentTable(); }
+        else toast((res && res.message) || 'Gagal', 'error');
+      }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function unlinkOne(asmId) {
+    if (!confirm('Lepaskan ' + asmId + ' dari Peristiwa Induk?')) return;
+    ld('Melepaskan...');
+    api('unlinkAssessmentFromEvent', tok(), asmId).then(function(res) {
+      hld();
+      if (res && res.success) { toast(res.message, 'info'); openBulkMergeModal(); refreshParentAssessmentTable(); }
+      else toast((res && res.message) || 'Gagal', 'error');
+    }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function openDuplicateAuditModal(explicitEid) {
+    var dlg = document.getElementById('pocModalDialog'); if (dlg) dlg.classList.remove('wide');
+    st.liveModalOcId = '';
+    var eid = explicitEid || '';
+    ld('Memindai potensi duplikat kerusakan (radius 65m & NIK/Nama)...');
+    api('detectEventDuplicates', tok(), eid).then(function(res) {
+      hld();
+      if (!res || !res.success || !res.data) { toast((res && res.message) || 'Gagal memindai', 'error'); return; }
+      var d = res.data;
+      var body = '<div style="margin-bottom:0.75rem;font-size:0.8rem;color:#334155;">Memeriksa <strong>' + d.checkedRows + '</strong> objek kerusakan (' + esc(d.kejadianIndukId) + '). Ditemukan <strong>' + d.duplicateCount + '</strong> pasangan potensi duplikat.</div>';
+      if (!d.duplicates.length) {
+        body += '<div style="text-align:center;padding:2rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;color:#065f46;font-weight:700;">✅ Data bersih — tidak ditemukan indikasi pencatatan ganda.</div>';
+      } else {
+        body += d.duplicates.map(function(pair) {
+          var card = function(it, lbl) {
+            return '<div class="poc-dup-side">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong>' + lbl + ': ' + esc(it.obyek_kerusakan) + ' (' + esc(it.tingkat_kerusakan) + ')</strong><span style="font-family:monospace;font-size:0.68rem;color:#64748b;">' + esc(it.assessment_id) + '</span></div>' +
+              '<div>Pemilik: <strong>' + esc(it.pemilik_nama) + '</strong>' + (it.pemilik_nik ? (' • NIK: ' + esc(it.pemilik_nik)) : '') + '</div>' +
+              '<div>Wilayah: ' + esc(it.wilayah || '-') + ' • Kerugian: <strong>' + fmtRp(it.estimasi_kerugian) + '</strong></div>' +
+              '<div style="color:#64748b;">Petugas: ' + esc(it.petugas) + ' (' + esc(it.lembaga) + ')</div>' +
+              '<div style="margin-top:6px;"><button type="button" class="poc-btn danger" style="color:#b91c1c;background:#fee2e2;" onclick="MrantasiPusdalopsHub.deleteDuplicate(\'' + escJs(it.id) + '\',\'' + escJs(eid) + '\')"><span class="material-icons">delete</span>Hapus Baris Ini</button></div>' +
+            '</div>';
+          };
+          return '<div class="poc-card-item" style="border-left:4px solid #f59e0b;"><div style="font-size:0.76rem;font-weight:800;color:#92400e;">⚠️ Indikasi Duplikat (' + esc(pair.confidence.toUpperCase()) + '): ' + esc((pair.reasons || []).join(' • ')) + '</div><div class="poc-dup-pair">' + card(pair.itemA, 'Data A') + card(pair.itemB, 'Data B') + '</div></div>';
+        }).join('');
+      }
+      showModal('fact_check', 'Audit Duplikat Kerusakan (Anti Double-Counting)', body, '<button type="button" class="poc-btn light" onclick="MrantasiPusdalopsHub.closeModal()">Tutup</button>');
+    }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function deleteDuplicate(krsId, eid) {
+    if (!confirm('Hapus permanen baris kerusakan duplikat ' + krsId + '?')) return;
+    ld('Menghapus duplikat...');
+    api('resolveDuplicateKerusakan', tok(), krsId).then(function(res) {
+      hld();
+      if (res && res.success) { toast(res.message, 'success'); openDuplicateAuditModal(eid); refreshParentAssessmentTable(); }
+      else toast((res && res.message) || 'Gagal', 'error');
+    }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function copyEventSitrep(eid) {
+    ld('Menyusun Sitrep WA Gabungan...');
+    api('generateEventSitrepWaText', tok(), eid).then(function(res) {
+      hld();
+      if (res && res.success && res.data && res.data.text) copyText(res.data.text, 'Sitrep WA Gabungan (' + eid + ') disalin!');
+      else toast((res && res.message) || 'Gagal menyusun Sitrep', 'warning');
+    }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function getSelectedEventId() { var s = document.getElementById('pocSelectedEventSelect'); return s ? s.value : (st.selectedEventId || ''); }
+  function copySelectedEventSitrep() { var id = getSelectedEventId(); if (id) copyEventSitrep(id); }
+  function auditSelectedEventDup() { openDuplicateAuditModal(getSelectedEventId()); }
+
+  // ---- 6. MODAL OPEN CALL & CHECK-IN RELAWAN TERKENDALI ----
+  function fillOpenCallGps() {
+    if (!navigator.geolocation) { toast('GPS tidak didukung browser', 'warning'); return; }
+    toast('Mengunci koordinat GPS posko...', 'info');
+    navigator.geolocation.getCurrentPosition(
+      function(pos) {
+        var elLa = document.getElementById('ocLat'), elLn = document.getElementById('ocLng');
+        if (elLa) elLa.value = pos.coords.latitude.toFixed(6);
+        if (elLn) elLn.value = pos.coords.longitude.toFixed(6);
+        toast('Koordinat GPS posko terisi', 'success');
+      },
+      function(err) { toast('Gagal GPS: ' + err.message, 'error'); },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  function openOpenCallModal(prefillEid) {
+    var dlg = document.getElementById('pocModalDialog'); if (dlg) dlg.classList.remove('wide');
+    st.liveModalOcId = '';
+    if (st.pollLiveTimer) { clearInterval(st.pollLiveTimer); st.pollLiveTimer = null; }
+    if (st.liveMap) { try { st.liveMap.remove(); } catch (e) {} st.liveMap = null; }
+
+    ld('Memuat Open Call & Check-in Relawan...');
+    api('getOpenCalls', tok(), {}).then(function(res) {
+      hld();
+      if (!res || !res.success) { toast((res && res.message) || 'Gagal memuat Open Call', 'error'); return; }
+      st.openCalls = Array.isArray(res.data) ? res.data : [];
+      renderAdminLiveNoticeAndNotifications();
+      syncMainAdminMapOverlay();
+      renderOpenCallModalBody(prefillEid || '');
+    }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function renderOpenCallModalBody(prefillEid) {
+    var evOpts = '<option value="">— Tanpa Tautan Peristiwa —</option>' +
+      (st.eventGroups || []).map(function(g) { return '<option value="' + esc(g.id) + '" data-nama="' + esc(g.nama) + '"' + (g.id === prefillEid ? ' selected' : '') + '>' + esc(g.id + ' — ' + g.nama) + '</option>'; }).join('');
+
+    var createFormHtml =
+      '<details' + (prefillEid || st.openCalls.length === 0 ? ' open' : '') + ' style="border:1.5px solid #99f6e4;border-radius:12px;padding:0.75rem 0.9rem;background:#f0fdfa;margin-bottom:0.95rem;">' +
+        '<summary style="cursor:pointer;font-weight:800;font-size:0.84rem;color:#0f766e;">+ Buka Open Call Pengerahan Relawan Terkendali (FPRB, Komrel-PB, Mitra BPBD)</summary>' +
+        '<div style="margin-top:0.7rem;">' +
+          '<div class="poc-grid-2">' +
+            '<div class="poc-field"><label>Judul Pengerahan *</label><input id="ocJudul" class="poc-input" placeholder="Mis: Pembersihan Pohon & Terpalisasi Pasca Angin" /></div>' +
+            '<div class="poc-field"><label>Tautkan ke Peristiwa Besar</label><select id="ocInduk" class="poc-select">' + evOpts + '</select></div>' +
+          '</div>' +
+          '<div class="poc-grid-2">' +
+            '<div class="poc-field"><label>Titik Kumpul / Posko *</label><input id="ocTitik" class="poc-input" placeholder="Mis: Balai Kalurahan Sriharjo, Imogiri" /></div>' +
+            '<div class="poc-field"><label>Kuota Personel (Terkendali) *</label><input id="ocKuota" type="number" min="1" value="25" class="poc-input" /></div>' +
+          '</div>' +
+          '<div class="poc-grid-2">' +
+            '<div class="poc-field"><label>Koordinat Posko (Untuk Jarak &amp; Garis Rute Live)</label><div style="display:grid;grid-template-columns:1fr 1fr auto;gap:4px;"><input id="ocLat" class="poc-input" style="font-family:monospace;" placeholder="-7.895000" /><input id="ocLng" class="poc-input" style="font-family:monospace;" placeholder="110.350000" /><button type="button" class="poc-btn blue" style="padding:0 8px;" onclick="MrantasiPusdalopsHub.fillOpenCallGps()" title="Isi GPS saat ini"><span class="material-icons">my_location</span></button></div></div>' +
+            '<div class="poc-field"><label>Keahlian / Peralatan Dibutuhkan</label><input id="ocKomp" class="poc-input" placeholder="Chainsaw, Pembersihan, Dapur Umum, Assessment" /></div>' +
+          '</div>' +
+          '<div class="poc-grid-2">' +
+            '<div class="poc-field"><label>Korlap &amp; No. HP</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;"><input id="ocKorlap" class="poc-input" placeholder="Nama Korlap" value="Pusdalops BPBD" /><input id="ocKorlapHp" class="poc-input" placeholder="08xxx" /></div></div>' +
+            '<div class="poc-field"><label>Target Unsur Relawan</label><div style="display:flex;gap:10px;flex-wrap:wrap;font-size:0.76rem;font-weight:600;padding-top:6px;">' +
+              '<label><input type="checkbox" class="oc-unsur-chk" value="FPRB Kalurahan" checked /> FPRB</label>' +
+              '<label><input type="checkbox" class="oc-unsur-chk" value="Komrel-PB" checked /> Komrel-PB</label>' +
+              '<label><input type="checkbox" class="oc-unsur-chk" value="Mitra BPBD" checked /> Mitra BPBD</label>' +
+            '</div></div>' +
+          '</div>' +
+          '<div class="poc-field"><label>Instruksi Lapangan &amp; APD Wajib</label><textarea id="ocInstruksi" class="poc-textarea" rows="2" placeholder="Wajib helm, sepatu boot, sarung tangan, & lapor posko saat tiba."></textarea></div>' +
+          '<div style="display:flex;justify-content:flex-end;"><button type="button" class="poc-btn teal" onclick="MrantasiPusdalopsHub.submitCreateOpenCall()"><span class="material-icons">campaign</span>Publikasikan Open Call</button></div>' +
+        '</div>' +
+      '</details>';
+
+    var listHtml = !st.openCalls.length
+      ? '<div style="text-align:center;padding:1.5rem;color:#64748b;font-size:0.82rem;">Belum ada Open Call yang dibuka.</div>'
+      : st.openCalls.map(function(oc) {
+          var chks = (oc.checkins || []).map(function(c) {
+            var stC = String(c.status_checkin || 'menunggu_konfirmasi').toLowerCase();
+            var acts = '';
+            if (stC === 'menunggu_konfirmasi') {
+              acts = '<button type="button" class="poc-btn green" style="padding:3px 8px;font-size:0.7rem;" onclick="MrantasiPusdalopsHub.setCheckinStatus(\'' + escJs(c.id) + '\',\'diterima_berangkat\')">✓ Terima &amp; Berangkat</button> ' +
+                     '<button type="button" class="poc-btn danger" style="padding:3px 8px;font-size:0.7rem;color:#b91c1c;" onclick="MrantasiPusdalopsHub.setCheckinStatus(\'' + escJs(c.id) + '\',\'ditolak_penuh\')">✕ Tolak/Penuh</button>';
+            } else if (stC === 'diterima_berangkat') {
+              acts = '<button type="button" class="poc-btn teal" style="padding:3px 8px;font-size:0.7rem;" onclick="MrantasiPusdalopsHub.setCheckinStatus(\'' + escJs(c.id) + '\',\'tiba_di_posko\')">📍 Konfirmasi Tiba Posko</button>';
+            } else if (stC === 'tiba_di_posko') {
+              acts = '<button type="button" class="poc-btn light" style="padding:3px 8px;font-size:0.7rem;" onclick="MrantasiPusdalopsHub.setCheckinStatus(\'' + escJs(c.id) + '\',\'selesai_checkout\')">🏁 Check-out Selesai</button>';
+            }
+            var gpsTag = (c.lat && c.lng)
+              ? (' <span class="poc-gps-chip">📡 ' + (c.distance_km !== null && c.distance_km !== undefined ? ('±' + c.distance_km + ' km') : 'Live') + ' • ' + esc(fmtAgo(c.loc_updated_at || c.checkin_at)) + '</span>')
+              : '';
+
+            return '<div class="poc-chk-row">' +
+              '<div style="flex:1;min-width:210px;">' +
+                '<div><strong>' + esc(c.lembaga_nama) + '</strong> <span style="font-size:0.7rem;color:#64748b;">(' + esc(c.kategori_unsur) + ')</span> • <strong>' + c.jumlah_personel + ' pers</strong> • <span class="poc-pill ' + esc(stC) + '">' + esc(stC.replace(/_/g, ' ')) + '</span>' + gpsTag + '</div>' +
+                '<div style="font-size:0.72rem;color:#475569;margin-top:2px;">CP: ' + esc(c.nama_relawan) + (c.no_hp ? (' (' + esc(c.no_hp) + ')') : '') + (c.peralatan_dibawa ? (' • Alat: ' + esc(c.peralatan_dibawa)) : '') + (c.estimasi_tiba ? (' • ETA: ' + esc(c.estimasi_tiba)) : '') + '</div>' +
+              '</div>' +
+              '<div style="display:flex;gap:4px;flex-wrap:wrap;">' + acts + '</div>' +
+            '</div>';
+          }).join('');
+
+          return '<div class="poc-card-item" style="border-left:4px solid ' + (oc.status === 'aktif' ? '#0d9488' : (oc.status === 'penuh' ? '#ef4444' : '#64748b')) + ';">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;flex-wrap:wrap;">' +
+              '<div><span style="font-family:monospace;font-size:0.72rem;font-weight:800;color:#475569;">' + esc(oc.id) + '</span> <span class="poc-pill ' + esc(oc.status) + '">' + esc(String(oc.status).toUpperCase()) + '</span>' + (oc.kejadian_induk_id ? (' <span class="poc-pill diterima_berangkat" style="font-family:monospace;">🔗 ' + esc(oc.kejadian_induk_id) + '</span>') : '') +
+              '<div style="font-size:0.94rem;font-weight:800;color:#0f172a;margin-top:2px;">' + esc(oc.judul) + '</div>' +
+              '<div style="font-size:0.74rem;color:#475569;">📍 ' + esc(oc.titik_kumpul) + ' • Target: ' + esc(oc.target_unsur) + '</div></div>' +
+            '</div>' +
+            buildProgressBarHtml(oc) +
+            '<div style="display:flex;gap:5px;flex-wrap:wrap;margin:0.5rem 0;">' +
+              '<button type="button" class="poc-btn blue" style="padding:3px 9px;font-size:0.71rem;" onclick="MrantasiPusdalopsHub.openLiveTrackingMap(\'' + escJs(oc.id) + '\')"><span class="material-icons" style="font-size:14px;">my_location</span>Peta Live Pergerakan</button>' +
+              '<button type="button" class="poc-btn green" style="padding:3px 8px;font-size:0.71rem;" onclick="MrantasiPusdalopsHub.copyOpenCallWa(\'' + escJs(oc.id) + '\')"><span class="material-icons" style="font-size:14px;">content_copy</span>Broadcast WA</button>' +
+              '<button type="button" class="poc-btn light" style="padding:3px 8px;font-size:0.71rem;" onclick="MrantasiPusdalopsHub.manualPoskoCheckin(\'' + escJs(oc.id) + '\')">+ Check-in Posko</button>' +
+              (oc.status !== 'ditutup' ? '<button type="button" class="poc-btn danger" style="padding:3px 8px;font-size:0.71rem;color:#b91c1c;" onclick="MrantasiPusdalopsHub.setOpenCallStatus(\'' + escJs(oc.id) + '\',\'ditutup\')">Tutup Open Call</button>' : '<button type="button" class="poc-btn teal" style="padding:3px 8px;font-size:0.71rem;" onclick="MrantasiPusdalopsHub.setOpenCallStatus(\'' + escJs(oc.id) + '\',\'aktif\')">Buka Kembali</button>') +
+            '</div>' +
+            (chks || '<div style="font-size:0.74rem;color:#64748b;font-style:italic;">Belum ada tim relawan yang melakukan Check-in.</div>') +
+          '</div>';
+        }).join('');
+
+    showModal('campaign', 'Open Call & Check-in Relawan Terkendali (FPRB • Komrel-PB • Mitra)', createFormHtml + listHtml,
+      '<button type="button" class="poc-btn light" onclick="MrantasiPusdalopsHub.openOpenCallModal()">Refresh</button><button type="button" class="poc-btn light" onclick="MrantasiPusdalopsHub.closeModal()">Tutup</button>');
+  }
+
+  function openCreateOpenCallForSelected() { openOpenCallModal(getSelectedEventId()); }
+
+  function submitCreateOpenCall() {
+    var selInduk = document.getElementById('ocInduk'), targetUnsur = [];
+    document.querySelectorAll('.oc-unsur-chk:checked').forEach(function(c) { targetUnsur.push(c.value); });
+    var payload = {
+      judul: document.getElementById('ocJudul').value.trim(),
+      kejadian_induk_id: selInduk ? selInduk.value : '',
+      kejadian_induk_nama: (selInduk && selInduk.value) ? (selInduk.options[selInduk.selectedIndex].getAttribute('data-nama') || '') : '',
+      titik_kumpul: document.getElementById('ocTitik').value.trim(),
+      kuota_personel: parseInt(document.getElementById('ocKuota').value, 10) || 20,
+      lat: parseFloat(document.getElementById('ocLat') ? document.getElementById('ocLat').value : '0') || 0,
+      lng: parseFloat(document.getElementById('ocLng') ? document.getElementById('ocLng').value : '0') || 0,
+      kompetensi_dibutuhkan: document.getElementById('ocKomp').value.trim(),
+      korlap_nama: document.getElementById('ocKorlap').value.trim(),
+      korlap_hp: document.getElementById('ocKorlapHp').value.trim(),
+      target_unsur: targetUnsur,
+      instruksi: document.getElementById('ocInstruksi').value.trim()
+    };
+    if (!payload.judul || !payload.titik_kumpul) { toast('Judul & Titik Kumpul wajib diisi', 'warning'); return; }
+    ld('Membuka Open Call...');
+    api('createOpenCall', tok(), payload).then(function(res) {
+      hld();
+      if (res && res.success) { toast(res.message, 'success'); openOpenCallModal(); }
+      else toast((res && res.message) || 'Gagal membuat Open Call', 'error');
+    }).catch(function(e) { hld(); toast('Error: ' + (e && e.message ? e.message : 'Gagal'), 'error'); });
+  }
+
+  function setOpenCallStatus(ocId, nextSt) {
+    ld('Memperbarui status Open Call...');
+    api('updateOpenCallStatus', tok(), ocId, nextSt).then(function(res) {
+      hld();
+      if (res && res.success) { toast(res.message, 'info'); openOpenCallModal(); }
+      else toast((res && res.message) || 'Gagal', 'error');
+    }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function setCheckinStatus(chkId, nextSt) {
+    ld('Memperbarui status Check-in...');
+    api('updateCheckinStatusAdmin', tok(), chkId, nextSt, '').then(function(res) {
+      hld();
+      if (res && res.success) {
+        toast(res.message, 'success');
+        if (st.liveModalOcId) refreshOpenCallsOnly();
+        else openOpenCallModal();
+      } else toast((res && res.message) || 'Gagal', 'error');
+    }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function manualPoskoCheckin(ocId) {
+    var lembaga = prompt('Nama Lembaga / Unsur (FPRB / Komrel / Mitra):');
+    if (!lembaga) return;
+    var nama = prompt('Nama Koordinator / Relawan di Posko:', lembaga);
+    var qty = parseInt(prompt('Jumlah Personel yang Hadir:', '3'), 10) || 1;
+    var alat = prompt('Peralatan dibawa (opsional):', '') || '';
+    ld('Mencatat Check-in Posko...');
+    api('checkinOpenCallRelawan', tok(), { open_call_id: ocId, lembaga_nama: lembaga, nama_relawan: nama || lembaga, jumlah_personel: qty, peralatan_dibawa: alat })
+      .then(function(res) {
+        hld();
+        if (res && res.success) { toast(res.message, 'success'); openOpenCallModal(); }
+        else toast((res && res.message) || 'Gagal', 'error');
+      }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function copyOpenCallWa(ocId) {
+    ld('Menyusun Broadcast WA...');
+    api('generateOpenCallWaBroadcast', tok(), ocId).then(function(res) {
+      hld();
+      if (res && res.success && res.data && res.data.text) copyText(res.data.text, 'Format Broadcast Open Call WA disalin!');
+      else toast((res && res.message) || 'Gagal', 'error');
+    }).catch(function(e) { hld(); toast('Error: ' + e.message, 'error'); });
+  }
+
+  function bootPocHub() {
+    mountAdminContainers();
+    hookAdminAssessmentTable();
+
+    if (typeof window.switchTab === 'function' && !window.switchTab.__pocBootHooked) {
+      var origSwitch = window.switchTab;
+      window.switchTab = function(tabName) {
+        var res = origSwitch.apply(this, arguments);
+        ensureCommandBarInAssessment();
+        if (tabName === 'assessment') {
+          hookAdminAssessmentTable();
+          if (tok()) refreshAll(false);
+        }
+        return res;
+      };
+      window.switchTab.__pocBootHooked = true;
+    }
+
+    // Cadangan klik langsung tombol sidebar tab Kaji Cepat
+    document.addEventListener('click', function(e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-tab="assessment"]') : null;
+      if (btn) {
+        setTimeout(function() {
+          ensureCommandBarInAssessment();
+          hookAdminAssessmentTable();
+          if (tok()) refreshAll(false);
+        }, 80);
+      }
+    });
+
+    // Tutup modal POC dengan tombol Escape
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        var bd = document.getElementById('pocModalBackdrop');
+        if (bd && bd.classList.contains('active')) closeModal();
+      }
+    });
+
+    // Pastikan posisi panel terkunci di Kaji Cepat setelah semua file include selesai dimuat
+    window.addEventListener('load', function() {
+      ensureCommandBarInAssessment();
+      setTimeout(ensureCommandBarInAssessment, 1000);
+      setTimeout(ensureCommandBarInAssessment, 2500);
+    });
+
+    setTimeout(function() {
+      mountAdminContainers();
+      if (tok()) refreshAll(false);
+    }, 700);
+
+    if (st.pollBgTimer) clearInterval(st.pollBgTimer);
+    st.pollBgTimer = setInterval(function() {
+      if (!document.hidden && tok() && !st.liveModalOcId) refreshAll(false);
+    }, 45000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootPocHub);
+  } else {
+    bootPocHub();
+  }
+  window.addEventListener('mrantasi:assessment-saved', function() { refreshAll(false); });
+
+  return {
+    refreshAll: refreshAll, closeModal: closeModal,
+    openActiveEventModal: openActiveEventModal, saveActiveEvent: saveActiveEvent, deactivateActiveEvent: deactivateActiveEvent,
+    acceptSuggestion: acceptSuggestion,
+    onSelectedEventChange: onSelectedEventChange,
+    bulkValidateSelectedEvent: bulkValidateSelectedEvent,
+    renameSelectedEvent: renameSelectedEvent,
+    filterTableToSelectedEvent: filterTableToSelectedEvent,
+    openQuickMergeFromTable: openQuickMergeFromTable,
+    submitQuickMergeFromTable: submitQuickMergeFromTable,
+    bulkUnlinkSelectedFromTable: bulkUnlinkSelectedFromTable,
+    clearTableSelection: clearTableSelection,
+    openBulkMergeModal: openBulkMergeModal, renderBulkMergeList: renderBulkMergeList, selectAllVisibleMerge: selectAllVisibleMerge,
+    toggleMergePick: toggleMergePick, submitBulkMerge: submitBulkMerge, unlinkOne: unlinkOne,
+    openDuplicateAuditModal: openDuplicateAuditModal, deleteDuplicate: deleteDuplicate,
+    copyEventSitrep: copyEventSitrep, copySelectedEventSitrep: copySelectedEventSitrep, auditSelectedEventDup: auditSelectedEventDup,
+    fillOpenCallGps: fillOpenCallGps, openOpenCallModal: openOpenCallModal, openCreateOpenCallForSelected: openCreateOpenCallForSelected,
+    submitCreateOpenCall: submitCreateOpenCall, setOpenCallStatus: setOpenCallStatus,
+    setCheckinStatus: setCheckinStatus, manualPoskoCheckin: manualPoskoCheckin, copyOpenCallWa: copyOpenCallWa,
+    openLiveTrackingMap: openLiveTrackingMap, focusLiveRelawan: focusLiveRelawan, fitLiveTrackingBounds: fitLiveTrackingBounds
+  };
+})();
+</script>
