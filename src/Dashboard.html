@@ -666,6 +666,8 @@ html.dash-fs-lock, body.dash-fs-lock { overflow: hidden !important; height: 100%
   border-top: 1px solid var(--d-border);
   display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap;
 }
+#toastContainer, .toast-container { z-index: 1000000 !important; }
+#loadingOverlay, .loading-overlay { z-index: 999999 !important; }
 </style>
 </head>
 <body>
@@ -2871,9 +2873,28 @@ function setAnggotaJabatanUI(rawJabatan) {
 function getAnggotaJabatanValue() {
   var sel = document.getElementById('anggotaJabatanSelect');
   var inp = document.getElementById('anggotaJabatanCustom');
-  if (!sel) return '';
-  if (sel.value === '__LAINNYA__') return inp ? inp.value.trim() : '';
-  return sel.value.trim();
+  if (sel) {
+    if (sel.value === '__LAINNYA__') return inp ? inp.value.trim() : '';
+    return String(sel.value || '').trim();
+  }
+  var legacy = document.getElementById('anggotaJabatan');
+  return legacy ? String(legacy.value || '').trim() : '';
+}
+
+function showAnggotaFormError(msg) {
+  var errBox = document.getElementById('anggotaFormError');
+  if (errBox) {
+    if (msg) {
+      errBox.textContent = msg;
+      errBox.style.display = 'block';
+      var mb = document.querySelector('#anggotaModal .modal-body');
+      if (mb) mb.scrollTop = 0;
+    } else {
+      errBox.textContent = '';
+      errBox.style.display = 'none';
+    }
+  }
+  if (msg) showToast(msg, 'warning');
 }
 
 function formatSiagaRelativeTime(isoStr) {
@@ -3265,18 +3286,26 @@ function previewFotoAnggota(input) {
 }
 
 function saveAnggota() {
-  var nik = document.getElementById('anggotaNIK').value.replace(/\D/g, '');
-  if (nik.length !== 16) { showToast('NIK harus terdiri dari 16 digit angka', 'error'); return; }
+  showAnggotaFormError('');
+  var nama = (document.getElementById('anggotaNama').value || '').trim();
   var jabatanVal = getAnggotaJabatanValue();
-  if (!jabatanVal) { showToast('Silakan pilih atau tulis jabatan anggota', 'warning'); return; }
+  var nik = (document.getElementById('anggotaNIK').value || '').replace(/\D/g, '');
+  var tglLhr = document.getElementById('anggotaTglLhr').value || '';
+  var hp = (document.getElementById('anggotaHP').value || '').trim();
+
+  if (!nama) { showAnggotaFormError('Nama lengkap anggota wajib diisi.'); return; }
+  if (!jabatanVal) { showAnggotaFormError('Silakan pilih atau tulis jabatan anggota terlebih dahulu.'); return; }
+  if (nik.length !== 16) { showAnggotaFormError('NIK harus terdiri dari tepat 16 digit angka (saat ini ' + nik.length + ' digit).'); return; }
+  if (!tglLhr) { showAnggotaFormError('Tanggal lahir wajib diisi.'); return; }
+  if (!hp) { showAnggotaFormError('Nomor HP / WhatsApp wajib diisi.'); return; }
 
   var data = {
     id: document.getElementById('anggotaId').value,
-    nama: document.getElementById('anggotaNama').value.trim(),
+    nama: nama,
     jabatan: jabatanVal,
-    no_hp: document.getElementById('anggotaHP').value.trim(),
+    no_hp: hp,
     nik: nik,
-    tgl_lhr: document.getElementById('anggotaTglLhr').value,
+    tgl_lhr: tglLhr,
     jenis_kelamin: document.getElementById('anggotaJenisKelamin').value,
     as_kes: document.getElementById('anggotaAsKes').value,
     as_ker: document.getElementById('anggotaAsKer').value,
@@ -3289,9 +3318,9 @@ function saveAnggota() {
       .then(function(res) {
         hideLoading();
         if (res && res.success) { showToast('Anggota berhasil disimpan', 'success'); closeAnggotaModal(); loadAnggotaData(); }
-        else showToast((res && res.message) || 'Gagal menyimpan anggota', 'error');
+        else showAnggotaFormError((res && res.message) || 'Gagal menyimpan anggota');
       })
-      .catch(function(err) { hideLoading(); showToast('Error: ' + (err && err.message ? err.message : 'Gagal'), 'error'); });
+      .catch(function(err) { hideLoading(); showAnggotaFormError('Error: ' + (err && err.message ? err.message : 'Gagal menyimpan')); });
   };
 
   var fotoFile = document.getElementById('anggotaFoto').files[0];
