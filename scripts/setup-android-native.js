@@ -1,0 +1,655 @@
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const APP_DIR = path.join(ROOT, 'android', 'app');
+const MAIN_DIR = path.join(APP_DIR, 'src', 'main');
+const PKG_NAME = 'id.go.bantulkab.bpbd.mrantasi';
+const JAVA_DIR = path.join(MAIN_DIR, 'java', ...PKG_NAME.split('.'));
+
+function copyGoogleServices() {
+  const candidates = [
+    path.join(ROOT, 'android-config', 'google-services.json'),
+    path.join(ROOT, 'google-services.json')
+  ];
+  const src = candidates.find((p) => fs.existsSync(p));
+  const dest = path.join(APP_DIR, 'google-services.json');
+  if (src) {
+    fs.copyFileSync(src, dest);
+    console.log('[NATIVE OK] google-services.json disalin ke android/app/google-services.json');
+  } else {
+    console.warn('[NATIVE WARN] android-config/google-services.json belum ditemukan. Push FCM tidak akan aktif sebelum file ini diunggah.');
+  }
+}
+
+function patchAndroidManifest() {
+  const manifestPath = path.join(MAIN_DIR, 'AndroidManifest.xml');
+  let xml = fs.readFileSync(manifestPath, 'utf8');
+
+  const perms = [
+    'android.permission.INTERNET',
+    'android.permission.ACCESS_NETWORK_STATE',
+    'android.permission.ACCESS_FINE_LOCATION',
+    'android.permission.ACCESS_COARSE_LOCATION',
+    'android.permission.ACCESS_BACKGROUND_LOCATION',
+    'android.permission.FOREGROUND_SERVICE',
+    'android.permission.FOREGROUND_SERVICE_LOCATION',
+    'android.permission.WAKE_LOCK',
+    'android.permission.CAMERA',
+    'android.permission.RECORD_AUDIO',
+    'android.permission.MODIFY_AUDIO_SETTINGS',
+    'android.permission.VIBRATE',
+    'android.permission.POST_NOTIFICATIONS',
+    'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'
+  ];
+
+  let injectPerms = '';
+  for (const perm of perms) {
+    if (!xml.includes(perm)) {
+      injectPerms += `    <uses-permission android:name="${perm}" />\n`;
+    }
+  }
+  if (injectPerms) {
+    xml = xml.replace('<application', injectPerms + '\n    <application');
+  }
+
+  if (!xml.includes('<queries>')) {
+    const queries = [
+      '    <queries>',
+      '        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>',
+      '        <intent><action android:name="android.intent.action.DIAL" /><data android:scheme="tel" /></intent>',
+      '        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>',
+      '    </queries>',
+      ''
+    ].join('\n');
+    xml = xml.replace('<application', queries + '\n    <application');
+  }
+
+  let appInject = '';
+  if (!xml.includes('default_notification_channel_id')) {
+    appInject += '        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="mrantasi_darurat" />\n';
+  }
+  if (!xml.includes('MrantasiLocationService')) {
+    appInject += '        <service android:name=".MrantasiLocationService" android:enabled="true" android:exported="false" android:foregroundServiceType="location" />\n';
+  }
+  if (appInject) {
+    xml = xml.replace('</application>', appInject + '    </application>');
+  }
+
+  fs.writeFileSync(manifestPath, xml, 'utf8');
+  console.log('[NATIVE OK] AndroidManifest.xml diperbarui (Foreground Location Service + FCM Channel)');
+}
+
+function writeLocationServiceJava() {
+  const code = `package ${PKG_NAME};
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
+import org.json.JSONObject;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class MrantasiLocationService extends Service {
+    public static final String PREFS_NAME = "mrantasi_bg_loc_prefs";
+    public static final String KEY_ACTIVE = "active";
+    public static final String KEY_URL = "firebase_url";
+    public static final String KEY_BASE_JSON = "base_json";
+    public static final String KEY_TITLE = "notif_title";
+    public static final String KEY_TEXT = "notif_text";
+    public static final String ACTION_START = "id.go.bantulkab.bpbd.mrantasi.ACTION_START_LOC";
+    public static final String ACTION_STOP = "id.go.bantulkab.bpbd.mrantasi.ACTION_STOP_LOC";
+    public static final String CHANNEL_ID = "mrantasi_tracking";
+    private static final int NOTIF_ID = 4102;
+
+    private LocationManager locationManager;
+    private LocationListener locationListener;
+    private ExecutorService netExecutor;
+    private volatile long lastSentMs = 0L;
+    private volatile long lastGpsMs = 0L;
+    private volatile double lastLat = 0.0;
+    private volatile double lastLng = 0.0;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        netExecutor = Executors.newSingleThreadExecutor();
+        ensureChannel();
+    }
+
+    private void ensureChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
+                NotificationChannel ch = new NotificationChannel(
+                    CHANNEL_ID,
+                    "Pelacakan GPS Siaga MRANTASI",
+                    NotificationManager.IMPORTANCE_LOW
+                );
+                ch.setDescription("Menjaga posisi live petugas tetap terkirim saat layar mati");
+                ch.setSound(null, null);
+                ch.enableVibration(false);
+                nm.createNotificationChannel(ch);
+            }
+        }
+    }
+
+    private boolean hasLocationPermission() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            || ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private Notification buildNotification(String title, String text) {
+        Intent launchIntent = new Intent(this, MainActivity.class);
+        launchIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        PendingIntent pi = PendingIntent.getActivity(this, 0, launchIntent, flags);
+
+        return new NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(title != null && !title.isEmpty() ? title : "MRANTASI Siaga Aktif")
+            .setContentText(text != null && !text.isEmpty() ? text : "Lokasi live dikirim otomatis ke Pusdalops")
+            .setSmallIcon(getApplicationInfo().icon)
+            .setOngoing(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setContentIntent(pi)
+            .build();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        String action = intent != null ? intent.getAction() : ACTION_START;
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+
+        if (ACTION_STOP.equals(action)) {
+            String delUrl = prefs.getString(KEY_URL, "");
+            prefs.edit().putBoolean(KEY_ACTIVE, false).remove(KEY_URL).remove(KEY_BASE_JSON).apply();
+            stopLocationUpdates();
+            if (delUrl != null && delUrl.startsWith("https://")) {
+                deleteFromFirebaseAsync(delUrl);
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(STOP_FOREGROUND_REMOVE);
+            } else {
+                stopForeground(true);
+            }
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        if (!prefs.getBoolean(KEY_ACTIVE, false) || !hasLocationPermission()) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        String title = prefs.getString(KEY_TITLE, "MRANTASI Siaga Aktif");
+        String text = prefs.getString(KEY_TEXT, "Lokasi live dikirim otomatis ke Pusdalops");
+        Notification notif = buildNotification(title, text);
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+            } else {
+                startForeground(NOTIF_ID, notif);
+            }
+        } catch (Exception e) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        startLocationUpdates();
+        return START_STICKY;
+    }
+
+    private void startLocationUpdates() {
+        if (locationManager == null || !hasLocationPermission()) return;
+        stopLocationUpdates();
+
+        locationListener = new LocationListener() {
+            @Override
+            public void onLocationChanged(Location location) {
+                handleLocation(location);
+            }
+            @Override
+            public void onStatusChanged(String provider, int status, Bundle extras) {}
+            @Override
+            public void onProviderEnabled(String provider) {}
+            @Override
+            public void onProviderDisabled(String provider) {}
+        };
+
+        try {
+            if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                locationManager.requestLocationUpdates(
+                    LocationManager.GPS_PROVIDER, 2000L, 4f, locationListener, Looper.getMainLooper()
+                );
+                Location lastGps = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+                if (lastGps != null) handleLocation(lastGps);
+            }
+        } catch (Exception ignored) {}
+
+        try {
+            if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                locationManager.requestLocationUpdates(
+                    LocationManager.NETWORK_PROVIDER, 6000L, 10f, locationListener, Looper.getMainLooper()
+                );
+                if (lastSentMs == 0L) {
+                    Location lastNet = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+                    if (lastNet != null) handleLocation(lastNet);
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void stopLocationUpdates() {
+        if (locationManager != null && locationListener != null) {
+            try {
+                locationManager.removeUpdates(locationListener);
+            } catch (Exception ignored) {}
+        }
+        locationListener = null;
+    }
+
+    private float distanceMeters(double lat1, double lng1, double lat2, double lng2) {
+        if (lat1 == 0.0 || lng1 == 0.0) return 99999f;
+        float[] res = new float[1];
+        Location.distanceBetween(lat1, lng1, lat2, lng2, res);
+        return res[0];
+    }
+
+    private void handleLocation(Location loc) {
+        if (loc == null) return;
+        double lat = loc.getLatitude();
+        double lng = loc.getLongitude();
+        float acc = loc.hasAccuracy() ? loc.getAccuracy() : 0f;
+
+        if (lat < -9.0 || lat > -6.0 || lng < 109.0 || lng > 112.0) return;
+
+        long now = System.currentTimeMillis();
+        boolean isGps = LocationManager.GPS_PROVIDER.equals(loc.getProvider());
+        if (isGps) {
+            lastGpsMs = now;
+        } else if ((now - lastGpsMs) < 15000L && acc > 60f) {
+            return;
+        }
+        if (acc > 200f && lastSentMs > 0L && (now - lastSentMs) < 15000L) return;
+
+        long elapsed = now - lastSentMs;
+        float moved = distanceMeters(lastLat, lastLng, lat, lng);
+        boolean shouldSend = (lastSentMs == 0L)
+            || (moved >= 4f && elapsed >= 1500L)
+            || (elapsed >= 15000L);
+
+        if (!shouldSend) return;
+
+        lastSentMs = now;
+        lastLat = lat;
+        lastLng = lng;
+        pushToFirebaseAsync(lat, lng, Math.round(acc), now);
+    }
+
+    private void pushToFirebaseAsync(final double lat, final double lng, final int acc, final long nowTs) {
+        if (netExecutor == null || netExecutor.isShutdown()) return;
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        if (!prefs.getBoolean(KEY_ACTIVE, false)) return;
+        final String targetUrl = prefs.getString(KEY_URL, "");
+        final String baseJsonStr = prefs.getString(KEY_BASE_JSON, "");
+        if (targetUrl == null || !targetUrl.startsWith("https://") || baseJsonStr == null || baseJsonStr.isEmpty()) return;
+
+        netExecutor.execute(() -> {
+            PowerManager.WakeLock wl = null;
+            HttpURLConnection conn = null;
+            try {
+                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                if (pm != null) {
+                    wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mrantasi:loc_push");
+                    wl.acquire(10000L);
+                }
+
+                JSONObject obj = new JSONObject(baseJsonStr);
+                double roundedLat = Math.round(lat * 1000000.0) / 1000000.0;
+                double roundedLng = Math.round(lng * 1000000.0) / 1000000.0;
+                int safeAcc = Math.max(0, Math.min(5000, acc));
+                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+                sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
+
+                obj.put("lat", roundedLat);
+                obj.put("lng", roundedLng);
+                obj.put("accuracy", safeAcc);
+                obj.put("loc_updated_at", sdf.format(new Date(nowTs)));
+                obj.put("updated_ts", nowTs);
+
+                byte[] payload = obj.toString().getBytes(StandardCharsets.UTF_8);
+                URL url = new URL(targetUrl);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("PUT");
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(10000);
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(payload);
+                }
+                conn.getResponseCode();
+            } catch (Exception ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
+                if (wl != null && wl.isHeld()) {
+                    try { wl.release(); } catch (Exception ignored) {}
+                }
+            }
+        });
+    }
+
+    private void deleteFromFirebaseAsync(final String targetUrl) {
+        ExecutorService ex = Executors.newSingleThreadExecutor();
+        ex.execute(() -> {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(targetUrl);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("DELETE");
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(8000);
+                conn.getResponseCode();
+            } catch (Exception ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
+                ex.shutdown();
+            }
+        });
+    }
+
+    @Override
+    public void onDestroy() {
+        stopLocationUpdates();
+        if (netExecutor != null) netExecutor.shutdownNow();
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+}
+`;
+  fs.mkdirSync(JAVA_DIR, { recursive: true });
+  fs.writeFileSync(path.join(JAVA_DIR, 'MrantasiLocationService.java'), code, 'utf8');
+  console.log('[NATIVE OK] MrantasiLocationService.java dibuat');
+}
+
+function writeBgPluginJava() {
+  const code = `package ${PKG_NAME};
+
+import android.Manifest;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.PowerManager;
+import android.provider.Settings;
+import androidx.core.content.ContextCompat;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+
+@CapacitorPlugin(
+    name = "MrantasiBg",
+    permissions = {
+        @Permission(
+            alias = "location",
+            strings = {
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            }
+        ),
+        @Permission(
+            alias = "notifications",
+            strings = {
+                Manifest.permission.POST_NOTIFICATIONS
+            }
+        )
+    }
+)
+public class MrantasiBgPlugin extends Plugin {
+
+    private boolean hasFgLocation() {
+        Context ctx = getContext();
+        return ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            || ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean hasBgLocation() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return hasFgLocation();
+        return ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean isIgnoringBatteryOpt() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
+        PowerManager pm = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+        return pm != null && pm.isIgnoringBatteryOptimizations(getContext().getPackageName());
+    }
+
+    @PluginMethod
+    public void startTracking(PluginCall call) {
+        if (!hasFgLocation()) {
+            requestPermissionForAlias("location", call, "onLocationPermsResult");
+            return;
+        }
+        launchTrackingService(call);
+    }
+
+    @PermissionCallback
+    private void onLocationPermsResult(PluginCall call) {
+        if (!hasFgLocation()) {
+            call.reject("Izin lokasi diperlukan untuk live tracking Siaga.");
+            return;
+        }
+        launchTrackingService(call);
+    }
+
+    private void launchTrackingService(PluginCall call) {
+        String url = call.getString("url", "");
+        String baseJson = call.getString("baseJson", "");
+        String title = call.getString("title", "MRANTASI Siaga Aktif");
+        String text = call.getString("text", "Posisi live dikirim otomatis ke Pusdalops");
+
+        if (url == null || !url.startsWith("https://") || baseJson == null || baseJson.isEmpty()) {
+            call.reject("Parameter tracking tidak lengkap.");
+            return;
+        }
+
+        Context ctx = getContext();
+        SharedPreferences prefs = ctx.getSharedPreferences(MrantasiLocationService.PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit()
+            .putBoolean(MrantasiLocationService.KEY_ACTIVE, true)
+            .putString(MrantasiLocationService.KEY_URL, url)
+            .putString(MrantasiLocationService.KEY_BASE_JSON, baseJson)
+            .putString(MrantasiLocationService.KEY_TITLE, title)
+            .putString(MrantasiLocationService.KEY_TEXT, text)
+            .apply();
+
+        Intent svcIntent = new Intent(ctx, MrantasiLocationService.class);
+        svcIntent.setAction(MrantasiLocationService.ACTION_START);
+        ContextCompat.startForegroundService(ctx, svcIntent);
+
+        JSObject ret = new JSObject();
+        ret.put("started", true);
+        ret.put("hasBackgroundLocation", hasBgLocation());
+        ret.put("ignoringBatteryOptimizations", isIgnoringBatteryOpt());
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void stopTracking(PluginCall call) {
+        Context ctx = getContext();
+        Intent svcIntent = new Intent(ctx, MrantasiLocationService.class);
+        svcIntent.setAction(MrantasiLocationService.ACTION_STOP);
+        try {
+            ctx.startService(svcIntent);
+        } catch (Exception e) {
+            SharedPreferences prefs = ctx.getSharedPreferences(MrantasiLocationService.PREFS_NAME, Context.MODE_PRIVATE);
+            prefs.edit().putBoolean(MrantasiLocationService.KEY_ACTIVE, false).apply();
+            ctx.stopService(svcIntent);
+        }
+        JSObject ret = new JSObject();
+        ret.put("stopped", true);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void getStatus(PluginCall call) {
+        SharedPreferences prefs = getContext().getSharedPreferences(MrantasiLocationService.PREFS_NAME, Context.MODE_PRIVATE);
+        JSObject ret = new JSObject();
+        ret.put("active", prefs.getBoolean(MrantasiLocationService.KEY_ACTIVE, false));
+        ret.put("hasForegroundLocation", hasFgLocation());
+        ret.put("hasBackgroundLocation", hasBgLocation());
+        ret.put("ignoringBatteryOptimizations", isIgnoringBatteryOpt());
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void requestIgnoreBatteryOptimization(PluginCall call) {
+        JSObject ret = new JSObject();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !isIgnoringBatteryOpt()) {
+            try {
+                Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(intent);
+                ret.put("opened", true);
+            } catch (Exception e) {
+                ret.put("opened", false);
+            }
+        } else {
+            ret.put("opened", false);
+            ret.put("alreadyIgnoring", true);
+        }
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void openAppLocationSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            JSObject ret = new JSObject();
+            ret.put("opened", true);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("Gagal membuka pengaturan aplikasi.");
+        }
+    }
+}
+`;
+  fs.writeFileSync(path.join(JAVA_DIR, 'MrantasiBgPlugin.java'), code, 'utf8');
+  console.log('[NATIVE OK] MrantasiBgPlugin.java dibuat');
+}
+
+function writeMainActivityJava() {
+  const code = `package ${PKG_NAME};
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(MrantasiBgPlugin.class);
+        super.onCreate(savedInstanceState);
+        createMrantasiNotificationChannels();
+    }
+
+    private void createMrantasiNotificationChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm == null) return;
+
+        // 1. Channel Darurat & Penugasan (Prioritas Tertinggi + Getar Kuat + Tampil di Lockscreen)
+        NotificationChannel alertCh = new NotificationChannel(
+            "mrantasi_darurat",
+            "Peringatan Darurat & Penugasan MRANTASI",
+            NotificationManager.IMPORTANCE_HIGH
+        );
+        alertCh.setDescription("Notifikasi darurat kebencanaan dan penugasan resmi Pusdalops BPBD Bantul");
+        alertCh.enableLights(true);
+        alertCh.setLightColor(Color.RED);
+        alertCh.enableVibration(true);
+        alertCh.setVibrationPattern(new long[]{0, 600, 250, 600, 250, 800});
+        alertCh.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        AudioAttributes audioAttr = new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build();
+        alertCh.setSound(soundUri, audioAttr);
+        nm.createNotificationChannel(alertCh);
+
+        // 2. Channel Pelacakan GPS Siaga (Senyap agar tidak mengganggu)
+        NotificationChannel trackCh = new NotificationChannel(
+            MrantasiLocationService.CHANNEL_ID,
+            "Pelacakan GPS Siaga MRANTASI",
+            NotificationManager.IMPORTANCE_LOW
+        );
+        trackCh.setDescription("Status pelacakan posisi live petugas saat mode Siaga aktif");
+        trackCh.setSound(null, null);
+        trackCh.enableVibration(false);
+        nm.createNotificationChannel(trackCh);
+    }
+}
+`;
+  fs.writeFileSync(path.join(JAVA_DIR, 'MainActivity.java'), code, 'utf8');
+  console.log('[NATIVE OK] MainActivity.java diperbarui (Channel Darurat Getar/Lockscreen + Plugin MrantasiBg)');
+}
+
+copyGoogleServices();
+patchAndroidManifest();
+writeLocationServiceJava();
+writeBgPluginJava();
+writeMainActivityJava();
