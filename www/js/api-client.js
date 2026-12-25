@@ -1,10 +1,11 @@
 /**
- * MRANTASI Client Engine v3.0
+ * MRANTASI Client Engine v3.1
  * - Cloudflare Worker API Proxy (api.mrantasi.my.id)
- * - Firebase Real-Time Stream (EventSource / SSE < 2 detik, ratusan petugas mulus)
+ * - Firebase Real-Time Stream (EventSource / SSE < 2 detik) tersinkron ke Peta Admin, Lembaga, & Pimpinan
  * - Fast GPS Streamer (kirim tiap pindah >= 5m / 1.5 dtk saat status SIAGA)
  * - Zero-PII Firebase (tanpa nomor HP/WA di Firebase; kontak dipadankan lokal dari sesi login)
  * - Offline Cache & Auto-Sync Queue + Android Back Button
+ * - Tactical Map Marker Factory v8.1 (Skala Kompak: Lembaga 20px, Personel 22px, Laporan 21-26px)
  */
 (function(global) {
   var cfgSrc = global.MRANTASI_CONFIG || {};
@@ -58,6 +59,8 @@
     connected: false,
     ready: false,
     store: {},
+    baseAnggotaSiaga: [],
+    lastMergedSig: '',
     reconnectTimer: null,
     notifyTimer: null,
     listeners: [],
@@ -158,7 +161,6 @@
 
   // ============================================
   // DIREKTORI KONTAK LOKAL (HANYA DARI RESPONS TEROTENTIKASI)
-  // Nomor HP tidak pernah ditulis ke Firebase, tetap tersedia di UI untuk sesi sah
   // ============================================
   function indexContactsFromAuthResponse(action, res) {
     if (!res || !res.success || !res.data) return;
@@ -325,7 +327,6 @@
         var elapsed = now - gpsStreamer.lastSentTs;
         var movedM = calcMeters(gpsStreamer.lastLat, gpsStreamer.lastLng, lat, lng);
 
-        // Abaikan lompatan akurasi buruk (>150m) jika baru saja mengirim posisi akurat
         if (acc > 150 && gpsStreamer.lastSentTs > 0 && elapsed < CONFIG.GPS_HEARTBEAT_MS) return;
 
         var shouldPush =
@@ -352,7 +353,7 @@
   }
 
   // ============================================
-  // PENERIMA REAL-TIME STREAM (FIREBASE SSE -> PETA < 2 DETIK)
+  // PENGGABUNGAN KOORDINAT LIVE FIREBASE KE ANGGOTA SIAGA (ADMIN, LEMBAGA, PIMPINAN)
   // ============================================
   function getViewerScopePath() {
     var role = String(localStorage.getItem('user_role') || '').toLowerCase();
@@ -363,6 +364,60 @@
       if (myLid) return myLid;
     }
     return '';
+  }
+
+  function mergeFirebaseIntoAnggotaSiagaList(baseList, fbResp) {
+    var byId = {};
+    var order = [];
+
+    (Array.isArray(baseList) ? baseList : []).forEach(function(item) {
+      if (!item || !item.id) return;
+      var k = String(item.id);
+      byId[k] = Object.assign({}, item);
+      order.push(k);
+    });
+
+    var fbAnggota = (fbResp && fbResp.data && Array.isArray(fbResp.data.anggota)) ? fbResp.data.anggota : [];
+    fbAnggota.forEach(function(fb) {
+      if (!fb || !fb.id) return;
+      var lat = parseFloat(fb.lat), lng = parseFloat(fb.lng);
+      if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) return;
+
+      var k = String(fb.id);
+      var existing = byId[k];
+      if (existing) {
+        byId[k] = Object.assign({}, existing, {
+          lat: lat,
+          lng: lng,
+          accuracy: parseFloat(fb.accuracy) || existing.accuracy || 0,
+          loc_source: 'gps',
+          loc_updated_at: fb.loc_updated_at || existing.loc_updated_at || new Date().toISOString(),
+          catatan: fb.catatan || existing.catatan || '',
+          no_hp: existing.no_hp || resolveLocalContact(fb) || ''
+        });
+      } else {
+        byId[k] = {
+          id: k,
+          lembaga_id: String(fb.lembaga_id || ''),
+          lembaga_nama: fb.lembaga_nama || '-',
+          kategori_lembaga: fb.kategori_lembaga || 'Komrel-PB',
+          nama: fb.nama || 'Relawan',
+          jabatan: fb.jabatan || 'Anggota',
+          no_hp: resolveLocalContact(fb) || '',
+          foto_url: fb.foto_url || '',
+          lat: lat,
+          lng: lng,
+          accuracy: parseFloat(fb.accuracy) || 0,
+          loc_source: 'gps',
+          catatan: fb.catatan || '',
+          loc_updated_at: fb.loc_updated_at || new Date().toISOString(),
+          kompetensi: []
+        };
+        order.push(k);
+      }
+    });
+
+    return order.map(function(k) { return byId[k]; });
   }
 
   function applyFirebaseEventToStore(pathStr, val, isPatch) {
@@ -441,27 +496,68 @@
     };
   }
 
+  function pushMergedLiveToActiveMaps(resp) {
+    var mergedAnggota = mergeFirebaseIntoAnggotaSiagaList(liveState.baseAnggotaSiaga, resp);
+    var sig = mergedAnggota.map(function(a) {
+      return a.id + '@' + a.lat + ',' + a.lng + '@' + (a.loc_updated_at || '');
+    }).join('|');
+    if (sig === liveState.lastMergedSig) return;
+    liveState.lastMergedSig = sig;
+
+    // Sinkronkan cache peta lokal agar fungsi render peta selalu baca koordinat terbaru
+    var mapCache = getCachedData(sessionStorage, CONFIG.MAP_CACHE_KEY, CONFIG.MAP_CACHE_TTL_MS);
+    if (mapCache && typeof mapCache === 'object') {
+      mapCache.anggotaSiaga = mergedAnggota;
+      setCachedData(sessionStorage, CONFIG.MAP_CACHE_KEY, mapCache);
+    }
+
+    // 1. Peta Admin Pusdalops (Admin.html)
+    if (typeof global.renderAdminPersonelLiveMarkers === 'function') {
+      global.allAnggotaSiagaPeta = mergedAnggota;
+      try { global.renderAdminPersonelLiveMarkers(); } catch (e) {}
+    }
+
+    // 2. Peta Koordinator Lembaga (Dashboard.html)
+    if (typeof global.renderDashPersonelLiveMarkers === 'function') {
+      global.allDashAnggotaSiaga = mergedAnggota;
+      try { global.renderDashPersonelLiveMarkers(); } catch (e) {}
+    }
+
+    // 3. Peta Pimpinan (Pimpinan.html)
+    if (global.pimpinanData && typeof global.pimpinanData === 'object' && resp && resp.data && Array.isArray(resp.data.anggota)) {
+      global.pimpinanData.personelSiagaLive = resp.data.anggota.map(function(a) {
+        return {
+          id: a.id, nama: a.nama, jabatan: a.jabatan, lembaga_id: a.lembaga_id,
+          lembaga_nama: a.lembaga_nama, no_hp: a.kontak || resolveLocalContact(a) || '',
+          foto_url: a.foto_url, lat: a.lat, lng: a.lng, updated_at: a.loc_updated_at
+        };
+      });
+      if (typeof global.renderPimpinanPersonelLiveMarkers === 'function') {
+        try { global.renderPimpinanPersonelLiveMarkers(); } catch (e) {}
+      }
+    }
+  }
+
   function notifyLiveSubscribersDebounced() {
     if (liveState.notifyTimer) clearTimeout(liveState.notifyTimer);
     liveState.notifyTimer = setTimeout(function() {
       var resp = buildPositionsResponseFromRaw(liveState.store, !!liveState.scopedPath);
 
-      // 1. Panggil listener resmi MrantasiAPI.subscribeLivePositions(fn)
+      // Dorong langsung ke Peta Admin, Dashboard Lembaga, & Pimpinan (< 2 detik)
+      pushMergedLiveToActiveMaps(resp);
+
       liveState.listeners.forEach(function(fn) {
         try { fn(resp.data, resp); } catch (e) {}
       });
 
-      // 2. Panggil ulang handler google.script.run yang pernah meminta getRealtimeSiagaPositions
       liveState.legacyCallbacks.forEach(function(cb) {
         try { cb.fn(resp, cb.userObj); } catch (e) {}
       });
 
-      // 3. Event DOM global untuk integrasi kustom
       try {
         global.dispatchEvent(new CustomEvent('mrantasi:live-positions', { detail: resp.data }));
       } catch (e) {}
 
-      // 4. Auto-trigger fungsi refresh peta global bila ada (0 network wait karena dibaca dari liveState.store)
       var autoHooks = [
         'renderRealtimeSiagaPositions',
         'updateRealtimeSiagaMarkers',
@@ -561,12 +657,10 @@
     var scope = getViewerScopePath();
     startRealtimeStream();
 
-    // Jika stream SSE sudah tersinkron, kembalikan seketika (< 1 ms, 0 request jaringan!)
     if (liveState.ready && liveState.scopedPath === scope) {
       return Promise.resolve(buildPositionsResponseFromRaw(liveState.store, !!scope));
     }
 
-    // Fallback cepat saat panggilan pertama sebelum paket SSE perdana tiba
     return fbGet(scope).then(function(raw) {
       liveState.store = (raw && typeof raw === 'object') ? raw : {};
       liveState.scopedPath = scope;
@@ -700,13 +794,31 @@
       }
     }
 
-    // 2. Jalur REST Proxy Cloudflare -> GAS (Cache + Antrean Offline)
+    // 2. Jalur REST Proxy Cloudflare -> GAS (Cache + Antrean Offline + Merge Firebase)
     var offlineCacheKey = 'mr_oc_' + act;
     return rawRestPost(act, args)
       .then(function(res) {
         showOfflineBanner(false);
         sniffProfileFromResponse(act, res);
 
+        // Gabungkan koordinat GPS live dari Firebase ke getAllDataUntukPeta (Admin & Dashboard Lembaga)
+        if (act === 'getAllDataUntukPeta' && hasFirebase() && res && res.success && res.data) {
+          var sheetAnggota = Array.isArray(res.data.anggotaSiaga) ? res.data.anggotaSiaga.slice() : [];
+          liveState.baseAnggotaSiaga = sheetAnggota;
+          return handleFirebaseReadPositions().then(function(fbRes) {
+            res.data.anggotaSiaga = mergeFirebaseIntoAnggotaSiagaList(sheetAnggota, fbRes);
+            liveState.lastMergedSig = res.data.anggotaSiaga.map(function(a) {
+              return a.id + '@' + a.lat + ',' + a.lng + '@' + (a.loc_updated_at || '');
+            }).join('|');
+            if (READ_CACHE_ACTIONS[act]) writeJsonLS(offlineCacheKey, { ts: Date.now(), res: res });
+            return res;
+          }).catch(function() {
+            if (READ_CACHE_ACTIONS[act]) writeJsonLS(offlineCacheKey, { ts: Date.now(), res: res });
+            return res;
+          });
+        }
+
+        // Gabungkan koordinat GPS live dari Firebase ke getPimpinanDashboardData (Pimpinan)
         if (act === 'getPimpinanDashboardData' && hasFirebase() && res && res.success && res.data) {
           return handleFirebaseReadPositions().then(function(fbRes) {
             if (fbRes && fbRes.success && fbRes.data && Array.isArray(fbRes.data.anggota) && fbRes.data.anggota.length > 0) {
@@ -879,7 +991,6 @@
     fastLogout: fastLogout
   };
 
-  // Polyfill otomatis google.script.run + tangkap callback getRealtimeSiagaPositions untuk push SSE instan
   function createRunner(onSuccess, onFailure, userObj) {
     return new Proxy({}, {
       get: function(_target, prop) {
@@ -960,7 +1071,7 @@
 })(window);
 
 // ============================================
-// TACTICAL MAP MARKER FACTORY (MULTI-LAYANAN & LIVE PERSONEL — SERAGAM 4 PERAN)
+// TACTICAL MAP MARKER FACTORY v8.1 (SKALA KOMPAK — SERAGAM 4 PERAN)
 // ============================================
 window.MrantasiMarkers = (function() {
   var CAT_MAP = {
@@ -1096,8 +1207,9 @@ window.MrantasiMarkers = (function() {
     var esk = !!options.hasEscalation;
     var isDarurat = !!isQuickFire || !!options.isDarurat;
 
+    // 1. Selesai / Ditolak -> Pin bulat mini (14px / 12px)
     if (st === 'selesai' || st === 'ditolak') {
-      var sz = st === 'ditolak' ? 14 : 16;
+      var sz = st === 'ditolak' ? 12 : 14;
       var fill = st === 'ditolak' ? '#64748b' : (color || '#10b981');
       var doneIcon = st === 'ditolak' ? 'close' : safeIcon;
       return L.divIcon({
@@ -1109,11 +1221,12 @@ window.MrantasiMarkers = (function() {
       });
     }
 
+    // 2. Laporan Aktif -> Ukuran kompak presisi (21–26px)
     var isFireActive = isDarurat && (st === 'menunggu_verifikasi' || st === 'terverifikasi');
     var isHandling = (st === 'ditindaklanjuti');
     var isScheduled = (st === 'terjadwal');
-    var w = isFireActive ? 28 : (isHandling || isScheduled ? 23 : (st === 'terverifikasi' ? 24 : 25));
-    var h = isFireActive ? 34 : (isHandling || isScheduled ? 28 : (st === 'terverifikasi' ? 30 : 32));
+    var w = isFireActive ? 26 : (isHandling || isScheduled ? 21 : (st === 'terverifikasi' ? 22 : 23));
+    var h = isFireActive ? 32 : (isHandling || isScheduled ? 26 : (st === 'terverifikasi' ? 27 : 29));
     var pinColor = color || (isFireActive ? '#dc2626' : (st === 'terverifikasi' ? '#2563eb' : (isScheduled ? '#9333ea' : (isHandling ? '#f59e0b' : '#ef4444'))));
     var radarColor = esk ? '#dc2626' : pinColor;
 
@@ -1171,7 +1284,9 @@ window.MrantasiMarkers = (function() {
     var options = opts || {};
     var l = lembaga || {};
     var isMyHq = !!options.isMyHq;
-    var size = 28;
+    var isSiaga = (l.is_siaga === true || String(l.is_siaga).toLowerCase() === 'true');
+    // Ukuran kompak 20px (23px untuk Markas Anda)
+    var size = isMyHq ? 23 : 20;
     var cat = CAT_MAP[l.kategori_lembaga] || CAT_MAP['Komrel-PB'];
     var logoUrl = toDriveThumb(l.logo_url || '');
 
@@ -1179,22 +1294,24 @@ window.MrantasiMarkers = (function() {
       ? '<img src="' + escAttr(logoUrl) + '" class="mpin-org-img" alt="Logo" onerror="MrantasiMarkers.onLogoErr(this,\'' + cat.bgClass + '\',\'' + cat.icon + '\')" />'
       : '<span class="mpin-org-fallback ' + cat.bgClass + '"><span class="material-icons">' + cat.icon + '</span></span>';
 
+    var siagaHalo = isSiaga ? '<span class="mpin-org-siaga-halo"></span>' : '';
     var hqBadge = isMyHq
       ? '<span class="mpin-org-hq-badge" title="Markas Anda"><span class="material-icons">home</span></span>'
       : '';
-    var cls = 'mpin-org' + (l.is_siaga ? ' is-siaga' : '') + (isMyHq ? ' is-my-hq' : '');
+    var cls = 'mpin-org' + (isSiaga ? ' is-siaga' : '') + (isMyHq ? ' is-my-hq' : '');
 
     return L.divIcon({
       className: 'mrantasi-div-icon',
       html:
         '<div class="' + cls + '" style="width:' + size + 'px;height:' + size + 'px;">' +
+          siagaHalo +
           '<div class="mpin-org-inner">' + inner + '</div>' +
           '<span class="mpin-org-dot"></span>' +
           hqBadge +
         '</div>',
       iconSize: [size, size],
-      iconAnchor: [size / 2, size / 2],
-      popupAnchor: [0, -(size / 2 + 4)]
+      iconAnchor: [Math.round(size / 2), Math.round(size / 2)],
+      popupAnchor: [0, -(Math.round(size / 2) + 4)]
     });
   }
 
@@ -1202,23 +1319,23 @@ window.MrantasiMarkers = (function() {
     if (typeof L === 'undefined') return null;
     var a = anggota || {};
     var initial = escAttr((a.nama || 'S').charAt(0).toUpperCase());
-    var fotoUrl = toDriveThumb(a.foto_url || '');
-    var coreInner = fotoUrl
-      ? '<img src="' + escAttr(fotoUrl) + '" alt="Saya" onerror="MrantasiMarkers.onPersonelPhotoErr(this,\'' + initial + '\')" />'
+    var foto = toDriveThumb(a.foto_url || '');
+    var coreInner = foto
+      ? '<img src="' + escAttr(foto) + '" alt="Saya" onerror="MrantasiMarkers.onPersonelPhotoErr(this,\'' + initial + '\')" />'
       : initial;
 
     return L.divIcon({
       className: 'mrantasi-div-icon',
       html:
-        '<div class="mpin-me-siaga">' +
-          '<span class="mpin-me-radar"></span>' +
-          '<span class="mpin-me-radar r2"></span>' +
-          '<div class="mpin-me-core">' + coreInner + '</div>' +
-          '<span class="mpin-me-tag">Posisi Saya</span>' +
+        '<div class="mpin-self-live" style="width:28px;height:28px;">' +
+          '<span class="mpin-self-pulse"></span>' +
+          '<span class="mpin-self-pulse p2"></span>' +
+          '<div class="mpin-self-core" style="width:24px;height:24px;">' + coreInner + '</div>' +
+          '<span class="mpin-self-tag">Posisi Saya</span>' +
         '</div>',
-      iconSize: [34, 34],
-      iconAnchor: [17, 17],
-      popupAnchor: [0, -20]
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
+      popupAnchor: [0, -17]
     });
   }
 
@@ -1231,19 +1348,20 @@ window.MrantasiMarkers = (function() {
     var inner = foto
       ? '<img src="' + escAttr(foto) + '" alt="Relawan" onerror="MrantasiMarkers.onPersonelPhotoErr(this,\'' + initial + '\')" />'
       : initial;
-    var badgeIcon = isKoord ? 'star' : 'person';
+    var isGps = (p.loc_source !== 'markas');
+    var badgeIcon = isKoord ? 'star' : (isGps ? 'my_location' : 'person');
 
     return L.divIcon({
       className: 'mrantasi-div-icon',
       html:
-        '<div class="mpin-personel-live">' +
+        '<div class="mpin-personel-live' + (isGps ? ' is-gps' : ' is-markas') + '" style="width:22px;height:22px;">' +
           '<span class="mpin-personel-pulse"></span>' +
-          '<div class="mpin-personel-core">' + inner + '</div>' +
+          '<div class="mpin-personel-core" style="width:20px;height:20px;">' + inner + '</div>' +
           '<span class="mpin-personel-badge"><span class="material-icons">' + badgeIcon + '</span></span>' +
         '</div>',
-      iconSize: [28, 28],
-      iconAnchor: [14, 14],
-      popupAnchor: [0, -16]
+      iconSize: [22, 22],
+      iconAnchor: [11, 11],
+      popupAnchor: [0, -13]
     });
   }
 
