@@ -1,4 +1,4 @@
-const CACHE_STATIC = 'mrantasi-shell-v2';
+const CACHE_STATIC = 'mrantasi-shell-v5';
 const CACHE_TILES = 'mrantasi-tiles-v1';
 const SHELL_FILES = [
   './',
@@ -9,7 +9,15 @@ const SHELL_FILES = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_STATIC).then((cache) => cache.addAll(SHELL_FILES).catch(() => {}))
+    caches.open(CACHE_STATIC).then((cache) =>
+      Promise.all(
+        SHELL_FILES.map((url) =>
+          fetch(new Request(url, { cache: 'reload' }))
+            .then((res) => (res && res.ok ? cache.put(url, res) : null))
+            .catch(() => {})
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -57,6 +65,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin === self.location.origin) {
     event.respondWith((async () => {
+      // Network-First untuk navigasi halaman & file JS agar selalu dapat versi terbaru
       if (req.mode === 'navigate') {
         try {
           const netRes = await fetch(req);
@@ -67,12 +76,27 @@ self.addEventListener('fetch', (event) => {
           }
           return cleanRes;
         } catch (e) {
-          const cachedPage = await caches.match(req);
+          const cachedPage = await caches.match(req, { ignoreSearch: true });
           return cachedPage || caches.match('./index.html');
         }
       }
 
-      const hit = await caches.match(req);
+      if (url.pathname.endsWith('.js')) {
+        try {
+          const netRes = await fetch(req.url, { cache: 'no-cache' });
+          const cleanRes = await cleanRedirectResponse(netRes);
+          if (cleanRes && cleanRes.ok) {
+            const cache = await caches.open(CACHE_STATIC);
+            cache.put(req, cleanRes.clone());
+          }
+          return cleanRes;
+        } catch (e) {
+          const cachedJs = await caches.match(req, { ignoreSearch: true });
+          return cachedJs || new Response('', { status: 504 });
+        }
+      }
+
+      const hit = await caches.match(req, { ignoreSearch: true });
       if (hit) return hit;
       const netRes = await fetch(req);
       const cleanRes = await cleanRedirectResponse(netRes);
