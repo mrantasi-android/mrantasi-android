@@ -958,3 +958,307 @@
     }
   });
 })(window);
+
+// ============================================
+// TACTICAL MAP MARKER FACTORY (MULTI-LAYANAN & LIVE PERSONEL — SERAGAM 4 PERAN)
+// ============================================
+window.MrantasiMarkers = (function() {
+  var CAT_MAP = {
+    'Damkarmat':      { bgClass: 'cat-bg-damkarmat', icon: 'local_fire_department' },
+    'TRC BPBD':       { bgClass: 'cat-bg-trc',       icon: 'flash_on' },
+    'Mitra BPBD':     { bgClass: 'cat-bg-mitra',     icon: 'handshake' },
+    'FPRB Kalurahan': { bgClass: 'cat-bg-fprb',      icon: 'account_balance' },
+    'Komrel-PB':      { bgClass: 'cat-bg-komrel',    icon: 'volunteer_activism' }
+  };
+
+  function escAttr(str) {
+    return String(str === null || str === undefined ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+
+  function toDriveThumb(url) {
+    if (!url || typeof url !== 'string') return '';
+    url = url.trim();
+    if (url.indexOf('thumbnail?id=') > -1 || url.indexOf('lh3.googleusercontent.com') > -1) return url;
+    var m = url.match(/\/file\/d\/([^\/\?]+)/) || url.match(/[?&]id=([^&]+)/);
+    return (m && m[1]) ? ('https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w200') : url;
+  }
+
+  function getBencanaIconName(jenis, rumpunOpt) {
+    var j = String(jenis || '').toLowerCase();
+    var r = String(rumpunOpt || '').toLowerCase();
+    if (j.indexOf('kebakaran') > -1 || r === 'kebakaran') return 'local_fire_department';
+    if (j.indexOf('tawon') > -1) return 'pest_control';
+    if (j.indexOf('ular') > -1 || j.indexOf('biawak') > -1 || j.indexOf('kucing') > -1 || j.indexOf('hewan') > -1 || r === 'animal_rescue') return 'pets';
+    if (j.indexOf('cincin') > -1 || j.indexOf('terjebak') > -1 || j.indexOf('terkunci') > -1 || j.indexOf('kecelakaan') > -1 || j.indexOf('pencarian') > -1 || j.indexOf('penyelamatan') > -1 || r === 'human_rescue') return 'health_and_safety';
+    if (j.indexOf('banjir') > -1) return 'water_damage';
+    if (j.indexOf('longsor') > -1) return 'landscape';
+    if (j.indexOf('gempa') > -1) return 'public';
+    if (j.indexOf('angin') > -1 || j.indexOf('puting') > -1) return 'air';
+    if (j.indexOf('pohon') > -1) return 'park';
+    if (j.indexOf('kekeringan') > -1) return 'wb_sunny';
+    if (j.indexOf('tsunami') > -1) return 'waves';
+    if (r === 'lain_lain') return 'support_agent';
+    return 'warning';
+  }
+
+  function hasEscalation(l) {
+    if (!l || !Array.isArray(l.penugasan)) return false;
+    var st = String(l.status || '').toLowerCase();
+    if (st === 'selesai' || st === 'ditolak') return false;
+    return l.penugasan.some(function(t) {
+      return String(t.status_tugas || '').toLowerCase() === 'tidak_dapat_merespons';
+    });
+  }
+
+  function getReportSpec(l) {
+    var item = l || {};
+    var status = String(item.status || 'menunggu_verifikasi').trim().toLowerCase();
+    var rumpun = String(item.rumpun_layanan || '').trim().toLowerCase();
+    var prioritas = String(item.prioritas || '').trim().toLowerCase();
+    var isQuickFire = (item.tipe_laporan === 'cepat_kebakaran');
+    var isDarurat = isQuickFire || prioritas === 'darurat';
+    var esk = hasEscalation(item);
+    var jenis = item.sub_jenis || item.jenisBencana || item.jenis_bencana_nama || 'Kejadian';
+    var iconName = getBencanaIconName(jenis, rumpun);
+
+    var color = '#64748b';
+    var severity = 0;
+    var zIndexOffset = 150;
+
+    if (isDarurat && (status === 'menunggu_verifikasi' || status === 'terverifikasi')) {
+      color = '#dc2626'; severity = 3; zIndexOffset = 820;
+    } else if (status === 'menunggu_verifikasi') {
+      color = (rumpun === 'animal_rescue') ? '#0d9488' : (rumpun === 'human_rescue' ? '#7c3aed' : '#ef4444');
+      severity = (prioritas === 'normal' || prioritas === 'terjadwal') ? 2 : 3;
+      zIndexOffset = 580;
+    } else if (status === 'terverifikasi') {
+      color = '#2563eb'; severity = 3; zIndexOffset = 540;
+    } else if (status === 'terjadwal') {
+      color = '#9333ea'; severity = 2; zIndexOffset = 460;
+    } else if (status === 'ditindaklanjuti') {
+      color = '#f59e0b'; severity = 2; zIndexOffset = esk ? 620 : 400;
+    } else if (status === 'selesai') {
+      color = '#10b981'; severity = 1; zIndexOffset = 150;
+    } else if (status === 'ditolak') {
+      color = '#64748b'; severity = 0; zIndexOffset = 120;
+    }
+
+    return {
+      status: status,
+      rumpun: rumpun || 'bencana',
+      prioritas: prioritas || 'normal',
+      isQuickFire: isQuickFire,
+      isFireActive: isDarurat && (status === 'menunggu_verifikasi' || status === 'terverifikasi'),
+      isDarurat: isDarurat,
+      hasEscalation: esk,
+      jenis: jenis,
+      iconName: iconName,
+      color: color,
+      severity: severity,
+      zIndexOffset: zIndexOffset,
+      isPriorityLayer: isDarurat && (status === 'menunggu_verifikasi' || status === 'terverifikasi')
+    };
+  }
+
+  function resolveStatus(color, statusOrBool) {
+    if (typeof statusOrBool === 'string' && statusOrBool.trim() !== '') {
+      return statusOrBool.trim().toLowerCase();
+    }
+    var c = String(color || '').toLowerCase();
+    if (c === '#10b981' || c === '#059669') return 'selesai';
+    if (c === '#f59e0b' || c === '#d97706') return 'ditindaklanjuti';
+    if (c === '#9333ea' || c === '#7c3aed') return 'terjadwal';
+    if (c === '#2563eb' || c === '#3b82f6') return 'terverifikasi';
+    if (c === '#64748b' || c === '#475569') return 'ditolak';
+    return 'menunggu_verifikasi';
+  }
+
+  function onLogoErr(imgEl, bgClass, iconName) {
+    if (!imgEl || !imgEl.parentElement) return;
+    var span = document.createElement('span');
+    span.className = 'mpin-org-fallback ' + (bgClass || 'cat-bg-komrel');
+    span.innerHTML = '<span class="material-icons">' + escAttr(iconName || 'volunteer_activism') + '</span>';
+    imgEl.parentElement.replaceChild(span, imgEl);
+  }
+
+  function onPersonelPhotoErr(imgEl, initialChar) {
+    if (!imgEl || !imgEl.parentElement) return;
+    imgEl.parentElement.textContent = initialChar || 'R';
+  }
+
+  function createReportPin(color, iconName, statusOrBool, isQuickFire, opts) {
+    if (typeof L === 'undefined') return null;
+    var options = opts || {};
+    var st = resolveStatus(color, statusOrBool);
+    var safeIcon = escAttr(iconName || 'warning');
+    var esk = !!options.hasEscalation;
+    var isDarurat = !!isQuickFire || !!options.isDarurat;
+
+    if (st === 'selesai' || st === 'ditolak') {
+      var sz = st === 'ditolak' ? 14 : 16;
+      var fill = st === 'ditolak' ? '#64748b' : (color || '#10b981');
+      var doneIcon = st === 'ditolak' ? 'close' : safeIcon;
+      return L.divIcon({
+        className: 'mrantasi-div-icon',
+        html: '<div class="mpin-done st-' + escAttr(st) + '" style="--pin-color:' + escAttr(fill) + ';width:' + sz + 'px;height:' + sz + 'px;"><span class="material-icons">' + doneIcon + '</span></div>',
+        iconSize: [sz, sz],
+        iconAnchor: [sz / 2, sz / 2],
+        popupAnchor: [0, -(sz / 2 + 4)]
+      });
+    }
+
+    var isFireActive = isDarurat && (st === 'menunggu_verifikasi' || st === 'terverifikasi');
+    var isHandling = (st === 'ditindaklanjuti');
+    var isScheduled = (st === 'terjadwal');
+    var w = isFireActive ? 28 : (isHandling || isScheduled ? 23 : (st === 'terverifikasi' ? 24 : 25));
+    var h = isFireActive ? 34 : (isHandling || isScheduled ? 28 : (st === 'terverifikasi' ? 30 : 32));
+    var pinColor = color || (isFireActive ? '#dc2626' : (st === 'terverifikasi' ? '#2563eb' : (isScheduled ? '#9333ea' : (isHandling ? '#f59e0b' : '#ef4444'))));
+    var radarColor = esk ? '#dc2626' : pinColor;
+
+    var radarHtml = '';
+    if (isFireActive || esk) {
+      radarHtml = '<span class="mpin-radar"></span><span class="mpin-radar r2"></span>';
+    } else if (st === 'menunggu_verifikasi' || st === 'terverifikasi') {
+      radarHtml = '<span class="mpin-radar"></span>';
+    }
+
+    var badgeHtml = '';
+    if (esk) {
+      badgeHtml = '<span class="mpin-badge badge-esk" title="Kendala / Eskalasi"><span class="material-icons">priority_high</span></span>';
+    } else if (isFireActive) {
+      badgeHtml = '<span class="mpin-badge badge-fire" title="Prioritas Darurat"><span class="material-icons">bolt</span></span>';
+    } else if (isScheduled) {
+      badgeHtml = '<span class="mpin-badge badge-sched" title="Terjadwal"><span class="material-icons">schedule</span></span>';
+    } else if (st === 'terverifikasi') {
+      badgeHtml = '<span class="mpin-badge badge-verif" title="Terverifikasi"><span class="material-icons">check</span></span>';
+    }
+
+    var svg =
+      '<svg class="mpin-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 48" width="' + w + '" height="' + h + '">' +
+        '<path d="M20 2C10.06 2 2 10.06 2 20c0 12.1 15.8 24.3 17.3 25.45a1.15 1.15 0 0 0 1.4 0C22.2 44.3 38 32.1 38 20 38 10.06 29.94 2 20 2z" fill="' + escAttr(pinColor) + '" stroke="#ffffff" stroke-width="2.8"/>' +
+        '<ellipse cx="20" cy="11.5" rx="10" ry="5.2" fill="rgba(255,255,255,0.2)"/>' +
+        '<circle cx="20" cy="19.2" r="11.2" fill="rgba(15,23,42,0.16)" stroke="rgba(255,255,255,0.5)" stroke-width="1.3"/>' +
+      '</svg>';
+
+    var cls = 'mpin-report st-' + escAttr(st) + (isFireActive ? ' is-quick-fire' : '') + (esk ? ' is-escalated' : '');
+    return L.divIcon({
+      className: 'mrantasi-div-icon',
+      html:
+        '<div class="' + cls + '" style="--pin-color:' + escAttr(radarColor) + ';width:' + w + 'px;height:' + h + 'px;">' +
+          radarHtml + svg +
+          '<span class="material-icons mpin-icon">' + safeIcon + '</span>' +
+          badgeHtml +
+          '<span class="mpin-anchor-dot"></span>' +
+        '</div>',
+      iconSize: [w, h],
+      iconAnchor: [Math.round(w / 2), h],
+      popupAnchor: [0, -(h - 2)]
+    });
+  }
+
+  function createReportPinFromLaporan(l) {
+    var spec = getReportSpec(l);
+    return createReportPin(spec.color, spec.iconName, spec.status, spec.isQuickFire, {
+      hasEscalation: spec.hasEscalation,
+      isDarurat: spec.isDarurat
+    });
+  }
+
+  function createOrgPin(lembaga, opts) {
+    if (typeof L === 'undefined') return null;
+    var options = opts || {};
+    var l = lembaga || {};
+    var isMyHq = !!options.isMyHq;
+    var size = 28;
+    var cat = CAT_MAP[l.kategori_lembaga] || CAT_MAP['Komrel-PB'];
+    var logoUrl = toDriveThumb(l.logo_url || '');
+
+    var inner = logoUrl
+      ? '<img src="' + escAttr(logoUrl) + '" class="mpin-org-img" alt="Logo" onerror="MrantasiMarkers.onLogoErr(this,\'' + cat.bgClass + '\',\'' + cat.icon + '\')" />'
+      : '<span class="mpin-org-fallback ' + cat.bgClass + '"><span class="material-icons">' + cat.icon + '</span></span>';
+
+    var hqBadge = isMyHq
+      ? '<span class="mpin-org-hq-badge" title="Markas Anda"><span class="material-icons">home</span></span>'
+      : '';
+    var cls = 'mpin-org' + (l.is_siaga ? ' is-siaga' : '') + (isMyHq ? ' is-my-hq' : '');
+
+    return L.divIcon({
+      className: 'mrantasi-div-icon',
+      html:
+        '<div class="' + cls + '" style="width:' + size + 'px;height:' + size + 'px;">' +
+          '<div class="mpin-org-inner">' + inner + '</div>' +
+          '<span class="mpin-org-dot"></span>' +
+          hqBadge +
+        '</div>',
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
+      popupAnchor: [0, -(size / 2 + 4)]
+    });
+  }
+
+  function createSelfLivePin(anggota) {
+    if (typeof L === 'undefined') return null;
+    var a = anggota || {};
+    var initial = escAttr((a.nama || 'S').charAt(0).toUpperCase());
+    var fotoUrl = toDriveThumb(a.foto_url || '');
+    var coreInner = fotoUrl
+      ? '<img src="' + escAttr(fotoUrl) + '" alt="Saya" onerror="MrantasiMarkers.onPersonelPhotoErr(this,\'' + initial + '\')" />'
+      : initial;
+
+    return L.divIcon({
+      className: 'mrantasi-div-icon',
+      html:
+        '<div class="mpin-me-siaga">' +
+          '<span class="mpin-me-radar"></span>' +
+          '<span class="mpin-me-radar r2"></span>' +
+          '<div class="mpin-me-core">' + coreInner + '</div>' +
+          '<span class="mpin-me-tag">Posisi Saya</span>' +
+        '</div>',
+      iconSize: [34, 34],
+      iconAnchor: [17, 17],
+      popupAnchor: [0, -20]
+    });
+  }
+
+  function createPersonelLivePin(personel) {
+    if (typeof L === 'undefined') return null;
+    var p = personel || {};
+    var isKoord = String(p.tipe || '').toLowerCase() === 'koordinator';
+    var initial = escAttr((p.nama || (isKoord ? 'K' : 'R')).charAt(0).toUpperCase());
+    var foto = toDriveThumb(p.foto_url || '');
+    var inner = foto
+      ? '<img src="' + escAttr(foto) + '" alt="Relawan" onerror="MrantasiMarkers.onPersonelPhotoErr(this,\'' + initial + '\')" />'
+      : initial;
+    var badgeIcon = isKoord ? 'star' : 'person';
+
+    return L.divIcon({
+      className: 'mrantasi-div-icon',
+      html:
+        '<div class="mpin-personel-live">' +
+          '<span class="mpin-personel-pulse"></span>' +
+          '<div class="mpin-personel-core">' + inner + '</div>' +
+          '<span class="mpin-personel-badge"><span class="material-icons">' + badgeIcon + '</span></span>' +
+        '</div>',
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
+      popupAnchor: [0, -16]
+    });
+  }
+
+  return {
+    getBencanaIconName: getBencanaIconName,
+    getReportSpec: getReportSpec,
+    getReportStyle: getReportSpec,
+    createReportPin: createReportPin,
+    createReportPinFromLaporan: createReportPinFromLaporan,
+    createOrgPin: createOrgPin,
+    createSelfLivePin: createSelfLivePin,
+    createMyPositionPin: createSelfLivePin,
+    createPersonelLivePin: createPersonelLivePin,
+    createKoordinatorLivePin: createPersonelLivePin,
+    onLogoErr: onLogoErr,
+    onPersonelPhotoErr: onPersonelPhotoErr
+  };
+})();
