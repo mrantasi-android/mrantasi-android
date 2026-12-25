@@ -1,13 +1,8 @@
-const CACHE_STATIC = 'mrantasi-shell-v1';
+const CACHE_STATIC = 'mrantasi-shell-v2';
 const CACHE_TILES = 'mrantasi-tiles-v1';
 const SHELL_FILES = [
   './',
   './index.html',
-  './laporan.html',
-  './dashboard.html',
-  './anggota-dashboard.html',
-  './admin.html',
-  './pimpinan.html',
   './js/config.js',
   './js/api-client.js'
 ];
@@ -28,15 +23,23 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+async function cleanRedirectResponse(res) {
+  if (!res || !res.redirected) return res;
+  const buf = await res.arrayBuffer();
+  return new Response(buf, {
+    status: res.status,
+    statusText: res.statusText,
+    headers: res.headers
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Jangan intercept API Proxy atau Firebase Live Tracking
   if (url.hostname.includes('api.mrantasi.my.id') || url.hostname.includes('firebase')) return;
 
-  // Cache tile peta OSM/Esri yang sudah pernah dibuka agar peta tetap terlihat saat offline
   if (url.hostname.includes('tile.openstreetmap.org') || url.hostname.includes('arcgisonline.com')) {
     event.respondWith(
       caches.open(CACHE_TILES).then((cache) =>
@@ -52,18 +55,32 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // File lokal & vendor: Cache-First agar loading seketika
   if (url.origin === self.location.origin) {
-    event.respondWith(
-      caches.match(req).then((hit) =>
-        hit || fetch(req).then((res) => {
-          if (res && res.ok) {
-            const clone = res.clone();
-            caches.open(CACHE_STATIC).then((c) => c.put(req, clone));
+    event.respondWith((async () => {
+      if (req.mode === 'navigate') {
+        try {
+          const netRes = await fetch(req);
+          const cleanRes = await cleanRedirectResponse(netRes);
+          if (cleanRes && cleanRes.ok) {
+            const cache = await caches.open(CACHE_STATIC);
+            cache.put(req, cleanRes.clone());
           }
-          return res;
-        }).catch(() => caches.match('./index.html'))
-      )
-    );
+          return cleanRes;
+        } catch (e) {
+          const cachedPage = await caches.match(req);
+          return cachedPage || caches.match('./index.html');
+        }
+      }
+
+      const hit = await caches.match(req);
+      if (hit) return hit;
+      const netRes = await fetch(req);
+      const cleanRes = await cleanRedirectResponse(netRes);
+      if (cleanRes && cleanRes.ok) {
+        const cache = await caches.open(CACHE_STATIC);
+        cache.put(req, cleanRes.clone());
+      }
+      return cleanRes;
+    })());
   }
 });
