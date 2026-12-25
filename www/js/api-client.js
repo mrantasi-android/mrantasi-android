@@ -1,11 +1,12 @@
 /**
- * MRANTASI Client Engine v3.1
+ * MRANTASI Client Engine v3.2
  * - Cloudflare Worker API Proxy (api.mrantasi.my.id)
- * - Firebase Real-Time Stream (EventSource / SSE < 2 detik) tersinkron ke Peta Admin, Lembaga, & Pimpinan
- * - Fast GPS Streamer (kirim tiap pindah >= 5m / 1.5 dtk saat status SIAGA)
- * - Zero-PII Firebase (tanpa nomor HP/WA di Firebase; kontak dipadankan lokal dari sesi login)
- * - Offline Cache & Auto-Sync Queue + Android Back Button
- * - Tactical Map Marker Factory v8.1 (Skala Kompak: Lembaga 20px, Personel 22px, Laporan 21-26px)
+ * - Firebase Real-Time Stream (SSE kurang dari 2 detik) + Anti-Bounce saat Non-Siaga
+ * - Fast GPS Streamer (kirim tiap pindah >= 5m / 1.5 dtk saat SIAGA)
+ * - Zero-PII Firebase (tanpa nomor HP di Firebase; kontak dipadankan lokal dari sesi login)
+ * - Auto-Repair Foto Google Drive (no-referrer + fallback thumbnail/lh3 + avatar inisial)
+ * - Smart Android Back Button (tutup fullscreen/modal -> kembali tab utama -> tekan 2x untuk keluar TANPA logout)
+ * - Tactical Map Marker Factory v8.1 (Skala Kompak)
  */
 (function(global) {
   var cfgSrc = global.MRANTASI_CONFIG || {};
@@ -21,6 +22,7 @@
     OFFLINE_QUEUE_KEY: 'mrantasi_offline_queue_v1',
     LIVE_PROFILE_KEY: 'mrantasi_live_profile_v1',
     LIVE_TTL_MS: 12 * 60 * 60 * 1000,
+    REMOVED_TTL_MS: 5 * 60 * 1000,
     GPS_MIN_INTERVAL_MS: 1500,
     GPS_MIN_MOVE_METERS: 5,
     GPS_HEARTBEAT_MS: 15000
@@ -52,7 +54,6 @@
     updateStatusPenugasan: 1, updateMyAnggotaKesiapan: 1, updateStatusKesiapan: 1
   };
 
-  // State Real-Time Stream (SSE), Direktori Kontak Terotentikasi, & Fast GPS
   var liveState = {
     es: null,
     scopedPath: '',
@@ -60,6 +61,8 @@
     ready: false,
     store: {},
     baseAnggotaSiaga: [],
+    knownFbIds: {},
+    removedIds: {},
     lastMergedSig: '',
     reconnectTimer: null,
     notifyTimer: null,
@@ -76,6 +79,8 @@
     lastLat: 0,
     lastLng: 0
   };
+
+  var lastBackPressTs = 0;
 
   function hasFirebase() {
     return !!(
@@ -97,6 +102,25 @@
     var s = String(url || '').trim();
     if (!s || (s.indexOf('https://') !== 0 && s.indexOf('http://') !== 0)) return '';
     return s.substring(0, maxLen || 350);
+  }
+
+  function extractDriveFileId(url) {
+    var s = String(url || '').trim();
+    if (!s) return '';
+    var m =
+      s.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/) ||
+      s.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]{10,})/) ||
+      s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+    return (m && m[1]) ? m[1] : '';
+  }
+
+  function toReliableDriveImgUrl(url, size) {
+    var s = String(url || '').trim();
+    if (!s) return '';
+    if (s.indexOf('data:image/') === 0) return s;
+    var fid = extractDriveFileId(s);
+    if (fid) return 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w' + (size || 400);
+    return s;
   }
 
   function readJsonLS(key, fallback) {
@@ -160,7 +184,45 @@
   }
 
   // ============================================
-  // DIREKTORI KONTAK LOKAL (HANYA DARI RESPONS TEROTENTIKASI)
+  // ANTI-BOUNCE TRACKER (HAPUS INSTAN SAAT NON-SIAGA)
+  // ============================================
+  function markIdRemoved(personId) {
+    var id = String(personId || '').trim();
+    if (!id) return;
+    liveState.removedIds[id] = Date.now();
+    delete liveState.knownFbIds[id];
+    if (Array.isArray(liveState.baseAnggotaSiaga) && liveState.baseAnggotaSiaga.length > 0) {
+      liveState.baseAnggotaSiaga = liveState.baseAnggotaSiaga.filter(function(item) {
+        return !item || (String(item.id) !== id && safeFbKey(item.id) !== id);
+      });
+    }
+  }
+
+  function isRecentlyRemoved(personId) {
+    var id = String(personId || '').trim();
+    if (!id) return false;
+    var ts = liveState.removedIds[id] || liveState.removedIds[safeFbKey(id)];
+    if (!ts) return false;
+    if ((Date.now() - ts) > CONFIG.REMOVED_TTL_MS) {
+      delete liveState.removedIds[id];
+      delete liveState.removedIds[safeFbKey(id)];
+      return false;
+    }
+    return true;
+  }
+
+  function clearRemovedIfNewer(personId, updatedTs) {
+    var id = String(personId || '').trim();
+    var ts = liveState.removedIds[id] || liveState.removedIds[safeFbKey(id)];
+    if (!ts) return;
+    if (!updatedTs || Number(updatedTs) > ts) {
+      delete liveState.removedIds[id];
+      delete liveState.removedIds[safeFbKey(id)];
+    }
+  }
+
+  // ============================================
+  // DIREKTORI KONTAK LOKAL & NORMALISASI FOTO PROFIL
   // ============================================
   function indexContactsFromAuthResponse(action, res) {
     if (!res || !res.success || !res.data) return;
@@ -209,6 +271,8 @@
     if (action === 'getMyAnggotaDashboardData' && res.data.anggota) {
       var a = res.data.anggota, l = res.data.lembaga || {};
       var kp = res.data.kesiapanPribadi || {};
+      if (a.foto_url) a.foto_url = toReliableDriveImgUrl(a.foto_url, 400);
+      if (l.logo_url) l.logo_url = toReliableDriveImgUrl(l.logo_url, 200);
       mergeLiveProfile({
         anggota_id: String(a.id || ''),
         lembaga_id: String(l.id || a.lembaga_id || ''),
@@ -223,6 +287,7 @@
       else stopFastGpsStreamer();
     } else if (action === 'getCurrentUserInfo' && res.data.lembaga) {
       var lmb = res.data.lembaga;
+      if (lmb.logo_url) lmb.logo_url = toReliableDriveImgUrl(lmb.logo_url, 200);
       mergeLiveProfile({
         lembaga_id: String(lmb.id || res.data.lembagaId || ''),
         lembaga_nama: String(lmb.nama || ''),
@@ -241,7 +306,7 @@
   }
 
   // ============================================
-  // PENGIRIM GPS CEPAT (HP PETUGAS -> FIREBASE < 2 DETIK, 0% NO HP)
+  // PENGIRIM GPS CEPAT (HP PETUGAS -> FIREBASE, 0% NO HP)
   // ============================================
   function handleFirebaseWriteLocation(tipe, lat, lng, accuracy) {
     var numLat = parseFloat(lat), numLng = parseFloat(lng);
@@ -298,6 +363,7 @@
       };
     }
 
+    clearRemovedIfNewer(pid, nowTs);
     gpsStreamer.lastSentTs = nowTs;
     gpsStreamer.lastLat = record.lat;
     gpsStreamer.lastLng = record.lng;
@@ -353,7 +419,7 @@
   }
 
   // ============================================
-  // PENGGABUNGAN KOORDINAT LIVE FIREBASE KE ANGGOTA SIAGA (ADMIN, LEMBAGA, PIMPINAN)
+  // PENGGABUNGAN KOORDINAT LIVE FIREBASE (ANTI-LOMPAT KE MARKAS)
   // ============================================
   function getViewerScopePath() {
     var role = String(localStorage.getItem('user_role') || '').toLowerCase();
@@ -373,6 +439,7 @@
     (Array.isArray(baseList) ? baseList : []).forEach(function(item) {
       if (!item || !item.id) return;
       var k = String(item.id);
+      if (isRecentlyRemoved(k)) return; // Cegah pin kembali ke markas/titik lama setelah dihapus di Firebase
       byId[k] = Object.assign({}, item);
       order.push(k);
     });
@@ -384,6 +451,9 @@
       if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) return;
 
       var k = String(fb.id);
+      clearRemovedIfNewer(k, fb.updated_ts);
+      if (isRecentlyRemoved(k)) return;
+
       var existing = byId[k];
       if (existing) {
         byId[k] = Object.assign({}, existing, {
@@ -420,8 +490,29 @@
     return order.map(function(k) { return byId[k]; });
   }
 
+  function extractAllPersonIdsFromStore(storeObj, isScoped) {
+    var ids = {};
+    var scanOrg = function(org) {
+      if (!org || typeof org !== 'object') return;
+      Object.keys(org).forEach(function(k) {
+        var it = org[k];
+        if (it && typeof it === 'object' && it.lat && it.lng) {
+          ids[String(it.id || k)] = it.updated_ts || Date.now();
+        }
+      });
+    };
+    if (isScoped) scanOrg(storeObj);
+    else if (storeObj && typeof storeObj === 'object') {
+      Object.keys(storeObj).forEach(function(orgKey) { scanOrg(storeObj[orgKey]); });
+    }
+    return ids;
+  }
+
   function applyFirebaseEventToStore(pathStr, val, isPatch) {
+    var isScoped = !!liveState.scopedPath;
+    var prevIds = extractAllPersonIdsFromStore(liveState.store, isScoped);
     var cleanPath = String(pathStr || '/').replace(/^\/+|\/+$/g, '');
+
     if (!cleanPath) {
       if (isPatch && val && typeof val === 'object') {
         Object.keys(val).forEach(function(k) {
@@ -431,32 +522,42 @@
       } else {
         liveState.store = (val && typeof val === 'object') ? val : {};
       }
-      return;
-    }
-
-    var parts = cleanPath.split('/');
-    var cur = liveState.store;
-    for (var i = 0; i < parts.length - 1; i++) {
-      var seg = parts[i];
-      if (!cur[seg] || typeof cur[seg] !== 'object') {
-        if (val === null) return;
-        cur[seg] = {};
-      }
-      cur = cur[seg];
-    }
-
-    var last = parts[parts.length - 1];
-    if (val === null) {
-      delete cur[last];
-    } else if (isPatch && typeof val === 'object') {
-      if (!cur[last] || typeof cur[last] !== 'object') cur[last] = {};
-      Object.keys(val).forEach(function(k) {
-        if (val[k] === null) delete cur[last][k];
-        else cur[last][k] = val[k];
-      });
     } else {
-      cur[last] = val;
+      var parts = cleanPath.split('/');
+      var cur = liveState.store;
+      for (var i = 0; i < parts.length - 1; i++) {
+        var seg = parts[i];
+        if (!cur[seg] || typeof cur[seg] !== 'object') {
+          if (val === null) return;
+          cur[seg] = {};
+        }
+        cur = cur[seg];
+      }
+      var last = parts[parts.length - 1];
+      if (val === null) {
+        delete cur[last];
+        if ((isScoped && parts.length === 1) || (!isScoped && parts.length === 2)) {
+          markIdRemoved(last);
+        }
+      } else if (isPatch && typeof val === 'object') {
+        if (!cur[last] || typeof cur[last] !== 'object') cur[last] = {};
+        Object.keys(val).forEach(function(k) {
+          if (val[k] === null) delete cur[last][k];
+          else cur[last][k] = val[k];
+        });
+      } else {
+        cur[last] = val;
+      }
     }
+
+    var nextIds = extractAllPersonIdsFromStore(liveState.store, isScoped);
+    Object.keys(prevIds).forEach(function(oldId) {
+      if (!nextIds[oldId]) markIdRemoved(oldId);
+    });
+    Object.keys(nextIds).forEach(function(newId) {
+      liveState.knownFbIds[newId] = true;
+      clearRemovedIfNewer(newId, nextIds[newId]);
+    });
   }
 
   function buildPositionsResponseFromRaw(raw, isOrgScoped) {
@@ -504,26 +605,22 @@
     if (sig === liveState.lastMergedSig) return;
     liveState.lastMergedSig = sig;
 
-    // Sinkronkan cache peta lokal agar fungsi render peta selalu baca koordinat terbaru
     var mapCache = getCachedData(sessionStorage, CONFIG.MAP_CACHE_KEY, CONFIG.MAP_CACHE_TTL_MS);
     if (mapCache && typeof mapCache === 'object') {
       mapCache.anggotaSiaga = mergedAnggota;
       setCachedData(sessionStorage, CONFIG.MAP_CACHE_KEY, mapCache);
     }
 
-    // 1. Peta Admin Pusdalops (Admin.html)
     if (typeof global.renderAdminPersonelLiveMarkers === 'function') {
       global.allAnggotaSiagaPeta = mergedAnggota;
       try { global.renderAdminPersonelLiveMarkers(); } catch (e) {}
     }
 
-    // 2. Peta Koordinator Lembaga (Dashboard.html)
     if (typeof global.renderDashPersonelLiveMarkers === 'function') {
       global.allDashAnggotaSiaga = mergedAnggota;
       try { global.renderDashPersonelLiveMarkers(); } catch (e) {}
     }
 
-    // 3. Peta Pimpinan (Pimpinan.html)
     if (global.pimpinanData && typeof global.pimpinanData === 'object' && resp && resp.data && Array.isArray(resp.data.anggota)) {
       global.pimpinanData.personelSiagaLive = resp.data.anggota.map(function(a) {
         return {
@@ -542,8 +639,6 @@
     if (liveState.notifyTimer) clearTimeout(liveState.notifyTimer);
     liveState.notifyTimer = setTimeout(function() {
       var resp = buildPositionsResponseFromRaw(liveState.store, !!liveState.scopedPath);
-
-      // Dorong langsung ke Peta Admin, Dashboard Lembaga, & Pimpinan (< 2 detik)
       pushMergedLiveToActiveMaps(resp);
 
       liveState.listeners.forEach(function(fn) {
@@ -576,7 +671,7 @@
           break;
         }
       }
-    }, 220);
+    }, 180);
   }
 
   function startRealtimeStream() {
@@ -665,13 +760,39 @@
       liveState.store = (raw && typeof raw === 'object') ? raw : {};
       liveState.scopedPath = scope;
       liveState.ready = true;
+      var ids = extractAllPersonIdsFromStore(liveState.store, !!scope);
+      Object.keys(ids).forEach(function(k) { liveState.knownFbIds[k] = true; });
       return buildPositionsResponseFromRaw(liveState.store, !!scope);
     });
   }
 
   // ============================================
-  // OFFLINE BANNER & AUTO-SYNC QUEUE
+  // OFFLINE BANNER, TOAST BACK, & AUTO-SYNC QUEUE
   // ============================================
+  function showMiniNativeToast(text) {
+    try {
+      var id = 'mrantasiNativeToast';
+      var el = document.getElementById(id);
+      if (!el && document.body) {
+        el = document.createElement('div');
+        el.id = id;
+        el.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:99999;background:rgba(15,23,42,0.94);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);border-radius:999px;padding:9px 18px;font-size:13px;font-weight:600;font-family:Inter,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,0.4);max-width:88vw;text-align:center;transition:opacity 0.2s;';
+        document.body.appendChild(el);
+      }
+      if (el) {
+        el.textContent = text;
+        el.style.opacity = '1';
+        clearTimeout(el._t);
+        el._t = setTimeout(function() {
+          if (el) {
+            el.style.opacity = '0';
+            setTimeout(function() { if (el && el.parentNode) el.parentNode.removeChild(el); }, 220);
+          }
+        }, 1900);
+      }
+    } catch (e) {}
+  }
+
   function showOfflineBanner(show, customText) {
     try {
       var id = 'mrantasiOfflineBanner';
@@ -739,13 +860,97 @@
   }
 
   // ============================================
+  // AUTO-REPAIR FOTO GOOGLE DRIVE DI ANDROID WEBVIEW
+  // ============================================
+  function attachDriveImgFix(img) {
+    if (!img || img.nodeName !== 'IMG') return;
+    var rawSrc = img.getAttribute('src') || '';
+    if (!rawSrc || rawSrc.indexOf('data:') === 0) return;
+
+    var fid = extractDriveFileId(rawSrc);
+    if (!fid) return;
+
+    if (!img.getAttribute('referrerpolicy')) {
+      img.setAttribute('referrerpolicy', 'no-referrer');
+      img.referrerPolicy = 'no-referrer';
+    }
+
+    if (!img.dataset.mrDriveFixBound) {
+      img.dataset.mrDriveFixBound = '1';
+      img.dataset.mrDriveId = fid;
+      img.dataset.mrDriveStage = '0';
+
+      img.addEventListener('error', function() {
+        var id = img.dataset.mrDriveId;
+        var stage = parseInt(img.dataset.mrDriveStage || '0', 10);
+        if (id && stage === 0) {
+          img.dataset.mrDriveStage = '1';
+          img.referrerPolicy = 'no-referrer';
+          img.src = 'https://lh3.googleusercontent.com/d/' + id + '=w400';
+        } else if (id && stage === 1) {
+          img.dataset.mrDriveStage = '2';
+          img.referrerPolicy = 'no-referrer';
+          img.src = 'https://drive.google.com/thumbnail?id=' + id + '&sz=w200';
+        } else {
+          img.style.display = 'none';
+          var par = img.parentElement;
+          if (par && (par.classList.contains('kta-photo') || par.id === 'ktaPhoto' || par.id === 'myFotoPreview' || par.classList.contains('logo-preview-circle'))) {
+            if (!par.querySelector('.mr-ava-fallback')) {
+              var prof = getLiveProfile();
+              var initial = String((prof && prof.nama) || 'R').trim().charAt(0).toUpperCase() || 'R';
+              var sp = document.createElement('span');
+              sp.className = 'mr-ava-fallback';
+              sp.style.cssText = 'display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-weight:800;font-size:1.75rem;color:#ffffff;';
+              sp.textContent = initial;
+              par.appendChild(sp);
+            }
+          }
+        }
+      });
+
+      // Ubah langsung URL Drive lama (uc?export=view / file/d) ke thumbnail + no-referrer
+      if (rawSrc.indexOf('drive.google.com/uc') > -1 || rawSrc.indexOf('drive.google.com/file/d/') > -1) {
+        img.src = 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w400';
+      } else if (img.complete && img.naturalWidth === 0) {
+        img.dataset.mrDriveStage = '1';
+        img.src = 'https://lh3.googleusercontent.com/d/' + fid + '=w400';
+      }
+    }
+  }
+
+  function startDriveImageObserver() {
+    try {
+      var scan = function(root) {
+        if (!root) return;
+        if (root.nodeName === 'IMG') attachDriveImgFix(root);
+        else if (root.querySelectorAll) {
+          var imgs = root.querySelectorAll('img');
+          for (var i = 0; i < imgs.length; i++) attachDriveImgFix(imgs[i]);
+        }
+      };
+      scan(document.body);
+      if (typeof MutationObserver === 'function' && document.body) {
+        var obs = new MutationObserver(function(muts) {
+          muts.forEach(function(m) {
+            if (m.type === 'attributes' && m.target && m.target.nodeName === 'IMG') {
+              attachDriveImgFix(m.target);
+            } else if (m.addedNodes) {
+              for (var i = 0; i < m.addedNodes.length; i++) scan(m.addedNodes[i]);
+            }
+          });
+        });
+        obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+      }
+    } catch (e) {}
+  }
+
+  // ============================================
   // UNIVERSAL CALL DISPATCHER
   // ============================================
   function call(action) {
     var act = String(action || '').trim();
     var args = Array.prototype.slice.call(arguments, 1);
 
-    // 1. Jalur Real-Time Firebase untuk Live Tracking (0 beban Sheets & 0% No HP)
     if (hasFirebase()) {
       if (act === 'updateMyAnggotaLocation') {
         startFastGpsStreamer('anggota');
@@ -772,6 +977,8 @@
           var pA = getLiveProfile(), bA = readJsonLS('mrantasi_user_bootstrap', {}) || {};
           var lidA = safeFbKey(pA.lembaga_id || bA.lembagaId || '');
           var aidA = safeFbKey(pA.anggota_id || bA.anggotaId || '');
+          if (aidA) markIdRemoved(aidA);
+          try { sessionStorage.removeItem(CONFIG.MAP_CACHE_KEY); } catch (e) {}
           if (lidA && aidA) fbDelete(lidA + '/' + aidA);
         }
       }
@@ -789,21 +996,24 @@
           if (optK.lat && optK.lng) handleFirebaseWriteLocation('koordinator', optK.lat, optK.lng, optK.accuracy || 0).catch(function() {});
         } else {
           stopFastGpsStreamer();
-          if (lidK) fbDelete(lidK + '/' + safeFbKey('KOORD-' + lidK));
+          if (lidK) {
+            markIdRemoved(safeFbKey('KOORD-' + lidK));
+            fbDelete(lidK + '/' + safeFbKey('KOORD-' + lidK));
+          }
         }
       }
     }
 
-    // 2. Jalur REST Proxy Cloudflare -> GAS (Cache + Antrean Offline + Merge Firebase)
     var offlineCacheKey = 'mr_oc_' + act;
     return rawRestPost(act, args)
       .then(function(res) {
         showOfflineBanner(false);
         sniffProfileFromResponse(act, res);
 
-        // Gabungkan koordinat GPS live dari Firebase ke getAllDataUntukPeta (Admin & Dashboard Lembaga)
         if (act === 'getAllDataUntukPeta' && hasFirebase() && res && res.success && res.data) {
-          var sheetAnggota = Array.isArray(res.data.anggotaSiaga) ? res.data.anggotaSiaga.slice() : [];
+          var sheetAnggota = Array.isArray(res.data.anggotaSiaga)
+            ? res.data.anggotaSiaga.filter(function(item) { return item && !isRecentlyRemoved(item.id); })
+            : [];
           liveState.baseAnggotaSiaga = sheetAnggota;
           return handleFirebaseReadPositions().then(function(fbRes) {
             res.data.anggotaSiaga = mergeFirebaseIntoAnggotaSiagaList(sheetAnggota, fbRes);
@@ -818,17 +1028,18 @@
           });
         }
 
-        // Gabungkan koordinat GPS live dari Firebase ke getPimpinanDashboardData (Pimpinan)
         if (act === 'getPimpinanDashboardData' && hasFirebase() && res && res.success && res.data) {
           return handleFirebaseReadPositions().then(function(fbRes) {
-            if (fbRes && fbRes.success && fbRes.data && Array.isArray(fbRes.data.anggota) && fbRes.data.anggota.length > 0) {
-              res.data.personelSiagaLive = fbRes.data.anggota.map(function(a) {
-                return {
-                  id: a.id, nama: a.nama, jabatan: a.jabatan, lembaga_id: a.lembaga_id,
-                  lembaga_nama: a.lembaga_nama, no_hp: a.kontak || '', foto_url: a.foto_url,
-                  lat: a.lat, lng: a.lng, updated_at: a.loc_updated_at
-                };
-              });
+            if (fbRes && fbRes.success && fbRes.data && Array.isArray(fbRes.data.anggota)) {
+              res.data.personelSiagaLive = fbRes.data.anggota
+                .filter(function(a) { return a && !isRecentlyRemoved(a.id); })
+                .map(function(a) {
+                  return {
+                    id: a.id, nama: a.nama, jabatan: a.jabatan, lembaga_id: a.lembaga_id,
+                    lembaga_nama: a.lembaga_nama, no_hp: a.kontak || '', foto_url: a.foto_url,
+                    lat: a.lat, lng: a.lng, updated_at: a.loc_updated_at
+                  };
+                });
             }
             if (READ_CACHE_ACTIONS[act]) writeJsonLS(offlineCacheKey, { ts: Date.now(), res: res });
             return res;
@@ -961,12 +1172,95 @@
       var p = getLiveProfile(), b = readJsonLS('mrantasi_user_bootstrap', {}) || {};
       var lid = safeFbKey(p.lembaga_id || b.lembagaId || '');
       var aid = safeFbKey(p.anggota_id || b.anggotaId || '');
-      if (lid && aid) fbDelete(lid + '/' + aid);
-      if (lid && String(localStorage.getItem('user_role') || '') === 'relawan') fbDelete(lid + '/' + safeFbKey('KOORD-' + lid));
+      if (lid && aid) { markIdRemoved(aid); fbDelete(lid + '/' + aid); }
+      if (lid && String(localStorage.getItem('user_role') || '') === 'relawan') {
+        markIdRemoved(safeFbKey('KOORD-' + lid));
+        fbDelete(lid + '/' + safeFbKey('KOORD-' + lid));
+      }
     }
     clearSession();
     if (token) rawRestPost('logout', [token]).catch(function() {});
     smoothNavigate('login', { logged_out: '1' });
+  }
+
+  // ============================================
+  // SMART ANDROID HARDWARE BACK BUTTON (TIDAK PERNAH LOGOUT)
+  // ============================================
+  function handleAndroidBackButton(ev) {
+    // 1. Jika peta sedang fullscreen, keluar dari fullscreen dulu
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(function() {});
+      return;
+    }
+    var fsEl = document.querySelector('.mr-map-fs-box, .is-fullscreen, .map-fullscreen, .ang-map-fullscreen');
+    if (fsEl || document.body.classList.contains('mrantasi-map-fs-active')) {
+      if (typeof global.mrantasiExitAnyMapFullscreen === 'function') {
+        global.mrantasiExitAnyMapFullscreen();
+      } else {
+        if (fsEl) fsEl.classList.remove('mr-map-fs-box', 'is-fullscreen', 'map-fullscreen', 'ang-map-fullscreen');
+        document.body.classList.remove('mrantasi-map-fs-active');
+      }
+      return;
+    }
+
+    // 2. Jika ada lightbox atau modal terbuka, tutup modalnya saja
+    var lb = document.getElementById('asmPhotoLightbox');
+    if (lb && lb.style.display && lb.style.display !== 'none') {
+      lb.style.display = 'none';
+      return;
+    }
+    var activeModals = document.querySelectorAll('.modal.active, .asm-modal-overlay.active, .modal-overlay.active, .sidebar.open, .mobile-sidebar.open');
+    if (activeModals && activeModals.length > 0) {
+      for (var i = 0; i < activeModals.length; i++) {
+        activeModals[i].classList.remove('active', 'open');
+      }
+      return;
+    }
+
+    var path = (window.location.pathname || '').toLowerCase();
+    var isDashboardPage =
+      path.indexOf('anggota-dashboard') > -1 ||
+      path.indexOf('dashboard') > -1 ||
+      path.indexOf('admin') > -1 ||
+      path.indexOf('pimpinan') > -1;
+    var isHomePortal = path === '/' || path.endsWith('/index.html') || path.endsWith('/login.html');
+
+    // 3. Jika sedang di halaman Dashboard (sudah login), kembalikan ke tab utama dulu
+    if (isDashboardPage) {
+      var activeNonHomeTab = document.querySelector('.ang-tab-pane.active:not(#tab-profil), .tab-content.active:not(#tab-overview):not(#tab-profil):not(#tab-status)');
+      if (activeNonHomeTab) {
+        var firstTabBtn = document.querySelector('.ang-tab-btn, .nav-item[data-tab], .sidebar-nav button, .sidebar-menu button');
+        if (firstTabBtn) {
+          firstTabBtn.click();
+          return;
+        }
+      }
+      // Sudah di tab utama: konfirmasi tekan 2x untuk keluar aplikasi (sesi login TETAP tersimpan)
+      var now = Date.now();
+      if ((now - lastBackPressTs) < 2000) {
+        global.Capacitor.Plugins.App.exitApp();
+      } else {
+        lastBackPressTs = now;
+        showMiniNativeToast('Tekan kembali sekali lagi untuk keluar aplikasi');
+      }
+      return;
+    }
+
+    // 4. Halaman Portal Utama / Login -> tekan 2x untuk keluar
+    if (isHomePortal) {
+      var nowH = Date.now();
+      if ((nowH - lastBackPressTs) < 2000) {
+        global.Capacitor.Plugins.App.exitApp();
+      } else {
+        lastBackPressTs = nowH;
+        showMiniNativeToast('Tekan kembali sekali lagi untuk keluar aplikasi');
+      }
+      return;
+    }
+
+    // 5. Sub-halaman publik (laporan, reset-password, dll.) -> kembali ke halaman sebelumnya
+    if (ev && ev.canGoBack) window.history.back();
+    else smoothNavigate('login');
   }
 
   global.MrantasiAPI = {
@@ -978,6 +1272,7 @@
     saveSession: saveSession,
     clearSession: clearSession,
     flushOfflineQueue: flushOfflineQueue,
+    toReliableDriveImgUrl: toReliableDriveImgUrl,
     subscribeLivePositions: subscribeLivePositions,
     getLiveStreamStatus: function() {
       return { enabled: hasFirebase(), connected: liveState.connected, ready: liveState.ready, gpsActive: gpsStreamer.watchId !== null };
@@ -1048,6 +1343,8 @@
   });
 
   document.addEventListener('DOMContentLoaded', function() {
+    startDriveImageObserver();
+
     if (navigator.onLine === false) showOfflineBanner(true);
     else {
       setTimeout(flushOfflineQueue, 1500);
@@ -1059,13 +1356,7 @@
     }
 
     if (global.Capacitor && global.Capacitor.Plugins && global.Capacitor.Plugins.App) {
-      global.Capacitor.Plugins.App.addListener('backButton', function(ev) {
-        var path = (window.location.pathname || '').toLowerCase();
-        var isHome = path.endsWith('/index.html') || path.endsWith('/login.html') || path === '/';
-        if (!isHome && ev.canGoBack) window.history.back();
-        else if (!isHome) smoothNavigate('login');
-        else global.Capacitor.Plugins.App.exitApp();
-      });
+      global.Capacitor.Plugins.App.addListener('backButton', handleAndroidBackButton);
     }
   });
 })(window);
@@ -1091,8 +1382,11 @@ window.MrantasiMarkers = (function() {
   function toDriveThumb(url) {
     if (!url || typeof url !== 'string') return '';
     url = url.trim();
-    if (url.indexOf('thumbnail?id=') > -1 || url.indexOf('lh3.googleusercontent.com') > -1) return url;
-    var m = url.match(/\/file\/d\/([^\/\?]+)/) || url.match(/[?&]id=([^&]+)/);
+    if (url.indexOf('thumbnail?id=') > -1) return url;
+    var m =
+      url.match(/\/file\/d\/([^\/\?]+)/) ||
+      url.match(/lh3\.googleusercontent\.com\/d\/([^\/\?=]+)/) ||
+      url.match(/[?&]id=([^&]+)/);
     return (m && m[1]) ? ('https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w200') : url;
   }
 
@@ -1207,7 +1501,6 @@ window.MrantasiMarkers = (function() {
     var esk = !!options.hasEscalation;
     var isDarurat = !!isQuickFire || !!options.isDarurat;
 
-    // 1. Selesai / Ditolak -> Pin bulat mini (14px / 12px)
     if (st === 'selesai' || st === 'ditolak') {
       var sz = st === 'ditolak' ? 12 : 14;
       var fill = st === 'ditolak' ? '#64748b' : (color || '#10b981');
@@ -1221,7 +1514,6 @@ window.MrantasiMarkers = (function() {
       });
     }
 
-    // 2. Laporan Aktif -> Ukuran kompak presisi (21–26px)
     var isFireActive = isDarurat && (st === 'menunggu_verifikasi' || st === 'terverifikasi');
     var isHandling = (st === 'ditindaklanjuti');
     var isScheduled = (st === 'terjadwal');
@@ -1285,13 +1577,12 @@ window.MrantasiMarkers = (function() {
     var l = lembaga || {};
     var isMyHq = !!options.isMyHq;
     var isSiaga = (l.is_siaga === true || String(l.is_siaga).toLowerCase() === 'true');
-    // Ukuran kompak 20px (23px untuk Markas Anda)
     var size = isMyHq ? 23 : 20;
     var cat = CAT_MAP[l.kategori_lembaga] || CAT_MAP['Komrel-PB'];
     var logoUrl = toDriveThumb(l.logo_url || '');
 
     var inner = logoUrl
-      ? '<img src="' + escAttr(logoUrl) + '" class="mpin-org-img" alt="Logo" onerror="MrantasiMarkers.onLogoErr(this,\'' + cat.bgClass + '\',\'' + cat.icon + '\')" />'
+      ? '<img src="' + escAttr(logoUrl) + '" referrerpolicy="no-referrer" class="mpin-org-img" alt="Logo" onerror="MrantasiMarkers.onLogoErr(this,\'' + cat.bgClass + '\',\'' + cat.icon + '\')" />'
       : '<span class="mpin-org-fallback ' + cat.bgClass + '"><span class="material-icons">' + cat.icon + '</span></span>';
 
     var siagaHalo = isSiaga ? '<span class="mpin-org-siaga-halo"></span>' : '';
@@ -1321,7 +1612,7 @@ window.MrantasiMarkers = (function() {
     var initial = escAttr((a.nama || 'S').charAt(0).toUpperCase());
     var foto = toDriveThumb(a.foto_url || '');
     var coreInner = foto
-      ? '<img src="' + escAttr(foto) + '" alt="Saya" onerror="MrantasiMarkers.onPersonelPhotoErr(this,\'' + initial + '\')" />'
+      ? '<img src="' + escAttr(foto) + '" referrerpolicy="no-referrer" alt="Saya" onerror="MrantasiMarkers.onPersonelPhotoErr(this,\'' + initial + '\')" />'
       : initial;
 
     return L.divIcon({
@@ -1346,7 +1637,7 @@ window.MrantasiMarkers = (function() {
     var initial = escAttr((p.nama || (isKoord ? 'K' : 'R')).charAt(0).toUpperCase());
     var foto = toDriveThumb(p.foto_url || '');
     var inner = foto
-      ? '<img src="' + escAttr(foto) + '" alt="Relawan" onerror="MrantasiMarkers.onPersonelPhotoErr(this,\'' + initial + '\')" />'
+      ? '<img src="' + escAttr(foto) + '" referrerpolicy="no-referrer" alt="Relawan" onerror="MrantasiMarkers.onPersonelPhotoErr(this,\'' + initial + '\')" />'
       : initial;
     var isGps = (p.loc_source !== 'markas');
     var badgeIcon = isKoord ? 'star' : (isGps ? 'my_location' : 'person');
