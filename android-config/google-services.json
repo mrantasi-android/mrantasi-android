@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "634952684767",
+    "firebase_url": "https://mrantasi-bantul-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "mrantasi-bantul",
+    "storage_bucket": "mrantasi-bantul.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:634952684767:android:2462787336b4c0c1e2056a",
+        "android_client_info": {
+          "package_name": "id.go.bantulkab.bpbd.mrantasi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCn8o0yihbEhjAy4MelpsY30wgGMf_MvHY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
