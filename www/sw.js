@@ -1,4 +1,4 @@
-const CACHE_STATIC = 'mrantasi-shell-v7';
+const CACHE_STATIC = 'mrantasi-shell-v8';
 const CACHE_TILES = 'mrantasi-tiles-v1';
 const SHELL_FILES = [
   './',
