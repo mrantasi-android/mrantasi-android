@@ -65,14 +65,19 @@ jobs:
               injectPerms += `    <uses-permission android:name="${perm}" />\n`;
             }
           }
-          if (injectPerms) xml = xml.replace('<application', injectPerms + '\n    <application');
+          if (injectPerms) {
+            xml = xml.replace('<application', injectPerms + '\n    <application');
+          }
 
           if (!xml.includes('<queries>')) {
-            const queries = `    <queries>
-        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
-        <intent><action android:name="android.intent.action.DIAL" /><data android:scheme="tel" /></intent>
-        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
-    </queries>\n`;
+            const queries = [
+              '    <queries>',
+              '        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>',
+              '        <intent><action android:name="android.intent.action.DIAL" /><data android:scheme="tel" /></intent>',
+              '        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>',
+              '    </queries>',
+              ''
+            ].join('\n');
             xml = xml.replace('<application', queries + '\n    <application');
           }
 
