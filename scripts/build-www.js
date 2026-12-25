@@ -45,9 +45,11 @@ async function downloadVendorAssets() {
   return downloaded;
 }
 
+const BUILD_VER = Date.now();
+
 function readPartial(name, stack = new Set()) {
   if (name === 'ApiClient') {
-    return '<script src="js/config.js"></script>\n<script src="js/api-client.js"></script>';
+    return `<script src="js/config.js?v=${BUILD_VER}"></script>\n<script src="js/api-client.js?v=${BUILD_VER}"></script>`;
   }
   const filePath = path.join(SRC_DIR, `${name}.html`);
   if (!fs.existsSync(filePath)) {
