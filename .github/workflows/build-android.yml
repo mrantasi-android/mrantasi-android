@@ -1,0 +1,103 @@
+name: Build MRANTASI Android APK
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build static offline-ready www/
+        run: node scripts/build-www.js
+
+      - name: Generate Android project & sync Capacitor
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Configure Android Permissions (GPS, Kamera, Mic, TTS, Dialer 112, WA)
+        run: |
+          node <<'EOF'
+          const fs = require('fs');
+          const p = 'android/app/src/main/AndroidManifest.xml';
+          let xml = fs.readFileSync(p, 'utf8');
+
+          const perms = [
+            'android.permission.INTERNET',
+            'android.permission.ACCESS_NETWORK_STATE',
+            'android.permission.ACCESS_FINE_LOCATION',
+            'android.permission.ACCESS_COARSE_LOCATION',
+            'android.permission.CAMERA',
+            'android.permission.RECORD_AUDIO',
+            'android.permission.MODIFY_AUDIO_SETTINGS',
+            'android.permission.VIBRATE',
+            'android.permission.POST_NOTIFICATIONS'
+          ];
+          let injectPerms = '';
+          for (const perm of perms) {
+            if (!xml.includes(perm)) {
+              injectPerms += `    <uses-permission android:name="${perm}" />\n`;
+            }
+          }
+          if (injectPerms) xml = xml.replace('<application', injectPerms + '\n    <application');
+
+          if (!xml.includes('<queries>')) {
+            const queries = `    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <intent><action android:name="android.intent.action.DIAL" /><data android:scheme="tel" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
+    </queries>\n`;
+            xml = xml.replace('<application', queries + '\n    <application');
+          }
+
+          fs.writeFileSync(p, xml, 'utf8');
+          EOF
+
+      - name: Build Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Prepare APK output
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk MRANTASI-BPBD-Bantul.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MRANTASI-Android-APK
+          path: MRANTASI-BPBD-Bantul.apk
+          retention-days: 30
+
+      - name: Publish ke GitHub Releases (saat tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: MRANTASI-BPBD-Bantul.apk
+          generate_release_notes: true
