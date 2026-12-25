@@ -79,48 +79,8 @@ jobs:
           node scripts/prepare-assets.js
           npx capacitor-assets generate --android --iconBackgroundColor '#0B1426' --iconBackgroundColorDark '#0B1426' --splashBackgroundColor '#0B1426' --splashBackgroundColorDark '#0B1426'
 
-      - name: Configure Android Permissions (GPS, Kamera, Mic, TTS, Dialer 112, WA)
-        run: |
-          node <<'EOF'
-          const fs = require('fs');
-          const p = 'android/app/src/main/AndroidManifest.xml';
-          let xml = fs.readFileSync(p, 'utf8');
-
-          const perms = [
-            'android.permission.INTERNET',
-            'android.permission.ACCESS_NETWORK_STATE',
-            'android.permission.ACCESS_FINE_LOCATION',
-            'android.permission.ACCESS_COARSE_LOCATION',
-            'android.permission.CAMERA',
-            'android.permission.RECORD_AUDIO',
-            'android.permission.MODIFY_AUDIO_SETTINGS',
-            'android.permission.VIBRATE',
-            'android.permission.POST_NOTIFICATIONS'
-          ];
-          let injectPerms = '';
-          for (const perm of perms) {
-            if (!xml.includes(perm)) {
-              injectPerms += `    <uses-permission android:name="${perm}" />\n`;
-            }
-          }
-          if (injectPerms) {
-            xml = xml.replace('<application', injectPerms + '\n    <application');
-          }
-
-          if (!xml.includes('<queries>')) {
-            const queries = [
-              '    <queries>',
-              '        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>',
-              '        <intent><action android:name="android.intent.action.DIAL" /><data android:scheme="tel" /></intent>',
-              '        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>',
-              '    </queries>',
-              ''
-            ].join('\n');
-            xml = xml.replace('<application', queries + '\n    <application');
-          }
-
-          fs.writeFileSync(p, xml, 'utf8');
-          EOF
+      - name: Setup Native Background GPS Service & FCM Lockscreen Channels
+        run: node scripts/setup-android-native.js
 
       - name: Build Android APK
         working-directory: android
