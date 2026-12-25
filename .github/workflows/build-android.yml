@@ -28,6 +28,39 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure Google Maven Central Mirror (Anti-429)
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat <<'EOF' > "$HOME/.gradle/init.d/maven-mirror.gradle"
+          def MIRROR_URL = "https://maven-central.storage-download.googleapis.com/maven2"
+
+          def applyMirror = { repos ->
+              repos.all { repo ->
+                  if (repo instanceof MavenArtifactRepository) {
+                      def u = repo.url.toString()
+                      if (u.startsWith("https://repo.maven.apache.org/maven2") || u.startsWith("https://repo1.maven.org/maven2")) {
+                          repo.setUrl(MIRROR_URL)
+                      }
+                  }
+              }
+          }
+
+          gradle.settingsEvaluated { settings ->
+              applyMirror(settings.pluginManagement.repositories)
+              applyMirror(settings.dependencyResolutionManagement.repositories)
+          }
+
+          allprojects {
+              buildscript {
+                  applyMirror(repositories)
+              }
+              applyMirror(repositories)
+          }
+          EOF
+
       - name: Install dependencies
         run: npm install
 
@@ -93,7 +126,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Prepare APK output
         run: cp android/app/build/outputs/apk/debug/app-debug.apk MRANTASI-BPBD-Bantul.apk
