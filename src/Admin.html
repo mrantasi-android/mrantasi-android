@@ -6264,6 +6264,45 @@ function hideLoading() {
   if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', function() { setTimeout(bootAdminKoordLive, 600); });
   else setTimeout(bootAdminKoordLive, 600);
 })();
+
+// ============================================
+// PATCH PENGAMAN MARKER LEMBAGA ADMIN (ANTI-KOSONG & ANTI-DETACH)
+// ============================================
+(function patchAdminLembagaMarkers() {
+  var origRenderMap = window.renderMapMarkers;
+  if (typeof origRenderMap === 'function') {
+    window.renderMapMarkers = function(laporanList, lembagaList) {
+      var safeLembaga = (Array.isArray(lembagaList) && lembagaList.length > 0)
+        ? lembagaList
+        : ((typeof lastAdminMapLembaga !== 'undefined' && Array.isArray(lastAdminMapLembaga) && lastAdminMapLembaga.length > 0)
+          ? lastAdminMapLembaga
+          : ((typeof allLembaga !== 'undefined' && Array.isArray(allLembaga) && allLembaga.length > 0)
+            ? allLembaga
+            : ((typeof lembagaWithStats !== 'undefined' && Array.isArray(lembagaWithStats)) ? lembagaWithStats : [])));
+      return origRenderMap.call(this, laporanList, safeLembaga);
+    };
+  }
+
+  var origRenderLmb = window.renderAdminLembagaMarkers;
+  if (typeof origRenderLmb === 'function') {
+    window.renderAdminLembagaMarkers = function() {
+      if (!window.adminMap) return;
+      if (!window.adminLembagaLayer) {
+        window.adminLembagaLayer = L.layerGroup().addTo(window.adminMap);
+      } else if (!window.adminMap.hasLayer(window.adminLembagaLayer)) {
+        window.adminLembagaLayer.addTo(window.adminMap);
+      }
+      if ((!window.lastAdminMapLembaga || window.lastAdminMapLembaga.length === 0)) {
+        if (typeof allLembaga !== 'undefined' && Array.isArray(allLembaga) && allLembaga.length > 0) {
+          window.lastAdminMapLembaga = allLembaga;
+        } else if (typeof lembagaWithStats !== 'undefined' && Array.isArray(lembagaWithStats) && lembagaWithStats.length > 0) {
+          window.lastAdminMapLembaga = lembagaWithStats;
+        }
+      }
+      return origRenderLmb.apply(this, arguments);
+    };
+  }
+})();
 </script>
 </body>
 </html>
