@@ -70,14 +70,14 @@ function patchAndroidManifest() {
     appInject += '        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="mrantasi_darurat" />\n';
   }
   if (!xml.includes('MrantasiLocationService')) {
-    appInject += '        <service android:name=".MrantasiLocationService" android:enabled="true" android:exported="false" android:foregroundServiceType="location" />\n';
+    appInject += '        <service android:name=".MrantasiLocationService" android:enabled="true" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="location" />\n';
   }
   if (appInject) {
     xml = xml.replace('</application>', appInject + '    </application>');
   }
 
   fs.writeFileSync(manifestPath, xml, 'utf8');
-  console.log('[NATIVE OK] AndroidManifest.xml diperbarui (Foreground Location Service + FCM Channel)');
+  console.log('[NATIVE OK] AndroidManifest.xml diperbarui (Foreground Location Service + stopWithTask=false + FCM Channel)');
 }
 
 function writeLocationServiceJava() {
@@ -99,6 +99,7 @@ import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -131,16 +132,19 @@ public class MrantasiLocationService extends Service {
     private LocationManager locationManager;
     private LocationListener locationListener;
     private ExecutorService netExecutor;
+    private Handler mainHandler;
     private volatile long lastSentMs = 0L;
     private volatile long lastGpsMs = 0L;
     private volatile double lastLat = 0.0;
     private volatile double lastLng = 0.0;
+    private volatile String currentTitle = "MRANTASI Siaga Aktif";
 
     @Override
     public void onCreate() {
         super.onCreate();
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         netExecutor = Executors.newSingleThreadExecutor();
+        mainHandler = new Handler(Looper.getMainLooper());
         ensureChannel();
     }
 
@@ -177,13 +181,26 @@ public class MrantasiLocationService extends Service {
 
         return new NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title != null && !title.isEmpty() ? title : "MRANTASI Siaga Aktif")
-            .setContentText(text != null && !text.isEmpty() ? text : "Lokasi live dikirim otomatis ke Pusdalops")
+            .setContentText(text != null && !text.isEmpty() ? text : "Mencari sinyal GPS...")
             .setSmallIcon(getApplicationInfo().icon)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(pi)
             .build();
+    }
+
+    private void updateNotificationStatus(final String statusText) {
+        if (mainHandler == null) return;
+        mainHandler.post(() -> {
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) {
+                    nm.notify(NOTIF_ID, buildNotification(currentTitle, statusText));
+                }
+            } catch (Exception ignored) {}
+        });
     }
 
     @Override
@@ -212,9 +229,9 @@ public class MrantasiLocationService extends Service {
             return START_NOT_STICKY;
         }
 
-        String title = prefs.getString(KEY_TITLE, "MRANTASI Siaga Aktif");
-        String text = prefs.getString(KEY_TEXT, "Lokasi live dikirim otomatis ke Pusdalops");
-        Notification notif = buildNotification(title, text);
+        currentTitle = prefs.getString(KEY_TITLE, "MRANTASI Siaga Aktif");
+        String text = prefs.getString(KEY_TEXT, "Mencari sinyal GPS...");
+        Notification notif = buildNotification(currentTitle, text);
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -234,6 +251,7 @@ public class MrantasiLocationService extends Service {
     private void startLocationUpdates() {
         if (locationManager == null || !hasLocationPermission()) return;
         stopLocationUpdates();
+        updateNotificationStatus("Mencari kunci GPS live...");
 
         locationListener = new LocationListener() {
             @Override
@@ -251,7 +269,7 @@ public class MrantasiLocationService extends Service {
         try {
             if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 locationManager.requestLocationUpdates(
-                    LocationManager.GPS_PROVIDER, 2000L, 4f, locationListener, Looper.getMainLooper()
+                    LocationManager.GPS_PROVIDER, 2000L, 0f, locationListener, Looper.getMainLooper()
                 );
                 Location lastGps = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
                 if (lastGps != null) handleLocation(lastGps);
@@ -261,12 +279,20 @@ public class MrantasiLocationService extends Service {
         try {
             if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 locationManager.requestLocationUpdates(
-                    LocationManager.NETWORK_PROVIDER, 6000L, 10f, locationListener, Looper.getMainLooper()
+                    LocationManager.NETWORK_PROVIDER, 4000L, 0f, locationListener, Looper.getMainLooper()
                 );
                 if (lastSentMs == 0L) {
                     Location lastNet = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
                     if (lastNet != null) handleLocation(lastNet);
                 }
+            }
+        } catch (Exception ignored) {}
+
+        try {
+            if (locationManager.isProviderEnabled(LocationManager.PASSIVE_PROVIDER)) {
+                locationManager.requestLocationUpdates(
+                    LocationManager.PASSIVE_PROVIDER, 2000L, 0f, locationListener, Looper.getMainLooper()
+                );
             }
         } catch (Exception ignored) {}
     }
@@ -299,16 +325,16 @@ public class MrantasiLocationService extends Service {
         boolean isGps = LocationManager.GPS_PROVIDER.equals(loc.getProvider());
         if (isGps) {
             lastGpsMs = now;
-        } else if ((now - lastGpsMs) < 15000L && acc > 60f) {
+        } else if ((now - lastGpsMs) < 12000L && acc > 45f) {
             return;
         }
-        if (acc > 200f && lastSentMs > 0L && (now - lastSentMs) < 15000L) return;
+        if (acc > 250f && lastSentMs > 0L && (now - lastSentMs) < 10000L) return;
 
         long elapsed = now - lastSentMs;
         float moved = distanceMeters(lastLat, lastLng, lat, lng);
         boolean shouldSend = (lastSentMs == 0L)
-            || (moved >= 4f && elapsed >= 1500L)
-            || (elapsed >= 15000L);
+            || (moved >= 2f && elapsed >= 1800L)
+            || (elapsed >= 8000L);
 
         if (!shouldSend) return;
 
@@ -360,8 +386,15 @@ public class MrantasiLocationService extends Service {
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(payload);
                 }
-                conn.getResponseCode();
-            } catch (Exception ignored) {
+                int code = conn.getResponseCode();
+                String clockStr = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date(nowTs));
+                if (code >= 200 && code < 300) {
+                    updateNotificationStatus("Live " + clockStr + " (±" + safeAcc + "m) • Terkirim");
+                } else {
+                    updateNotificationStatus("Gagal kirim GPS (Firebase HTTP " + code + ")");
+                }
+            } catch (Exception e) {
+                updateNotificationStatus("Menunggu sinyal internet untuk kirim GPS...");
             } finally {
                 if (conn != null) conn.disconnect();
                 if (wl != null && wl.isHeld()) {
@@ -405,7 +438,7 @@ public class MrantasiLocationService extends Service {
 `;
   fs.mkdirSync(JAVA_DIR, { recursive: true });
   fs.writeFileSync(path.join(JAVA_DIR, 'MrantasiLocationService.java'), code, 'utf8');
-  console.log('[NATIVE OK] MrantasiLocationService.java dibuat');
+  console.log('[NATIVE OK] MrantasiLocationService.java v2 dibuat (0m listener + live status notifikasi)');
 }
 
 function writeBgPluginJava() {
@@ -488,7 +521,7 @@ public class MrantasiBgPlugin extends Plugin {
         String url = call.getString("url", "");
         String baseJson = call.getString("baseJson", "");
         String title = call.getString("title", "MRANTASI Siaga Aktif");
-        String text = call.getString("text", "Posisi live dikirim otomatis ke Pusdalops");
+        String text = call.getString("text", "Mencari sinyal GPS...");
 
         if (url == null || !url.startsWith("https://") || baseJson == null || baseJson.isEmpty()) {
             call.reject("Parameter tracking tidak lengkap.");
@@ -611,13 +644,12 @@ public class MainActivity extends BridgeActivity {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm == null) return;
 
-        // 1. Channel Darurat & Penugasan (Prioritas Tertinggi + Getar Kuat + Tampil di Lockscreen)
         NotificationChannel alertCh = new NotificationChannel(
             "mrantasi_darurat",
             "Peringatan Darurat & Penugasan MRANTASI",
             NotificationManager.IMPORTANCE_HIGH
         );
-        alertCh.setDescription("Notifikasi darurat kebencanaan dan penugasan resmi Pusdalops BPBD Bantul");
+        alertCh.setDescription("Notifikasi darurat kebencanaan, Open Call, dan penugasan resmi Pusdalops BPBD Bantul");
         alertCh.enableLights(true);
         alertCh.setLightColor(Color.RED);
         alertCh.enableVibration(true);
@@ -631,7 +663,6 @@ public class MainActivity extends BridgeActivity {
         alertCh.setSound(soundUri, audioAttr);
         nm.createNotificationChannel(alertCh);
 
-        // 2. Channel Pelacakan GPS Siaga (Senyap agar tidak mengganggu)
         NotificationChannel trackCh = new NotificationChannel(
             MrantasiLocationService.CHANNEL_ID,
             "Pelacakan GPS Siaga MRANTASI",
@@ -645,7 +676,7 @@ public class MainActivity extends BridgeActivity {
 }
 `;
   fs.writeFileSync(path.join(JAVA_DIR, 'MainActivity.java'), code, 'utf8');
-  console.log('[NATIVE OK] MainActivity.java diperbarui (Channel Darurat Getar/Lockscreen + Plugin MrantasiBg)');
+  console.log('[NATIVE OK] MainActivity.java diperbarui');
 }
 
 copyGoogleServices();
