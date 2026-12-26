@@ -18,21 +18,27 @@ function copyGoogleServices() {
     fs.copyFileSync(src, dest);
     console.log('[NATIVE OK] google-services.json disalin ke android/app/google-services.json');
   } else {
-    console.warn('[NATIVE WARN] android-config/google-services.json belum ditemukan.');
+    console.warn('[NATIVE WARN] android-config/google-services.json belum ditemukan. Push FCM tidak akan aktif sebelum file ini diunggah.');
   }
 }
 
 function patchAppBuildGradle() {
   const gradlePath = path.join(APP_DIR, 'build.gradle');
   if (!fs.existsSync(gradlePath)) return;
-  let content = fs.readFileSync(gradlePath, 'utf8');
-  if (!content.includes('androidx.biometric:biometric')) {
-    content = content.replace(
-      /dependencies\s*\{/,
-      'dependencies {\n    implementation "androidx.biometric:biometric:1.1.0"'
-    );
-    fs.writeFileSync(gradlePath, content, 'utf8');
-    console.log('[NATIVE OK] androidx.biometric:biometric:1.1.0 ditambahkan ke android/app/build.gradle');
+  let gradle = fs.readFileSync(gradlePath, 'utf8');
+
+  if (!gradle.includes('androidx.biometric:biometric')) {
+    const depLine = '    implementation "androidx.biometric:biometric:1.1.0"';
+    if (gradle.includes("implementation project(':capacitor-android')")) {
+      gradle = gradle.replace(
+        "implementation project(':capacitor-android')",
+        "implementation project(':capacitor-android')\n" + depLine
+      );
+    } else {
+      gradle = gradle.replace(/dependencies\s*\{/, 'dependencies {\n' + depLine);
+    }
+    fs.writeFileSync(gradlePath, gradle, 'utf8');
+    console.log('[NATIVE OK] Dependensi androidx.biometric:1.1.0 ditambahkan ke android/app/build.gradle');
   }
 }
 
@@ -93,7 +99,7 @@ function patchAndroidManifest() {
   }
 
   fs.writeFileSync(manifestPath, xml, 'utf8');
-  console.log('[NATIVE OK] AndroidManifest.xml diperbarui (GPS Service + FCM + Biometric)');
+  console.log('[NATIVE OK] AndroidManifest.xml diperbarui (Location Service + FCM + Biometric)');
 }
 
 function writeLocationServiceJava() {
@@ -462,7 +468,7 @@ public class MrantasiLocationService extends Service {
 `;
   fs.mkdirSync(JAVA_DIR, { recursive: true });
   fs.writeFileSync(path.join(JAVA_DIR, 'MrantasiLocationService.java'), code, 'utf8');
-  console.log('[NATIVE OK] MrantasiLocationService.java dibuat');
+  console.log('[NATIVE OK] MrantasiLocationService.java diperbarui');
 }
 
 function writeBgPluginJava() {
@@ -660,9 +666,11 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -670,28 +678,33 @@ import javax.crypto.spec.GCMParameterSpec;
 
 @CapacitorPlugin(name = "MrantasiBio")
 public class MrantasiBioPlugin extends Plugin {
-    private static final String PREFS_BIO = "mrantasi_bio_vault_v1";
+    private static final String PREFS_NAME = "mrantasi_bio_vault_v1";
+    private static final String KEY_ENC_DATA = "enc_cred";
+    private static final String KEY_IV = "enc_iv";
+    private static final String KEY_EMAIL = "saved_email";
     private static final String KEY_ALIAS = "mrantasi_bio_aes_key_v1";
-    private static final String KEY_ENC_EMAIL = "enc_email";
-    private static final String KEY_ENC_PASS = "enc_pass";
-    private static final String KEY_META_EMAIL = "meta_email";
-    private static final String KEY_META_NAME = "meta_name";
-    private static final String KEY_META_ROLE = "meta_role";
+    private static final String ANDROID_KEYSTORE = "AndroidKeyStore";
     private static final int ALLOWED_AUTH =
         BiometricManager.Authenticators.BIOMETRIC_STRONG |
         BiometricManager.Authenticators.BIOMETRIC_WEAK;
 
+    private int checkBiometricCapability() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE;
+        }
+        return BiometricManager.from(getContext()).canAuthenticate(ALLOWED_AUTH);
+    }
+
     private SecretKey getOrCreateSecretKey() throws Exception {
-        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+        KeyStore ks = KeyStore.getInstance(ANDROID_KEYSTORE);
         ks.load(null);
         if (ks.containsAlias(KEY_ALIAS)) {
             KeyStore.Entry entry = ks.getEntry(KEY_ALIAS, null);
             if (entry instanceof KeyStore.SecretKeyEntry) {
                 return ((KeyStore.SecretKeyEntry) entry).getSecretKey();
             }
-            ks.deleteEntry(KEY_ALIAS);
         }
-        KeyGenerator kg = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        KeyGenerator kg = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE);
         KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
             KEY_ALIAS,
             KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT
@@ -704,181 +717,173 @@ public class MrantasiBioPlugin extends Plugin {
         return kg.generateKey();
     }
 
-    private String encryptText(String plain) throws Exception {
-        SecretKey key = getOrCreateSecretKey();
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, key);
-        byte[] iv = cipher.getIV();
-        byte[] enc = cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8));
-        return Base64.encodeToString(iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(enc, Base64.NO_WRAP);
-    }
-
-    private String decryptText(String stored) throws Exception {
-        if (stored == null || !stored.contains(":")) throw new IllegalArgumentException("Data terenkripsi tidak valid");
-        String[] parts = stored.split(":", 2);
-        byte[] iv = Base64.decode(parts[0], Base64.NO_WRAP);
-        byte[] enc = Base64.decode(parts[1], Base64.NO_WRAP);
-        SecretKey key = getOrCreateSecretKey();
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
-        byte[] plain = cipher.doFinal(enc);
-        return new String(plain, StandardCharsets.UTF_8);
-    }
-
-    private boolean isBiometricReady() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return false;
-        BiometricManager bm = BiometricManager.from(getContext());
-        return bm.canAuthenticate(ALLOWED_AUTH) == BiometricManager.BIOMETRIC_SUCCESS;
+    private void wipeVault() {
+        SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit().clear().apply();
     }
 
     @PluginMethod
-    public void checkAvailability(PluginCall call) {
-        SharedPreferences prefs = getContext().getSharedPreferences(PREFS_BIO, Context.MODE_PRIVATE);
-        boolean hasCreds = prefs.contains(KEY_ENC_EMAIL) && prefs.contains(KEY_ENC_PASS);
+    public void getStatus(PluginCall call) {
+        int cap = checkBiometricCapability();
+        boolean available = (cap == BiometricManager.BIOMETRIC_SUCCESS);
+        SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String enc = prefs.getString(KEY_ENC_DATA, "");
+        String iv = prefs.getString(KEY_IV, "");
+        String email = prefs.getString(KEY_EMAIL, "");
+        boolean enrolled = available && enc != null && !enc.isEmpty() && iv != null && !iv.isEmpty();
+
         JSObject ret = new JSObject();
-        ret.put("available", isBiometricReady());
-        ret.put("hasCredentials", hasCreds);
-        ret.put("savedEmail", hasCreds ? prefs.getString(KEY_META_EMAIL, "") : "");
-        ret.put("savedName", hasCreds ? prefs.getString(KEY_META_NAME, "") : "");
-        ret.put("savedRole", hasCreds ? prefs.getString(KEY_META_ROLE, "") : "");
+        ret.put("available", available);
+        ret.put("enrolled", enrolled);
+        ret.put("savedEmail", enrolled ? email : "");
+        ret.put("code", cap);
         call.resolve(ret);
     }
 
     @PluginMethod
     public void saveCredentials(PluginCall call) {
+        if (checkBiometricCapability() != BiometricManager.BIOMETRIC_SUCCESS) {
+            call.reject("Perangkat belum mengaktifkan sidik jari atau pengenalan wajah.");
+            return;
+        }
         String email = call.getString("email", "").trim();
         String password = call.getString("password", "");
-        String displayName = call.getString("displayName", "").trim();
-        String role = call.getString("role", "").trim();
-
         if (email.isEmpty() || password.isEmpty()) {
             call.reject("Email dan password wajib diisi.");
             return;
         }
+
         try {
-            String encEmail = encryptText(email);
-            String encPass = encryptText(password);
-            SharedPreferences prefs = getContext().getSharedPreferences(PREFS_BIO, Context.MODE_PRIVATE);
+            JSONObject payload = new JSONObject();
+            payload.put("email", email);
+            payload.put("password", password);
+            byte[] plainBytes = payload.toString().getBytes(StandardCharsets.UTF_8);
+
+            SecretKey key = getOrCreateSecretKey();
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, key);
+            byte[] iv = cipher.getIV();
+            byte[] cipherBytes = cipher.doFinal(plainBytes);
+
+            SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             prefs.edit()
-                .putString(KEY_ENC_EMAIL, encEmail)
-                .putString(KEY_ENC_PASS, encPass)
-                .putString(KEY_META_EMAIL, email)
-                .putString(KEY_META_NAME, displayName)
-                .putString(KEY_META_ROLE, role)
+                .putString(KEY_ENC_DATA, Base64.encodeToString(cipherBytes, Base64.NO_WRAP))
+                .putString(KEY_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
+                .putString(KEY_EMAIL, email)
                 .apply();
+
             JSObject ret = new JSObject();
             ret.put("saved", true);
-            ret.put("savedEmail", email);
+            ret.put("email", email);
             call.resolve(ret);
         } catch (Exception e) {
-            call.reject("Gagal mengenkripsi kredensial biometrik: " + e.getMessage());
+            wipeVault();
+            call.reject("Gagal menyimpan kunci biometrik: " + e.getMessage());
         }
-    }
-
-    @PluginMethod
-    public void clearCredentials(PluginCall call) {
-        SharedPreferences prefs = getContext().getSharedPreferences(PREFS_BIO, Context.MODE_PRIVATE);
-        prefs.edit().clear().apply();
-        JSObject ret = new JSObject();
-        ret.put("cleared", true);
-        call.resolve(ret);
-    }
-
-    @PluginMethod
-    public void verifyOnly(PluginCall call) {
-        if (!isBiometricReady()) {
-            call.reject("Sidik jari / pengenalan wajah belum aktif di pengaturan HP.");
-            return;
-        }
-        final String title = call.getString("title", "Verifikasi Biometrik MRANTASI");
-        final String subtitle = call.getString("subtitle", "Pindai sidik jari atau wajah untuk mengaktifkan login cepat");
-        showBiometricPrompt(call, title, subtitle, false);
     }
 
     @PluginMethod
     public void authenticateAndGetCredentials(PluginCall call) {
-        if (!isBiometricReady()) {
-            call.reject("Sidik jari / pengenalan wajah tidak tersedia di perangkat ini.");
+        if (checkBiometricCapability() != BiometricManager.BIOMETRIC_SUCCESS) {
+            call.reject("Biometrik tidak tersedia pada perangkat ini.");
             return;
         }
-        SharedPreferences prefs = getContext().getSharedPreferences(PREFS_BIO, Context.MODE_PRIVATE);
-        if (!prefs.contains(KEY_ENC_EMAIL) || !prefs.contains(KEY_ENC_PASS)) {
-            call.reject("Belum ada akun yang ditautkan ke biometrik.");
+
+        SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        final String encStr = prefs.getString(KEY_ENC_DATA, "");
+        final String ivStr = prefs.getString(KEY_IV, "");
+        if (encStr == null || encStr.isEmpty() || ivStr == null || ivStr.isEmpty()) {
+            call.reject("Belum ada akun biometrik tersimpan.");
             return;
         }
-        final String savedEmail = prefs.getString(KEY_META_EMAIL, "");
+
         final String title = call.getString("title", "Masuk ke MRANTASI");
-        final String subtitle = call.getString(
-            "subtitle",
-            savedEmail.isEmpty() ? "Gunakan sidik jari atau wajah Anda" : ("Akun: " + savedEmail)
-        );
-        showBiometricPrompt(call, title, subtitle, true);
-    }
-
-    private void showBiometricPrompt(final PluginCall call, final String title, final String subtitle, final boolean returnCredentials) {
-        FragmentActivity activity = getActivity();
+        final String subtitle = call.getString("subtitle", "Gunakan sidik jari atau pengenalan wajah");
+        final FragmentActivity activity = getActivity();
         if (activity == null) {
-            call.reject("Activity tidak tersedia.");
+            call.reject("Aktivitas tidak tersedia.");
             return;
         }
 
+        final AtomicBoolean settled = new AtomicBoolean(false);
         activity.runOnUiThread(() -> {
             try {
                 Executor executor = ContextCompat.getMainExecutor(getContext());
                 BiometricPrompt prompt = new BiometricPrompt(activity, executor, new BiometricPrompt.AuthenticationCallback() {
                     @Override
                     public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
-                        super.onAuthenticationSucceeded(result);
-                        if (!returnCredentials) {
-                            JSObject ok = new JSObject();
-                            ok.put("verified", true);
-                            call.resolve(ok);
-                            return;
-                        }
+                        if (!settled.compareAndSet(false, true)) return;
                         try {
-                            SharedPreferences prefs = getContext().getSharedPreferences(PREFS_BIO, Context.MODE_PRIVATE);
-                            String email = decryptText(prefs.getString(KEY_ENC_EMAIL, ""));
-                            String password = decryptText(prefs.getString(KEY_ENC_PASS, ""));
+                            byte[] cipherBytes = Base64.decode(encStr, Base64.NO_WRAP);
+                            byte[] iv = Base64.decode(ivStr, Base64.NO_WRAP);
+                            SecretKey key = getOrCreateSecretKey();
+                            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
+                            byte[] plainBytes = cipher.doFinal(cipherBytes);
+                            JSONObject obj = new JSONObject(new String(plainBytes, StandardCharsets.UTF_8));
+
                             JSObject ret = new JSObject();
-                            ret.put("verified", true);
-                            ret.put("email", email);
-                            ret.put("password", password);
+                            ret.put("email", obj.optString("email", ""));
+                            ret.put("password", obj.optString("password", ""));
                             call.resolve(ret);
                         } catch (Exception e) {
-                            getContext().getSharedPreferences(PREFS_BIO, Context.MODE_PRIVATE).edit().clear().apply();
-                            call.reject("Kunci keamanan berubah. Silakan login manual untuk menautkan ulang biometrik.");
+                            wipeVault();
+                            call.reject("Data biometrik kedaluwarsa. Silakan masuk 1x dengan password.");
                         }
                     }
 
                     @Override
                     public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
-                        super.onAuthenticationError(errorCode, errString);
-                        call.reject(errString != null ? errString.toString() : "Autentikasi biometrik dibatalkan.");
+                        if (!settled.compareAndSet(false, true)) return;
+                        if (errorCode == BiometricPrompt.ERROR_USER_CANCELED
+                            || errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                            || errorCode == BiometricPrompt.ERROR_CANCELED) {
+                            call.reject("CANCELLED");
+                        } else {
+                            call.reject(String.valueOf(errString));
+                        }
                     }
 
                     @Override
                     public void onAuthenticationFailed() {
-                        super.onAuthenticationFailed();
+                        // Biarkan dialog tetap terbuka agar pengguna bisa mencoba lagi
                     }
                 });
 
-                BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+                BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
                     .setTitle(title)
                     .setSubtitle(subtitle)
                     .setNegativeButtonText("Gunakan Password")
                     .setAllowedAuthenticators(ALLOWED_AUTH)
                     .build();
 
-                prompt.authenticate(info);
+                prompt.authenticate(promptInfo);
             } catch (Exception e) {
-                call.reject("Gagal membuka dialog biometrik: " + e.getMessage());
+                if (settled.compareAndSet(false, true)) {
+                    call.reject("Gagal membuka dialog biometrik: " + e.getMessage());
+                }
             }
         });
+    }
+
+    @PluginMethod
+    public void clearCredentials(PluginCall call) {
+        wipeVault();
+        try {
+            KeyStore ks = KeyStore.getInstance(ANDROID_KEYSTORE);
+            ks.load(null);
+            if (ks.containsAlias(KEY_ALIAS)) {
+                ks.deleteEntry(KEY_ALIAS);
+            }
+        } catch (Exception ignored) {}
+        JSObject ret = new JSObject();
+        ret.put("cleared", true);
+        call.resolve(ret);
     }
 }
 `;
   fs.writeFileSync(path.join(JAVA_DIR, 'MrantasiBioPlugin.java'), code, 'utf8');
-  console.log('[NATIVE OK] MrantasiBioPlugin.java dibuat (AndroidX BiometricPrompt + AndroidKeyStore AES-GCM)');
+  console.log('[NATIVE OK] MrantasiBioPlugin.java dibuat (Sidik Jari + Wajah + Enkripsi AES-256 AndroidKeyStore)');
 }
 
 function writeMainActivityJava() {
@@ -941,7 +946,7 @@ public class MainActivity extends BridgeActivity {
 }
 `;
   fs.writeFileSync(path.join(JAVA_DIR, 'MainActivity.java'), code, 'utf8');
-  console.log('[NATIVE OK] MainActivity.java diperbarui (MrantasiBg + MrantasiBio + Notification Channels)');
+  console.log('[NATIVE OK] MainActivity.java diperbarui (MrantasiBg + MrantasiBio)');
 }
 
 copyGoogleServices();
