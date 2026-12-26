@@ -705,7 +705,7 @@ body.ang-fs-lock {
 }
 
 /* Responsive Info Window */
-#anggotaMap .mp2-card { width: min(315px, calc(100vw - 56px)) !important; max-width: 100% !important; }
+#anggotaMap .mp2-card { width: 100% !important; max-width: 100% !important; }
 #anggotaMap .mp2-body { max-height: 44vh !important; }
 @media (max-width: 480px) {
   #anggotaMap .mp2-header { padding: 10px 34px 10px 12px !important; }
@@ -3067,9 +3067,9 @@ function buildAngIncidentPopup(l, spec, origin, myLmbId) {
   var isMyAssigned = myLmbId && (tasks.some(function(t) { return String(t.lembaga_id) === myLmbId; }) || String(l.penangan_lembaga_id || '') === myLmbId);
   var safeId = escapeJsAttr(l.id || '');
   var myTaskRow = myLmbId ? tasks.find(function(t) { return String(t.lembaga_id) === myLmbId && String(t.status_tugas || '').toLowerCase() !== 'dibatalkan'; }) : null;
-  var isMyTaskSelesai = (status === 'selesai') || !!(myTaskRow && String(myTaskRow.status_tugas || '').toLowerCase() === 'selesai') || !!l.has_assessment;
+  var isMyTaskSelesai = (st === 'selesai') || !!(myTaskRow && String(myTaskRow.status_tugas || '').toLowerCase() === 'selesai') || !!l.has_assessment;
 
-  var asmRow = (isMyAssigned && canAngOpenAssessment(l))
+  var asmRow = (isMyAssigned && canAngOpenAssessmentForLaporan(l))
     ? (isMyTaskSelesai
         ? '<div class="mp2-btn-primary-row"><button type="button" onclick="openAngAssessment(\'' + safeId + '\')" class="mp2-btn" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;"><span class="material-icons">assignment_turned_in</span>' + (l.has_assessment ? 'Edit Kaji Cepat' : 'Isi Kaji Cepat') + '</button>' +
           (l.has_assessment ? '<button type="button" onclick="copyAngAssessmentSitrep(\'' + escapeJsAttr(l.assessment_id || l.id) + '\')" class="mp2-btn wa" style="flex:0.65;"><span class="material-icons">content_copy</span>Sitrep</button>' : '') + '</div>'
@@ -3233,7 +3233,7 @@ function renderAngPetaAll() {
         mrantasiSeverity: spec.severity
       });
       var popMaxW = Math.min(304, Math.max(230, (window.innerWidth || 360) - 42));
-      m.bindPopup(popup, {
+      m.bindPopup(buildAngIncidentPopup(l, spec, origin, myLmbId), {
         maxWidth: popMaxW,
         minWidth: Math.min(230, popMaxW),
         autoPanPaddingTopLeft: [14, 62],
@@ -3342,7 +3342,12 @@ function renderAngLembagaMarkers() {
       icon: MrantasiMarkers.createOrgPin(orgView, { isMyHq: isMyHq }),
       title: (l.nama || 'Lembaga') + ' (' + (isSiagaNow ? 'Siaga' : 'Tidak Siaga') + ')',
       zIndexOffset: isMyHq ? 350 : (isSiagaNow ? 220 : 100)
-    }).bindPopup(popup, { maxWidth: 330, minWidth: 240 }).addTo(angLembagaLayer);
+    }).bindPopup(popup, {
+      maxWidth: Math.min(304, Math.max(230, (window.innerWidth || 360) - 42)),
+      minWidth: 230,
+      autoPanPaddingTopLeft: [14, 62],
+      autoPanPaddingBottomRight: [14, 24]
+    }).addTo(angLembagaLayer);
     m.on('popupopen', function() { toggleAngOrgDrawer(false); });
     angLembagaMarkersById[String(l.id)] = m;
   });
@@ -3398,7 +3403,7 @@ function renderAngPetaLaporanList(list, origin) {
     var myTaskInList = myLmbId ? tasks.find(function(t) { return String(t.lembaga_id) === myLmbId && String(t.status_tugas || '').toLowerCase() !== 'dibatalkan'; }) : null;
     var canAsmList = (st === 'selesai') || !!(myTaskInList && String(myTaskInList.status_tugas || '').toLowerCase() === 'selesai') || !!l.has_assessment;
    
-    var asmBtn = (isMine && canAngOpenAssessment(l))
+    var asmBtn = (isMyAssigned && canAngOpenAssessmentForLaporan(l))
       ? (canAsmList
           ? '<button type="button" class="btn-primary btn-sm" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);" onclick="openAngAssessment(\'' + safeId + '\')"><span class="material-icons">assignment_turned_in</span>' + (l.has_assessment ? 'Edit Kaji' : 'Kaji Cepat') + '</button>'
           : '<button type="button" class="btn-secondary btn-sm btn-kaji-locked" onclick="showToast(\'Selesaikan tugas terlebih dahulu untuk mengisi Kaji Cepat.\',\'info\')"><span class="material-icons">lock</span>Kaji Cepat</button>')
