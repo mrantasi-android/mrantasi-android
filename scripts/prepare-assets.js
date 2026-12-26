@@ -8,7 +8,6 @@ const CUSTOM_ICON_ONLY = path.join(ASSETS_DIR, 'icon-only.png');
 const NAVY_BG = { r: 11, g: 20, b: 38, alpha: 1 }; // #0B1426
 const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 
-// Logo vektor resmi MRANTASI sebagai fallback jika belum ada file di folder assets/
 const DEFAULT_LOGO_SVG = `
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 24 24">
   <defs>
@@ -47,6 +46,23 @@ function hasFile(filePath) {
   return fs.existsSync(filePath) && fs.statSync(filePath).size > 0;
 }
 
+/**
+ * Pastikan gambar unggahan tepat 1:1 (persegi) tanpa menarik/mengubah rasio logo (anti-oval)
+ */
+async function ensureExactSquare(filePath, targetSize, bgColor, label) {
+  const meta = await sharp(filePath).metadata();
+  if (meta.width === targetSize && meta.height === targetSize) {
+    console.log(`[ASSETS KEEP] ${label} sudah presisi ${targetSize}x${targetSize}`);
+    return;
+  }
+  const buf = await sharp(filePath)
+    .resize(targetSize, targetSize, { fit: 'contain', background: bgColor })
+    .png()
+    .toBuffer();
+  fs.writeFileSync(filePath, buf);
+  console.log(`[ASSETS NORMALIZE] ${label} (${meta.width}x${meta.height}) -> ${targetSize}x${targetSize} proporsional`);
+}
+
 async function loadLogoBuffer(sizePx) {
   let input = Buffer.from(DEFAULT_LOGO_SVG);
   let label = 'logo vektor bawaan MRANTASI';
@@ -75,59 +91,41 @@ async function main() {
   const splashPath = path.join(ASSETS_DIR, 'splash.png');
   const splashDarkPath = path.join(ASSETS_DIR, 'splash-dark.png');
 
-  // 1. Ikon Adaptive Background (1024x1024)
   if (hasFile(iconBgPath)) {
-    console.log('[ASSETS KEEP] Memakai file unggahan: assets/icon-background.png');
+    await ensureExactSquare(iconBgPath, 1024, NAVY_BG, 'assets/icon-background.png');
   } else {
-    await sharp({
-      create: { width: 1024, height: 1024, channels: 4, background: NAVY_BG }
-    })
-      .png()
-      .toFile(iconBgPath);
+    await sharp({ create: { width: 1024, height: 1024, channels: 4, background: NAVY_BG } })
+      .png().toFile(iconBgPath);
   }
 
-  // 2. Ikon Adaptive Foreground (1024x1024)
   if (hasFile(iconFgPath)) {
-    console.log('[ASSETS KEEP] Memakai file unggahan: assets/icon-foreground.png');
+    await ensureExactSquare(iconFgPath, 1024, TRANSPARENT, 'assets/icon-foreground.png');
   } else {
     const fgLogo = await loadLogoBuffer(580);
-    await sharp({
-      create: { width: 1024, height: 1024, channels: 4, background: TRANSPARENT }
-    })
-      .composite([{ input: fgLogo, gravity: 'center' }])
-      .png()
-      .toFile(iconFgPath);
+    await sharp({ create: { width: 1024, height: 1024, channels: 4, background: TRANSPARENT } })
+      .composite([{ input: fgLogo, gravity: 'center' }]).png().toFile(iconFgPath);
   }
 
-  // 3. Ikon Standar / Legacy (1024x1024)
   if (hasFile(iconOnlyPath)) {
-    console.log('[ASSETS KEEP] Memakai file unggahan: assets/icon-only.png');
+    await ensureExactSquare(iconOnlyPath, 1024, NAVY_BG, 'assets/icon-only.png');
   } else {
     const onlyLogo = await loadLogoBuffer(720);
-    await sharp({
-      create: { width: 1024, height: 1024, channels: 4, background: NAVY_BG }
-    })
-      .composite([{ input: onlyLogo, gravity: 'center' }])
-      .png()
-      .toFile(iconOnlyPath);
+    await sharp({ create: { width: 1024, height: 1024, channels: 4, background: NAVY_BG } })
+      .composite([{ input: onlyLogo, gravity: 'center' }]).png().toFile(iconOnlyPath);
   }
 
-  // 4. Splash Screen Light (2732x2732)
   let generatedSplashBuf = null;
   if (hasFile(splashPath)) {
-    console.log('[ASSETS KEEP] Memakai file unggahan: assets/splash.png');
+    await ensureExactSquare(splashPath, 2732, NAVY_BG, 'assets/splash.png');
   } else {
     const splashLogo = await loadLogoBuffer(620);
     generatedSplashBuf = await sharp(Buffer.from(SPLASH_BG_SVG))
-      .composite([{ input: splashLogo, gravity: 'center' }])
-      .png()
-      .toBuffer();
+      .composite([{ input: splashLogo, gravity: 'center' }]).png().toBuffer();
     fs.writeFileSync(splashPath, generatedSplashBuf);
   }
 
-  // 5. Splash Screen Dark (2732x2732)
   if (hasFile(splashDarkPath)) {
-    console.log('[ASSETS KEEP] Memakai file unggahan: assets/splash-dark.png');
+    await ensureExactSquare(splashDarkPath, 2732, NAVY_BG, 'assets/splash-dark.png');
   } else if (hasFile(splashPath)) {
     fs.copyFileSync(splashPath, splashDarkPath);
     console.log('[ASSETS COPY] Menyalin assets/splash.png -> assets/splash-dark.png');
@@ -135,7 +133,7 @@ async function main() {
     fs.writeFileSync(splashDarkPath, generatedSplashBuf);
   }
 
-  console.log('[ASSETS OK] Seluruh aset ikon & splash siap dipakai capacitor-assets.');
+  console.log('[ASSETS OK] Seluruh aset ikon & splash 1:1 presisi siap dirakit.');
 }
 
 main().catch((err) => {
