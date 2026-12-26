@@ -444,7 +444,11 @@
       order.push(k);
     });
 
-    var fbAnggota = (fbResp && fbResp.data && Array.isArray(fbResp.data.anggota)) ? fbResp.data.anggota : [];
+    var viewerRole = String(localStorage.getItem('user_role') || '').toLowerCase();
+    var fbAnggota = (fbResp && fbResp.data && Array.isArray(fbResp.data.anggota)) ? fbResp.data.anggota.slice() : [];
+    if ((viewerRole === 'admin' || viewerRole === 'pimpinan') && fbResp && fbResp.data && Array.isArray(fbResp.data.koordinator)) {
+      fbAnggota = fbAnggota.concat(fbResp.data.koordinator);
+    }
     fbAnggota.forEach(function(fb) {
       if (!fb || !fb.id) return;
       var lat = parseFloat(fb.lat), lng = parseFloat(fb.lng);
@@ -1349,6 +1353,18 @@
     else {
       setTimeout(flushOfflineQueue, 1500);
       setTimeout(startRealtimeStream, 800);
+      setInterval(function() {
+        if (document.hidden || !hasFirebase()) return;
+        var r = String(localStorage.getItem('user_role') || '').toLowerCase();
+        if (r !== 'admin' && r !== 'pimpinan' && r !== 'relawan') return;
+        var sc = getViewerScopePath();
+        fbGet(sc).then(function(raw) {
+          liveState.store = (raw && typeof raw === 'object') ? raw : {};
+          liveState.scopedPath = sc;
+          liveState.ready = true;
+          notifyLiveSubscribersDebounced();
+        }).catch(function() {});
+      }, 5000);
     }
 
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
