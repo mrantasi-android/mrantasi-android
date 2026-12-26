@@ -477,6 +477,11 @@
           var stK = String(args[1] || '').toLowerCase();
           if (stK === 'siaga') setTimeout(function() { startNativeBgTracking('koordinator', true); }, 200);
           else stopNativeBgTracking();
+        } else if (act === 'updateStatusPenugasan') {
+          var stTgs = String(args[2] || '').toLowerCase();
+          if (stTgs === 'diterima' || stTgs === 'otw') {
+            setTimeout(function() { startNativeBgTracking('koordinator', true); }, 250);
+          }
         }
       }
 
