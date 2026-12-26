@@ -899,240 +899,545 @@
     setTimeout(enhanceAlarmBanner, 150);
   }
 // ============================================
-  // FIX ANDROID: POPUP PETA ANTI-TERPOTONG + TOMBOL RAPI + DROPDOWN KAJI CEPAT 1-BARIS & TERKELOMPOK A-Z
+  // FIX ANDROID: POPUP PETA ANTI-TERPOTONG + CUSTOM PICKER JENIS KEJADIAN 1-BARIS (4 GRUP BERIKON & A-Z)
   // ============================================
-  function injectPopupAndDropdownFixes() {
-    if (document.getElementById('mrPopupDropdownFixStyle')) return;
-    var st = document.createElement('style');
-    st.id = 'mrPopupDropdownFixStyle';
-    st.textContent = `
-      /* 1. Popup Leaflet anti-terpotong sisi kanan & tombol close [X] selalu utuh */
-      .leaflet-popup {
-        max-width: calc(100vw - 28px) !important;
-      }
-      .leaflet-popup-content-wrapper {
-        max-width: min(312px, calc(100vw - 32px)) !important;
-        padding: 0 !important;
-        overflow: hidden !important;
-        border-radius: 14px !important;
-        box-sizing: border-box !important;
-      }
-      .leaflet-popup-content {
-        margin: 0 !important;
-        width: min(304px, calc(100vw - 36px)) !important;
-        max-width: 100% !important;
-        box-sizing: border-box !important;
-      }
-      .leaflet-container a.leaflet-popup-close-button {
-        top: 8px !important;
-        right: 8px !important;
-        width: 28px !important;
-        height: 28px !important;
-        padding: 0 !important;
-        border-radius: 50% !important;
-        background: rgba(15, 23, 42, 0.55) !important;
-        color: #ffffff !important;
-        font-size: 18px !important;
-        font-weight: 700 !important;
-        line-height: 28px !important;
-        text-align: center !important;
-        z-index: 30 !important;
-      }
-      .mp2-card {
-        width: 100% !important;
-        min-width: 0 !important;
-        max-width: 100% !important;
-        box-sizing: border-box !important;
-        overflow: hidden !important;
-      }
-      .mp2-header {
-        padding: 11px 42px 10px 12px !important;
-        box-sizing: border-box !important;
-      }
-      .mp2-title {
-        word-break: break-word !important;
-        overflow-wrap: anywhere !important;
-        line-height: 1.25 !important;
-      }
-      .mp2-body {
-        padding: 10px 12px !important;
-        max-height: 40vh !important;
-        overflow-y: auto !important;
-        overflow-x: hidden !important;
-        box-sizing: border-box !important;
-      }
-      .mp2-footer {
-        padding: 8px 10px 10px !important;
-        box-sizing: border-box !important;
-      }
-      .mp2-btn-primary-row,
-      .mp2-btn-util-row {
-        display: flex !important;
-        flex-wrap: wrap !important;
-        gap: 6px !important;
-        width: 100% !important;
-        box-sizing: border-box !important;
-      }
-      .mp2-btn {
-        flex: 1 1 0 !important;
-        min-width: 0 !important;
-        max-width: 100% !important;
-        height: auto !important;
-        min-height: 36px !important;
-        padding: 7px 9px !important;
-        font-size: 12px !important;
-        line-height: 1.25 !important;
-        white-space: normal !important;
-        word-break: break-word !important;
-        text-align: center !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 5px !important;
-        box-sizing: border-box !important;
-        overflow: hidden !important;
-      }
-      .mp2-btn .material-icons {
-        font-size: 15px !important;
-        flex-shrink: 0 !important;
-      }
+  (function initMrantasiPopupAndJenisPicker() {
+    if (window.__MR_POPUP_JENIS_PICKER_V2__) return;
+    window.__MR_POPUP_JENIS_PICKER_V2__ = true;
 
-      /* 2. Dropdown Jenis Kejadian Kaji Cepat: huruf proporsional 1 baris rapi */
-      #assessmentModalBackdrop select,
-      .asm-modal-overlay select {
-        font-size: 13px !important;
-        line-height: 1.3 !important;
-        padding-right: 26px !important;
-        text-overflow: ellipsis !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
+    var GROUP_META = {
+      'Bencana Alam': {
+        order: 1, icon: '🌋', optgroupLabel: '━━ 🌋 BENCANA ALAM ━━',
+        color: '#0369a1', bg: '#f0f9ff', border: '#bae6fd', badgeBg: '#e0f2fe'
+      },
+      'Bencana Non Alam': {
+        order: 2, icon: '🔥', optgroupLabel: '━━ 🔥 BENCANA NON ALAM ━━',
+        color: '#c2410c', bg: '#fff7ed', border: '#fed7aa', badgeBg: '#ffedd5'
+      },
+      'Bencana Sosial': {
+        order: 3, icon: '👥', optgroupLabel: '━━ 👥 BENCANA SOSIAL ━━',
+        color: '#6d28d9', bg: '#f5f3ff', border: '#ddd6fe', badgeBg: '#ede9fe'
+      },
+      'Non Bencana': {
+        order: 4, icon: '🛟', optgroupLabel: '━━ 🛟 NON BENCANA ━━',
+        color: '#047857', bg: '#ecfdf5', border: '#a7f3d0', badgeBg: '#d1fae5'
       }
-      #assessmentModalBackdrop select option,
-      #assessmentModalBackdrop select optgroup,
-      .asm-modal-overlay select option,
-      .asm-modal-overlay select optgroup {
-        font-size: 13px !important;
-      }
-
-      /* 3. Gaya tombol Kaji Cepat terkunci sebelum Selesai */
-      .btn-kaji-locked {
-        opacity: 0.58 !important;
-        background: #f1f5f9 !important;
-        color: #64748b !important;
-        border: 1px dashed #cbd5e1 !important;
-        box-shadow: none !important;
-        cursor: not-allowed !important;
-      }
-    `;
-    document.head.appendChild(st);
-  }
-
-  function classifyKejadianOption(label, parentGroupLabel) {
-    var pg = String(parentGroupLabel || '').toLowerCase();
-    var txt = String(label || '').toLowerCase();
-
-    if (/non[\s\-]?bencana|rescue|evakuasi\s+(ular|tawon|biawak|kucing|hewan)|pelepasan\s+cincin|terjebak|terkunci|pelayanan\s+umum|kejadian\s+lain|pohon\s+tumbang/.test(txt) || pg.indexOf('non bencana') > -1 || pg.indexOf('rescue') > -1) {
-      return 'Non Bencana';
-    }
-    if (/konflik\s+sosial|kerusuhan|teror/.test(txt) || pg.indexOf('sosial') > -1) {
-      return 'Bencana Sosial';
-    }
-    if (/kebakaran\s+gedung|pemukiman|permukiman|epidemi|wabah|gagal\s+teknologi|kecelakaan\s+industri/.test(txt) || pg.indexOf('non alam') > -1 || pg.indexOf('nonalam') > -1) {
-      return 'Bencana Non Alam';
-    }
-    return 'Bencana Alam';
-  }
-
-  function shortenKejadianLabel(rawText) {
-    var s = String(rawText || '').trim();
-    // Hapus prefix grup berulang & keterangan panjang di dalam kurung agar selalu 1 baris
-    s = s.replace(/^Non-Bencana\s*[-—–]\s*/i, '');
-    s = s.replace(/\s*\([^)]{14,}\)\s*$/g, '').trim();
-    if (s.length > 38) s = s.substring(0, 36).trim() + '…';
-    return s;
-  }
-
-  function organizeKajiCepatJenisDropdown() {
-    var modalRoot = document.getElementById('assessmentModalBackdrop') || document.querySelector('.asm-modal-overlay');
-    if (!modalRoot) return;
-
-    var selects = modalRoot.querySelectorAll('select');
+    };
     var GROUP_ORDER = ['Bencana Alam', 'Bencana Non Alam', 'Bencana Sosial', 'Non Bencana'];
 
-    for (var i = 0; i < selects.length; i++) {
-      var sel = selects[i];
-      var idLow = String(sel.id || sel.name || '').toLowerCase();
-      var isJenisSelect = /jenis|klasifikasi|hazard|preset/.test(idLow);
-      if (!isJenisSelect) continue;
+    function localEsc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
 
-      var allOpts = sel.querySelectorAll('option');
-      if (allOpts.length < 4) continue;
-
-      // Pastikan dropdown ini memang berisi daftar jenis bencana (bukan dropdown tingkat kerusakan / status)
-      var joined = '';
-      for (var k = 0; k < allOpts.length; k++) joined += ' ' + (allOpts[k].textContent || '');
-      if (!/banjir|gempa|cuaca|longsor|gerakan tanah|kebakaran/i.test(joined)) continue;
-
-      var sig = Array.prototype.map.call(allOpts, function(o) { return o.value + ':' + o.textContent; }).join('|');
-      if (sel.dataset.mrSortedSig === sig) continue;
-
-      var selectedVal = sel.value;
-      var placeholderOpt = null;
-      var buckets = { 'Bencana Alam': [], 'Bencana Non Alam': [], 'Bencana Sosial': [], 'Non Bencana': [] };
-
-      for (var j = 0; j < allOpts.length; j++) {
-        var opt = allOpts[j];
-        var val = String(opt.value || '').trim();
-        var rawTxt = String(opt.textContent || '').trim();
-        if (!val || /^--|^pilih/i.test(rawTxt)) {
-          if (!placeholderOpt) placeholderOpt = opt.cloneNode(true);
-          continue;
+    function injectStyles() {
+      if (document.getElementById('mrPopupDropdownFixStyle')) return;
+      var st = document.createElement('style');
+      st.id = 'mrPopupDropdownFixStyle';
+      st.textContent = `
+        /* 1. Popup Leaflet anti-terpotong sisi kanan & tombol close [X] selalu utuh */
+        .leaflet-popup { max-width: calc(100vw - 28px) !important; }
+        .leaflet-popup-content-wrapper {
+          max-width: min(312px, calc(100vw - 32px)) !important;
+          padding: 0 !important; overflow: hidden !important;
+          border-radius: 14px !important; box-sizing: border-box !important;
         }
-        var pGroup = (opt.parentElement && opt.parentElement.tagName === 'OPTGROUP') ? opt.parentElement.label : '';
-        var grp = classifyKejadianOption(rawTxt, pGroup);
-        var cloned = opt.cloneNode(true);
-        cloned.textContent = shortenKejadianLabel(rawTxt);
-        cloned.title = rawTxt;
-        buckets[grp].push(cloned);
+        .leaflet-popup-content {
+          margin: 0 !important; width: min(304px, calc(100vw - 36px)) !important;
+          max-width: 100% !important; box-sizing: border-box !important;
+        }
+        .leaflet-container a.leaflet-popup-close-button {
+          top: 8px !important; right: 8px !important; width: 28px !important; height: 28px !important;
+          padding: 0 !important; border-radius: 50% !important;
+          background: rgba(15, 23, 42, 0.55) !important; color: #ffffff !important;
+          font-size: 18px !important; font-weight: 700 !important; line-height: 28px !important;
+          text-align: center !important; z-index: 30 !important;
+        }
+        .mp2-card { width: 100% !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; overflow: hidden !important; }
+        .mp2-header { padding: 11px 42px 10px 12px !important; box-sizing: border-box !important; }
+        .mp2-title { word-break: break-word !important; overflow-wrap: anywhere !important; line-height: 1.25 !important; }
+        .mp2-body { padding: 10px 12px !important; max-height: 40vh !important; overflow-y: auto !important; overflow-x: hidden !important; box-sizing: border-box !important; }
+        .mp2-footer { padding: 8px 10px 10px !important; box-sizing: border-box !important; }
+        .mp2-btn-primary-row, .mp2-btn-util-row { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; width: 100% !important; box-sizing: border-box !important; }
+        .mp2-btn {
+          flex: 1 1 0 !important; min-width: 0 !important; max-width: 100% !important;
+          height: auto !important; min-height: 36px !important; padding: 7px 9px !important;
+          font-size: 12px !important; line-height: 1.25 !important;
+          white-space: normal !important; word-break: break-word !important; text-align: center !important;
+          display: inline-flex !important; align-items: center !important; justify-content: center !important;
+          gap: 5px !important; box-sizing: border-box !important; overflow: hidden !important;
+        }
+        .mp2-btn .material-icons { font-size: 15px !important; flex-shrink: 0 !important; }
+
+        /* 2. Gaya tombol Kaji Cepat terkunci sebelum Selesai */
+        .btn-kaji-locked {
+          opacity: 0.58 !important; background: #f1f5f9 !important; color: #64748b !important;
+          border: 1px dashed #cbd5e1 !important; box-shadow: none !important; cursor: not-allowed !important;
+        }
+
+        /* 3. Custom Picker Jenis Kejadian (1 baris rapi, berikon & ber-pembatas 4 kelompok) */
+        select.mr-jenis-native-hidden {
+          position: absolute !important; width: 1px !important; height: 1px !important;
+          padding: 0 !important; margin: -1px !important; overflow: hidden !important;
+          clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important;
+          border: 0 !important; opacity: 0 !important; pointer-events: none !important;
+        }
+        .mr-jenis-trigger {
+          width: 100%; min-height: 40px; padding: 7px 10px 7px 11px;
+          border: 1.5px solid #cbd5e1; border-radius: 9px; background: #f8fafc;
+          color: #0f172a; font-family: inherit; font-size: 13.5px !important; font-weight: 600;
+          display: flex; align-items: center; justify-content: space-between; gap: 8px;
+          cursor: pointer; text-align: left; box-sizing: border-box;
+          transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .mr-jenis-trigger:hover:not(:disabled) { background: #ffffff; border-color: #f97316; }
+        .mr-jenis-trigger:disabled { opacity: 0.65; background: #f1f5f9; cursor: not-allowed; }
+        .mr-jenis-trigger-left {
+          display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1;
+        }
+        .mr-jenis-trigger-ico { font-size: 16px; line-height: 1; flex-shrink: 0; }
+        .mr-jenis-trigger-txt {
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3;
+        }
+        .mr-jenis-trigger-txt.is-placeholder { color: #64748b; font-weight: 500; }
+        .mr-jenis-trigger-chev { font-size: 20px !important; color: #64748b; flex-shrink: 0; }
+
+        /* Sheet Pemilih Jenis Kejadian */
+        .mr-jenis-sheet-backdrop {
+          display: none; position: fixed; inset: 0; z-index: 100020;
+          background: rgba(9, 19, 34, 0.62); backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+          align-items: flex-end; justify-content: center; padding: 0;
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        .mr-jenis-sheet-backdrop.open { display: flex; }
+        @media (min-width: 640px) {
+          .mr-jenis-sheet-backdrop { align-items: center; padding: 16px; }
+        }
+        .mr-jenis-sheet {
+          width: 100%; max-width: 460px; max-height: 82dvh;
+          background: #ffffff; border-radius: 20px 20px 0 0;
+          box-shadow: 0 -14px 36px rgba(15, 23, 42, 0.32);
+          display: flex; flex-direction: column; overflow: hidden;
+        }
+        @media (min-width: 640px) {
+          .mr-jenis-sheet { border-radius: 16px; max-height: 78vh; }
+        }
+        .mr-jenis-sheet-handle {
+          width: 38px; height: 4px; border-radius: 999px; background: #cbd5e1;
+          margin: 9px auto 2px; flex-shrink: 0;
+        }
+        @media (min-width: 640px) { .mr-jenis-sheet-handle { display: none; } }
+        .mr-jenis-sheet-head {
+          display: flex; align-items: center; justify-content: space-between; gap: 8px;
+          padding: 10px 14px 8px; border-bottom: 1px solid #f1f5f9; flex-shrink: 0;
+        }
+        .mr-jenis-sheet-title {
+          margin: 0; font-size: 14.5px; font-weight: 800; color: #0f172a;
+          display: flex; align-items: center; gap: 6px;
+        }
+        .mr-jenis-sheet-close {
+          width: 32px; height: 32px; border-radius: 9px; border: none;
+          background: #f1f5f9; color: #475569; font-size: 18px; font-weight: 700;
+          display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+        }
+        .mr-jenis-sheet-search {
+          padding: 8px 14px; border-bottom: 1px solid #f1f5f9; background: #f8fafc; flex-shrink: 0;
+        }
+        .mr-jenis-sheet-search input {
+          width: 100%; height: 36px; padding: 0 12px; border: 1.5px solid #cbd5e1;
+          border-radius: 9px; background: #ffffff; color: #0f172a;
+          font-family: inherit; font-size: 13.5px !important; outline: none; box-sizing: border-box;
+        }
+        .mr-jenis-sheet-search input:focus { border-color: #f97316; }
+        .mr-jenis-sheet-body {
+          padding: 8px 12px calc(16px + env(safe-area-inset-bottom, 0px));
+          overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1;
+        }
+        .mr-jenis-grp {
+          margin-top: 10px; padding-top: 10px; border-top: 2px solid #e2e8f0;
+        }
+        .mr-jenis-grp:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+        .mr-jenis-grp-head {
+          display: flex; align-items: center; justify-content: space-between; gap: 8px;
+          padding: 6px 10px; margin-bottom: 6px; border-radius: 9px;
+          border: 1px solid var(--grp-border, #e2e8f0);
+          background: var(--grp-bg, #f8fafc); color: var(--grp-color, #334155);
+          font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+        }
+        .mr-jenis-grp-head-left { display: flex; align-items: center; gap: 6px; }
+        .mr-jenis-grp-count {
+          padding: 1px 7px; border-radius: 999px; background: var(--grp-badge, #e2e8f0);
+          font-size: 10.5px; font-weight: 800;
+        }
+        .mr-jenis-grp-items { display: flex; flex-direction: column; gap: 4px; }
+        .mr-jenis-opt-btn {
+          width: 100%; min-height: 38px; padding: 7px 10px; border-radius: 9px;
+          border: 1px solid #f1f5f9; background: #ffffff; color: #1e293b;
+          font-family: inherit; font-size: 13px !important; font-weight: 600;
+          display: flex; align-items: center; gap: 8px; cursor: pointer;
+          text-align: left; box-sizing: border-box;
+          transition: background 0.12s ease, border-color 0.12s ease;
+        }
+        .mr-jenis-opt-btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+        .mr-jenis-opt-btn.selected {
+          background: #fff7ed; border-color: #fb923c; color: #9a3412; font-weight: 700;
+        }
+        .mr-jenis-opt-ico {
+          width: 22px; text-align: center; font-size: 15px; line-height: 1; flex-shrink: 0;
+        }
+        .mr-jenis-opt-lbl {
+          flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+          line-height: 1.25;
+        }
+        .mr-jenis-opt-chk {
+          color: #ea580c; font-size: 16px; font-weight: 800; flex-shrink: 0;
+        }
+        .mr-jenis-empty {
+          text-align: center; padding: 24px 12px; color: #64748b; font-size: 13px;
+        }
+      `;
+      document.head.appendChild(st);
+    }
+
+    function stripLeadingEmoji(str) {
+      return String(str || '').replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D\s━─—-]+/u, '').trim();
+    }
+
+    function classifyKejadianOption(rawLabel, parentGroupLabel, dataKlas) {
+      var dk = String(dataKlas || '').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+      if (dk) {
+        if (dk.indexOf('non bencana') > -1 || dk.indexOf('nonbencana') > -1) return 'Non Bencana';
+        if (dk.indexOf('non alam') > -1 || dk.indexOf('nonalam') > -1) return 'Bencana Non Alam';
+        if (dk.indexOf('sosial') > -1) return 'Bencana Sosial';
+        if (dk.indexOf('alam') > -1) return 'Bencana Alam';
+      }
+      var pg = String(parentGroupLabel || '').toLowerCase();
+      var txt = stripLeadingEmoji(rawLabel).toLowerCase();
+
+      if (/non[\s\-]?bencana|rescue|evakuasi\s+(ular|tawon|biawak|kucing|hewan)|pelepasan\s+cincin|terjebak|terkunci|kecelakaan|pencarian|pelayanan\s+umum|kejadian\s+lain|pohon\s+tumbang/.test(txt) || pg.indexOf('non bencana') > -1 || pg.indexOf('rescue') > -1) {
+        return 'Non Bencana';
+      }
+      if (/konflik\s+sosial|kerusuhan|teror/.test(txt) || pg.indexOf('sosial') > -1) {
+        return 'Bencana Sosial';
+      }
+      if (/kebakaran\s+(gedung|pemukiman|permukiman|rumah|bangunan)|epidemi|wabah|gagal\s+teknologi|kecelakaan\s+industri/.test(txt) || pg.indexOf('non alam') > -1 || pg.indexOf('nonalam') > -1) {
+        return 'Bencana Non Alam';
+      }
+      if (/^kebakaran$/.test(txt)) return 'Bencana Non Alam';
+      return 'Bencana Alam';
+    }
+
+    function getItemEmoji(label, grpName) {
+      var t = String(label || '').toLowerCase();
+      if (t.indexOf('banjir') > -1) return '🌊';
+      if (t.indexOf('tsunami') > -1 || t.indexOf('gelombang') > -1 || t.indexOf('abrasi') > -1) return '🌊';
+      if (t.indexOf('cuaca') > -1 || t.indexOf('angin') > -1 || t.indexOf('puting') > -1) return '🌪️';
+      if (t.indexOf('erupsi') > -1 || t.indexOf('gunung') > -1) return '🌋';
+      if (t.indexOf('gempa') > -1) return '🌎';
+      if (t.indexOf('gerakan tanah') > -1 || t.indexOf('longsor') > -1) return '⛰️';
+      if (t.indexOf('likuifaksi') > -1 || t.indexOf('likufaksi') > -1) return '🪨';
+      if (t.indexOf('kering') > -1) return '☀️';
+      if (t.indexOf('hutan') > -1 || t.indexOf('karhutla') > -1) return '🔥';
+      if (t.indexOf('kebakaran') > -1) return '🚒';
+      if (t.indexOf('epidemi') > -1 || t.indexOf('wabah') > -1) return '🦠';
+      if (t.indexOf('teknologi') > -1 || t.indexOf('industri') > -1) return '⚙️';
+      if (t.indexOf('konflik') > -1 || t.indexOf('sosial') > -1) return '👥';
+      if (t.indexOf('ular') > -1) return '🐍';
+      if (t.indexOf('tawon') > -1) return '🐝';
+      if (t.indexOf('biawak') > -1) return '🦎';
+      if (t.indexOf('kucing') > -1 || t.indexOf('hewan') > -1 || t.indexOf('animal') > -1) return '🐾';
+      if (t.indexOf('cincin') > -1) return '💍';
+      if (t.indexOf('terjebak') > -1 || t.indexOf('terkunci') > -1) return '🚪';
+      if (t.indexOf('kecelakaan') > -1 || t.indexOf('korban') > -1) return '🚑';
+      if (t.indexOf('pencarian') > -1 || t.indexOf('sar') > -1 || t.indexOf('human') > -1) return '🧭';
+      if (t.indexOf('pohon') > -1) return '🌳';
+      if (t.indexOf('lain') > -1) return '🛠️';
+      return (GROUP_META[grpName] && GROUP_META[grpName].icon) || '📌';
+    }
+
+    function formatShortLabel(rawText) {
+      var s = stripLeadingEmoji(rawText);
+      s = s.replace(/^Non-Bencana\s*[-—–]\s*/i, '');
+      s = s.replace(/\s*\([^)]{10,}\)\s*$/g, '').trim();
+      var shortMap = [
+        [/^Evakuasi Kucing\s*\/\s*Hewan Peliharaan$/i, 'Evakuasi Kucing / Hewan'],
+        [/^Kebakaran Gedung\s*(&|dan)\s*Pemukiman$/i, 'Kebakaran Gedung & Pemukiman'],
+        [/^Kebakaran Hutan\s*(&|dan)\s*Lahan$/i, 'Kebakaran Hutan & Lahan'],
+        [/^Gelombang Pasang\s*(&|dan)\s*Abrasi$/i, 'Gelombang Pasang & Abrasi'],
+        [/^Layanan Non-Bencana Lainnya$/i, 'Layanan Non-Bencana Lain'],
+        [/^Pencarian\s*(&|dan)\s*Penyelamatan\s*(\(SAR\))?$/i, 'Pencarian & Penyelamatan (SAR)']
+      ];
+      for (var i = 0; i < shortMap.length; i++) {
+        if (shortMap[i][0].test(s)) { s = shortMap[i][1]; break; }
+      }
+      return s;
+    }
+
+    // --- SHEET PICKER GLOBAL (1 INSTANCE UNTUK SEMUA FORM KAJI CEPAT) ---
+    var activePickerSelect = null;
+
+    function ensurePickerSheet() {
+      var bd = document.getElementById('mrJenisPickerBackdrop');
+      if (bd) return bd;
+      bd = document.createElement('div');
+      bd.id = 'mrJenisPickerBackdrop';
+      bd.className = 'mr-jenis-sheet-backdrop';
+      bd.innerHTML =
+        '<div class="mr-jenis-sheet" onclick="event.stopPropagation()">' +
+          '<div class="mr-jenis-sheet-handle"></div>' +
+          '<div class="mr-jenis-sheet-head">' +
+            '<h4 class="mr-jenis-sheet-title"><span class="material-icons" style="font-size:19px;color:#ea580c;">category</span><span>Pilih Jenis Kejadian</span></h4>' +
+            '<button type="button" class="mr-jenis-sheet-close" id="mrJenisSheetClose" aria-label="Tutup">✕</button>' +
+          '</div>' +
+          '<div class="mr-jenis-sheet-search">' +
+            '<input type="search" id="mrJenisSheetSearch" placeholder="Cari jenis kejadian (mis. banjir, angin, ular)..." autocomplete="off" />' +
+          '</div>' +
+          '<div class="mr-jenis-sheet-body" id="mrJenisSheetBody"></div>' +
+        '</div>';
+
+      bd.addEventListener('click', closeJenisPickerSheet);
+      document.body.appendChild(bd);
+
+      document.getElementById('mrJenisSheetClose').addEventListener('click', closeJenisPickerSheet);
+      document.getElementById('mrJenisSheetSearch').addEventListener('input', function() {
+        renderJenisPickerBody(this.value);
+      });
+      document.addEventListener('keydown', function(ev) {
+        if (ev.key === 'Escape' && bd.classList.contains('open')) closeJenisPickerSheet();
+      });
+      return bd;
+    }
+
+    function openJenisPickerSheet(sel) {
+      if (!sel || sel.disabled) return;
+      activePickerSelect = sel;
+      var bd = ensurePickerSheet();
+      var searchInp = document.getElementById('mrJenisSheetSearch');
+      if (searchInp) searchInp.value = '';
+      renderJenisPickerBody('');
+      bd.classList.add('open');
+    }
+
+    function closeJenisPickerSheet() {
+      var bd = document.getElementById('mrJenisPickerBackdrop');
+      if (bd) bd.classList.remove('open');
+      activePickerSelect = null;
+    }
+
+    function renderJenisPickerBody(keyword) {
+      var body = document.getElementById('mrJenisSheetBody');
+      if (!body || !activePickerSelect) return;
+
+      var q = String(keyword || '').trim().toLowerCase();
+      var curVal = String(activePickerSelect.value || '');
+      var items = activePickerSelect._mrStructuredGroups || [];
+      var html = '';
+
+      items.forEach(function(grp) {
+        var meta = GROUP_META[grp.name] || GROUP_META['Bencana Alam'];
+        var filtered = grp.options.filter(function(o) {
+          if (!q) return true;
+          return (o.label + ' ' + o.raw + ' ' + grp.name).toLowerCase().indexOf(q) > -1;
+        });
+        if (filtered.length === 0) return;
+
+        html +=
+          '<div class="mr-jenis-grp">' +
+            '<div class="mr-jenis-grp-head" style="--grp-bg:' + meta.bg + ';--grp-border:' + meta.border + ';--grp-color:' + meta.color + ';--grp-badge:' + meta.badgeBg + ';">' +
+              '<span class="mr-jenis-grp-head-left"><span>' + meta.icon + '</span><span>' + localEsc(grp.name) + '</span></span>' +
+              '<span class="mr-jenis-grp-count">' + filtered.length + '</span>' +
+            '</div>' +
+            '<div class="mr-jenis-grp-items">' +
+              filtered.map(function(o) {
+                var isSel = (String(o.value) === curVal);
+                return (
+                  '<button type="button" class="mr-jenis-opt-btn' + (isSel ? ' selected' : '') + '" data-val="' + localEsc(o.value) + '">' +
+                    '<span class="mr-jenis-opt-ico">' + o.icon + '</span>' +
+                    '<span class="mr-jenis-opt-lbl">' + localEsc(o.label) + '</span>' +
+                    (isSel ? '<span class="mr-jenis-opt-chk">✓</span>' : '') +
+                  '</button>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>';
+      });
+
+      if (!html) {
+        html = '<div class="mr-jenis-empty">Tidak ditemukan jenis kejadian untuk "<strong>' + localEsc(keyword) + '</strong>"</div>';
+      }
+      body.innerHTML = html;
+
+      body.querySelectorAll('.mr-jenis-opt-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          var chosenVal = btn.getAttribute('data-val');
+          var targetSel = activePickerSelect;
+          closeJenisPickerSheet();
+          if (!targetSel) return;
+          targetSel.value = chosenVal;
+          targetSel.dispatchEvent(new Event('change', { bubbles: true }));
+          targetSel.dispatchEvent(new Event('input', { bubbles: true }));
+          syncTriggerButton(targetSel);
+        });
+      });
+    }
+
+    function syncTriggerButton(sel) {
+      if (!sel || !sel._mrTriggerBtn) return;
+      var btn = sel._mrTriggerBtn;
+      btn.disabled = !!sel.disabled;
+
+      var icoEl = btn.querySelector('.mr-jenis-trigger-ico');
+      var txtEl = btn.querySelector('.mr-jenis-trigger-txt');
+      var opt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+      var val = opt ? String(opt.value || '').trim() : '';
+
+      if (!val || !opt) {
+        if (icoEl) icoEl.textContent = '📋';
+        if (txtEl) {
+          txtEl.textContent = '-- Pilih Jenis Kejadian --';
+          txtEl.classList.add('is-placeholder');
+        }
+        return;
       }
 
-      sel.innerHTML = '';
-      if (placeholderOpt) sel.appendChild(placeholderOpt);
+      var rawTxt = opt.textContent || '';
+      var pGrp = (opt.parentElement && opt.parentElement.tagName === 'OPTGROUP') ? opt.parentElement.label : '';
+      var grpName = classifyKejadianOption(rawTxt, pGrp, opt.getAttribute('data-klasifikasi'));
+      var shortLbl = formatShortLabel(rawTxt);
+      if (icoEl) icoEl.textContent = getItemEmoji(shortLbl, grpName);
+      if (txtEl) {
+        txtEl.textContent = shortLbl;
+        txtEl.classList.remove('is-placeholder');
+      }
+    }
 
-      GROUP_ORDER.forEach(function(gName) {
-        var items = buckets[gName];
-        if (!items || items.length === 0) return;
-        items.sort(function(a, b) {
-          return String(a.textContent || '').localeCompare(String(b.textContent || ''), 'id', { sensitivity: 'base' });
+    function bindCustomTrigger(sel) {
+      if (sel._mrTriggerBound) {
+        syncTriggerButton(sel);
+        return;
+      }
+      sel._mrTriggerBound = true;
+      sel.classList.add('mr-jenis-native-hidden');
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mr-jenis-trigger';
+      btn.innerHTML =
+        '<span class="mr-jenis-trigger-left">' +
+          '<span class="mr-jenis-trigger-ico">📋</span>' +
+          '<span class="mr-jenis-trigger-txt is-placeholder">-- Pilih Jenis Kejadian --</span>' +
+        '</span>' +
+        '<span class="material-icons mr-jenis-trigger-chev">expand_more</span>';
+
+      btn.addEventListener('click', function() { openJenisPickerSheet(sel); });
+      sel.insertAdjacentElement('afterend', btn);
+      sel._mrTriggerBtn = btn;
+
+      sel.addEventListener('change', function() { syncTriggerButton(sel); });
+
+      // Tangkap perubahan nilai programatik (sel.value = '...') saat membuka Edit Kaji Cepat
+      try {
+        var protoDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+        if (protoDesc && protoDesc.get && protoDesc.set) {
+          Object.defineProperty(sel, 'value', {
+            configurable: true,
+            get: function() { return protoDesc.get.call(this); },
+            set: function(v) {
+              protoDesc.set.call(this, v);
+              syncTriggerButton(this);
+            }
+          });
+        }
+      } catch (e) {}
+
+      syncTriggerButton(sel);
+    }
+
+    function organizeKajiCepatJenisDropdown() {
+      var modalRoot = document.getElementById('assessmentModalBackdrop') || document.querySelector('.asm-modal-overlay');
+      if (!modalRoot) return;
+
+      var selects = modalRoot.querySelectorAll('select');
+      for (var i = 0; i < selects.length; i++) {
+        var sel = selects[i];
+        var idLow = String(sel.id || sel.name || '').toLowerCase();
+        if (!/jenis|klasifikasi|hazard|preset/.test(idLow)) continue;
+
+        var allOpts = sel.querySelectorAll('option');
+        if (allOpts.length < 4) continue;
+
+        var joined = '';
+        for (var k = 0; k < allOpts.length; k++) joined += ' ' + (allOpts[k].textContent || '');
+        if (!/banjir|gempa|cuaca|longsor|gerakan tanah|kebakaran/i.test(joined)) continue;
+
+        var sig = Array.prototype.map.call(allOpts, function(o) { return o.value + ':' + o.textContent; }).join('|');
+        if (sel.dataset.mrSortedSig === sig) {
+          bindCustomTrigger(sel);
+          continue;
+        }
+
+        var selectedVal = sel.value;
+        var placeholderOpt = null;
+        var buckets = { 'Bencana Alam': [], 'Bencana Non Alam': [], 'Bencana Sosial': [], 'Non Bencana': [] };
+
+        for (var j = 0; j < allOpts.length; j++) {
+          var opt = allOpts[j];
+          var val = String(opt.value || '').trim();
+          var rawTxt = String(opt.textContent || '').trim();
+          if (!val || /^--|^pilih/i.test(rawTxt)) {
+            if (!placeholderOpt) placeholderOpt = opt.cloneNode(true);
+            continue;
+          }
+          var pGroup = (opt.parentElement && opt.parentElement.tagName === 'OPTGROUP') ? opt.parentElement.label : '';
+          var grp = classifyKejadianOption(rawTxt, pGroup, opt.getAttribute('data-klasifikasi'));
+          var cleanLbl = formatShortLabel(rawTxt);
+          var cloned = opt.cloneNode(true);
+          cloned.textContent = cleanLbl;
+          cloned.title = rawTxt;
+          buckets[grp].push({ node: cloned, value: val, label: cleanLbl, raw: rawTxt, icon: getItemEmoji(cleanLbl, grp) });
+        }
+
+        sel.innerHTML = '';
+        if (placeholderOpt) sel.appendChild(placeholderOpt);
+
+        var structured = [];
+        GROUP_ORDER.forEach(function(gName) {
+          var items = buckets[gName];
+          if (!items || items.length === 0) return;
+          items.sort(function(a, b) {
+            return String(a.label || '').localeCompare(String(b.label || ''), 'id', { sensitivity: 'base' });
+          });
+          var og = document.createElement('optgroup');
+          og.label = GROUP_META[gName].optgroupLabel;
+          items.forEach(function(it) { og.appendChild(it.node); });
+          sel.appendChild(og);
+          structured.push({ name: gName, options: items });
         });
-        var og = document.createElement('optgroup');
-        og.label = gName;
-        items.forEach(function(o) { og.appendChild(o); });
-        sel.appendChild(og);
-      });
 
-      if (selectedVal) sel.value = selectedVal;
-      var newOpts = sel.querySelectorAll('option');
-      sel.dataset.mrSortedSig = Array.prototype.map.call(newOpts, function(o) { return o.value + ':' + o.textContent; }).join('|');
+        sel._mrStructuredGroups = structured;
+        if (selectedVal) sel.value = selectedVal;
+        var newOpts = sel.querySelectorAll('option');
+        sel.dataset.mrSortedSig = Array.prototype.map.call(newOpts, function(o) { return o.value + ':' + o.textContent; }).join('|');
+        bindCustomTrigger(sel);
+      }
     }
-  }
 
-  injectPopupAndDropdownFixes();
+    injectStyles();
 
-  var startAsmSelectObserver = function() {
-    organizeKajiCepatJenisDropdown();
-    if (typeof MutationObserver === 'function' && document.body) {
-      var tmr = null;
-      var obs = new MutationObserver(function() {
-        if (tmr) clearTimeout(tmr);
-        tmr = setTimeout(organizeKajiCepatJenisDropdown, 120);
-      });
-      obs.observe(document.body, { childList: true, subtree: true });
-    }
-  };
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', startAsmSelectObserver);
-  } else {
-    startAsmSelectObserver();
-  }
-})(window);
+    var boot = function() {
+      organizeKajiCepatJenisDropdown();
+      if (typeof MutationObserver === 'function' && document.body) {
+        var tmr = null;
+        var obs = new MutationObserver(function() {
+          if (tmr) clearTimeout(tmr);
+          tmr = setTimeout(organizeKajiCepatJenisDropdown, 100);
+        });
+        obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+      }
+    };
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  })();
