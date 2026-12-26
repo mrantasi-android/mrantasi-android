@@ -18,8 +18,8 @@
       "launchShowDuration": 1800,
       "launchAutoHide": true,
       "backgroundColor": "#0B1426",
-      "androidSplashResourceName": "splash",
-      "androidScaleType": "CENTER_CROP",
+      "androidSplashResourceName": "splash_launch_layer",
+      "androidScaleType": "CENTER_CENTER",
       "showSpinner": false,
       "splashFullScreen": true,
       "splashImmersive": true
