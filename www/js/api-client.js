@@ -1139,6 +1139,19 @@
           }, 2500);
         }
       }
+    if (act === 'updateStatusPenugasan') {
+        var nextTaskSt = String(args[2] || '').toLowerCase();
+        if (nextTaskSt === 'diterima' || nextTaskSt === 'otw') {
+          gpsStreamer.siagaAllowed.koordinator = true;
+          var pTask = getLiveProfile(), bTask = readJsonLS('mrantasi_user_bootstrap', {}) || {};
+          var lidTask = pTask.lembaga_id || bTask.lembagaId || '';
+          if (liveState.siagaOrgIds !== null && lidTask) {
+            liveState.siagaOrgIds[String(lidTask)] = true;
+            liveState.siagaOrgIds[safeFbKey(lidTask)] = true;
+          }
+          startFastGpsStreamer('koordinator');
+        }
+      }
     }
 
     var offlineCacheKey = 'mr_oc_' + act;
