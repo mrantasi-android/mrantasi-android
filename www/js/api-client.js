@@ -1,11 +1,10 @@
 /**
- * MRANTASI Client Engine v3.2
+ * MRANTASI Client Engine v3.3
  * - Cloudflare Worker API Proxy (api.mrantasi.my.id)
- * - Firebase Real-Time Stream (SSE kurang dari 2 detik) + Anti-Bounce saat Non-Siaga
- * - Fast GPS Streamer (kirim tiap pindah >= 5m / 1.5 dtk saat SIAGA)
- * - Zero-PII Firebase (tanpa nomor HP di Firebase; kontak dipadankan lokal dari sesi login)
- * - Auto-Repair Foto Google Drive (no-referrer + fallback thumbnail/lh3 + avatar inisial)
- * - Smart Android Back Button (tutup fullscreen/modal -> kembali tab utama -> tekan 2x untuk keluar TANPA logout)
+ * - Firebase Real-Time Stream (SSE + 5s Fallback Sync)
+ * - Cross-Check Ketat Status is_siaga Resmi Server (Anti Koordinator/Anggota Hantu di Admin & Pimpinan)
+ * - Fast GPS Streamer Anti-Race-Condition & Anti-UMUM (0% PII di Firebase)
+ * - Auto-Repair Foto Google Drive + Smart Android Back Button
  * - Tactical Map Marker Factory v8.1 (Skala Kompak)
  */
 (function(global) {
@@ -61,6 +60,8 @@
     ready: false,
     store: {},
     baseAnggotaSiaga: [],
+    siagaOrgIds: null, // Map resmi lembaga_id dengan is_siaga === true dari server (null = belum dimuat)
+    siagaOrgLoadedAt: 0,
     knownFbIds: {},
     removedIds: {},
     lastMergedSig: '',
@@ -75,6 +76,7 @@
   var gpsStreamer = {
     watchId: null,
     tipe: '',
+    siagaAllowed: { anggota: null, koordinator: null },
     lastSentTs: 0,
     lastLat: 0,
     lastLng: 0
@@ -173,6 +175,7 @@
   }
 
   function fbDelete(subPath) {
+    if (!hasFirebase() || !subPath) return Promise.resolve();
     return fetch(fbUrl(subPath), { method: 'DELETE' }).catch(function() {});
   }
 
@@ -183,8 +186,18 @@
     });
   }
 
+  function deleteKoordinatorNodeSafely(lidRaw) {
+    var lid = safeFbKey(lidRaw || '');
+    if (lid && lid.toUpperCase() !== 'UMUM') {
+      var kId = safeFbKey('KOORD-' + lid);
+      markIdRemoved(kId);
+      fbDelete(lid + '/' + kId);
+    }
+    fbDelete('UMUM/KOORD-UMUM');
+  }
+
   // ============================================
-  // ANTI-BOUNCE TRACKER (HAPUS INSTAN SAAT NON-SIAGA)
+  // ANTI-BOUNCE & SINKRON STATUS SIAGA RESMI SERVER
   // ============================================
   function markIdRemoved(personId) {
     var id = String(personId || '').trim();
@@ -221,6 +234,44 @@
     }
   }
 
+  function updateAuthoritativeSiagaOrgs(lembagaArr) {
+    if (!Array.isArray(lembagaArr)) return;
+    var map = {};
+    lembagaArr.forEach(function(l) {
+      if (!l || !l.id) return;
+      var isS = (l.is_siaga === true || String(l.is_siaga).toLowerCase() === 'true' || String(l.status_siaga || '').toLowerCase() === 'siaga');
+      if (isS) {
+        map[String(l.id)] = true;
+        map[safeFbKey(l.id)] = true;
+      }
+    });
+    liveState.siagaOrgIds = map;
+    liveState.siagaOrgLoadedAt = Date.now();
+  }
+
+  function isKoordinatorAuthorizedSiaga(item) {
+    if (!item) return false;
+    var lid = String(item.lembaga_id || '').trim();
+    var pid = String(item.id || '').trim();
+    if (!lid || lid.toUpperCase() === 'UMUM' || pid.toUpperCase() === 'KOORD-UMUM') return false;
+    if (isRecentlyRemoved(pid)) return false;
+
+    var role = String(localStorage.getItem('user_role') || '').toLowerCase();
+    // Untuk Admin & Pimpinan: wajib terverifikasi is_siaga === true dari data lembaga resmi server
+    if (role === 'admin' || role === 'pimpinan') {
+      if (liveState.siagaOrgIds === null) return false;
+      return !!(liveState.siagaOrgIds[lid] || liveState.siagaOrgIds[safeFbKey(lid)]);
+    }
+    // Untuk Dashboard Lembaga sendiri: cocokkan dengan status lokal / server
+    if (role === 'relawan') {
+      if (gpsStreamer.siagaAllowed.koordinator === false) return false;
+      if (liveState.siagaOrgIds !== null) {
+        return !!(liveState.siagaOrgIds[lid] || liveState.siagaOrgIds[safeFbKey(lid)]);
+      }
+    }
+    return true;
+  }
+
   // ============================================
   // DIREKTORI KONTAK LOKAL & NORMALISASI FOTO PROFIL
   // ============================================
@@ -229,6 +280,7 @@
     var d = res.data;
 
     if (Array.isArray(d.lembaga)) {
+      updateAuthoritativeSiagaOrgs(d.lembaga);
       d.lembaga.forEach(function(l) {
         if (l && l.id && l.kontak) contactDir.byLembagaId[String(l.id)] = String(l.kontak);
       });
@@ -249,6 +301,7 @@
       });
     }
     if ((action === 'getLembagaWithStats' || action === 'getLembagaList') && Array.isArray(d)) {
+      updateAuthoritativeSiagaOrgs(d);
       d.forEach(function(l) {
         if (l && l.id && l.kontak) contactDir.byLembagaId[String(l.id)] = String(l.kontak);
       });
@@ -273,9 +326,11 @@
       var kp = res.data.kesiapanPribadi || {};
       if (a.foto_url) a.foto_url = toReliableDriveImgUrl(a.foto_url, 400);
       if (l.logo_url) l.logo_url = toReliableDriveImgUrl(l.logo_url, 200);
+      var lidA = String(l.id || a.lembaga_id || '');
+      var aidA = String(a.id || '');
       mergeLiveProfile({
-        anggota_id: String(a.id || ''),
-        lembaga_id: String(l.id || a.lembaga_id || ''),
+        anggota_id: aidA,
+        lembaga_id: lidA,
         nama: String(a.nama || 'Relawan'),
         jabatan: String(a.jabatan || 'Anggota Relawan'),
         lembaga_nama: String(l.nama || ''),
@@ -283,8 +338,17 @@
         foto_url: safeHttpUrl(a.foto_url || ''),
         catatan: String(kp.siaga_catatan || a.siaga_catatan || '')
       });
-      if (kp.is_siaga) startFastGpsStreamer('anggota');
-      else stopFastGpsStreamer();
+      var isAngSiaga = !!(kp.is_siaga || String(kp.status_siaga || '').toLowerCase() === 'siaga');
+      gpsStreamer.siagaAllowed.anggota = isAngSiaga;
+      if (isAngSiaga) {
+        startFastGpsStreamer('anggota');
+      } else {
+        stopFastGpsStreamer();
+        if (hasFirebase() && lidA && aidA) {
+          markIdRemoved(aidA);
+          fbDelete(safeFbKey(lidA) + '/' + safeFbKey(aidA));
+        }
+      }
     } else if (action === 'getCurrentUserInfo' && res.data.lembaga) {
       var lmb = res.data.lembaga;
       if (lmb.logo_url) lmb.logo_url = toReliableDriveImgUrl(lmb.logo_url, 200);
@@ -295,20 +359,34 @@
         logo_url: safeHttpUrl(lmb.logo_url || '')
       });
     } else if (action === 'getStatusKesiapan' && res.data) {
+      var isKoordSiaga = !!(res.data.isSiaga || String(res.data.status || '').toLowerCase() === 'siaga');
+      gpsStreamer.siagaAllowed.koordinator = isKoordSiaga;
       mergeLiveProfile({
         est_personel_siaga: parseInt(res.data.estPersonelSiaga, 10) || 0,
         total_anggota_siaga: parseInt(res.data.totalAnggotaSiaga, 10) || 0,
         siaga_catatan: String(res.data.siagaCatatan || '')
       });
-      if (res.data.isSiaga) startFastGpsStreamer('koordinator');
-      else stopFastGpsStreamer();
+      if (isKoordSiaga) {
+        startFastGpsStreamer('koordinator');
+      } else {
+        stopFastGpsStreamer();
+        var profK = getLiveProfile(), bootK = readJsonLS('mrantasi_user_bootstrap', {}) || {};
+        deleteKoordinatorNodeSafely(profK.lembaga_id || bootK.lembagaId || '');
+      }
     }
   }
 
   // ============================================
-  // PENGIRIM GPS CEPAT (HP PETUGAS -> FIREBASE, 0% NO HP)
+  // PENGIRIM GPS CEPAT (HANYA SAAT SIAGA & ID LEMBAGA VALID)
   // ============================================
   function handleFirebaseWriteLocation(tipe, lat, lng, accuracy) {
+    if (tipe === 'koordinator' && gpsStreamer.siagaAllowed.koordinator === false) {
+      return Promise.resolve({ success: false, message: 'Status Koordinator sedang Tidak Siaga.' });
+    }
+    if (tipe === 'anggota' && gpsStreamer.siagaAllowed.anggota === false) {
+      return Promise.resolve({ success: false, message: 'Status Anggota sedang Tidak Siaga.' });
+    }
+
     var numLat = parseFloat(lat), numLng = parseFloat(lng);
     var numAcc = Math.max(0, Math.min(5000, Math.round(parseFloat(accuracy) || 0)));
     if (isNaN(numLat) || isNaN(numLng) || numLat < -9 || numLat > -6 || numLng < 109 || numLng > 112) {
@@ -317,7 +395,11 @@
 
     var prof = getLiveProfile();
     var boot = readJsonLS('mrantasi_user_bootstrap', {}) || {};
-    var lidRaw = String(prof.lembaga_id || boot.lembagaId || 'UMUM');
+    var lidRaw = String(prof.lembaga_id || boot.lembagaId || '').trim();
+    if (!lidRaw || lidRaw.toUpperCase() === 'UMUM') {
+      return Promise.resolve({ success: false, message: 'ID lembaga belum termuat.' });
+    }
+
     var lid = safeFbKey(lidRaw);
     var nowIso = new Date().toISOString();
     var nowTs = Date.now();
@@ -344,7 +426,9 @@
         total_anggota_siaga: Math.max(0, Math.min(999, parseInt(prof.total_anggota_siaga, 10) || 0))
       };
     } else {
-      pid = safeFbKey(prof.anggota_id || boot.anggotaId || ('ANG-' + nowTs));
+      var aidRaw = String(prof.anggota_id || boot.anggotaId || '').trim();
+      if (!aidRaw) return Promise.resolve({ success: false, message: 'ID anggota belum termuat.' });
+      pid = safeFbKey(aidRaw);
       record = {
         id: pid,
         tipe: 'anggota',
@@ -379,6 +463,7 @@
 
   function startFastGpsStreamer(tipe) {
     if (!hasFirebase() || !navigator.geolocation) return;
+    if (gpsStreamer.siagaAllowed[tipe] === false) return;
     if (gpsStreamer.watchId !== null && gpsStreamer.tipe === tipe) return;
     stopFastGpsStreamer();
 
@@ -386,6 +471,7 @@
     gpsStreamer.watchId = navigator.geolocation.watchPosition(
       function(pos) {
         if (!pos || !pos.coords) return;
+        if (gpsStreamer.siagaAllowed[tipe] === false) { stopFastGpsStreamer(); return; }
         var lat = pos.coords.latitude;
         var lng = pos.coords.longitude;
         var acc = pos.coords.accuracy || 0;
@@ -419,7 +505,7 @@
   }
 
   // ============================================
-  // PENGGABUNGAN KOORDINAT LIVE FIREBASE (ANTI-LOMPAT KE MARKAS)
+  // PENGGABUNGAN KOORDINAT LIVE FIREBASE (CROSS-CHECK STATUS RESMI SERVER)
   // ============================================
   function getViewerScopePath() {
     var role = String(localStorage.getItem('user_role') || '').toLowerCase();
@@ -427,7 +513,7 @@
       var prof = getLiveProfile();
       var boot = readJsonLS('mrantasi_user_bootstrap', {}) || {};
       var myLid = safeFbKey(prof.lembaga_id || boot.lembagaId || '');
-      if (myLid) return myLid;
+      if (myLid && myLid.toUpperCase() !== 'UMUM') return myLid;
     }
     return '';
   }
@@ -439,16 +525,18 @@
     (Array.isArray(baseList) ? baseList : []).forEach(function(item) {
       if (!item || !item.id) return;
       var k = String(item.id);
-      if (isRecentlyRemoved(k)) return; // Cegah pin kembali ke markas/titik lama setelah dihapus di Firebase
+      if (isRecentlyRemoved(k)) return;
       byId[k] = Object.assign({}, item);
       order.push(k);
     });
 
     var viewerRole = String(localStorage.getItem('user_role') || '').toLowerCase();
     var fbAnggota = (fbResp && fbResp.data && Array.isArray(fbResp.data.anggota)) ? fbResp.data.anggota.slice() : [];
+    // Koordinator yang masuk sini sudah lulus filter isKoordinatorAuthorizedSiaga()
     if ((viewerRole === 'admin' || viewerRole === 'pimpinan') && fbResp && fbResp.data && Array.isArray(fbResp.data.koordinator)) {
       fbAnggota = fbAnggota.concat(fbResp.data.koordinator);
     }
+
     fbAnggota.forEach(function(fb) {
       if (!fb || !fb.id) return;
       var lat = parseFloat(fb.lat), lng = parseFloat(fb.lng);
@@ -461,6 +549,7 @@
       var existing = byId[k];
       if (existing) {
         byId[k] = Object.assign({}, existing, {
+          tipe: fb.tipe || existing.tipe || 'anggota',
           lat: lat,
           lng: lng,
           accuracy: parseFloat(fb.accuracy) || existing.accuracy || 0,
@@ -472,6 +561,7 @@
       } else {
         byId[k] = {
           id: k,
+          tipe: fb.tipe || 'anggota',
           lembaga_id: String(fb.lembaga_id || ''),
           lembaga_nama: fb.lembaga_nama || '-',
           kategori_lembaga: fb.kategori_lembaga || 'Komrel-PB',
@@ -568,8 +658,9 @@
     var koordinator = [], anggota = [];
     var nowTs = Date.now();
 
-    var collectOrg = function(orgObj) {
+    var collectOrg = function(orgObj, orgKey) {
       if (!orgObj || typeof orgObj !== 'object') return;
+      if (String(orgKey || '').toUpperCase() === 'UMUM') return;
       Object.keys(orgObj).forEach(function(k) {
         var item = orgObj[k];
         if (!item || typeof item !== 'object' || !item.lat || !item.lng) return;
@@ -578,15 +669,22 @@
         var enriched = Object.assign({}, item, {
           kontak: resolveLocalContact(item)
         });
-        if (enriched.tipe === 'koordinator') koordinator.push(enriched);
-        else anggota.push(enriched);
+        if (enriched.tipe === 'koordinator') {
+          if (isKoordinatorAuthorizedSiaga(enriched)) {
+            koordinator.push(enriched);
+          }
+        } else {
+          if (!isRecentlyRemoved(enriched.id || k)) {
+            anggota.push(enriched);
+          }
+        }
       });
     };
 
     if (isOrgScoped) {
-      collectOrg(raw);
+      collectOrg(raw, liveState.scopedPath);
     } else if (raw && typeof raw === 'object') {
-      Object.keys(raw).forEach(function(orgKey) { collectOrg(raw[orgKey]); });
+      Object.keys(raw).forEach(function(orgKey) { collectOrg(raw[orgKey], orgKey); });
     }
 
     return {
@@ -625,12 +723,14 @@
       try { global.renderDashPersonelLiveMarkers(); } catch (e) {}
     }
 
-    if (global.pimpinanData && typeof global.pimpinanData === 'object' && resp && resp.data && Array.isArray(resp.data.anggota)) {
-      global.pimpinanData.personelSiagaLive = resp.data.anggota.map(function(a) {
+    if (global.pimpinanData && typeof global.pimpinanData === 'object' && resp && resp.data) {
+      var pList = [].concat(resp.data.anggota || [], resp.data.koordinator || []);
+      global.pimpinanData.personelSiagaLive = pList.map(function(a) {
         return {
-          id: a.id, nama: a.nama, jabatan: a.jabatan, lembaga_id: a.lembaga_id,
-          lembaga_nama: a.lembaga_nama, no_hp: a.kontak || resolveLocalContact(a) || '',
-          foto_url: a.foto_url, lat: a.lat, lng: a.lng, updated_at: a.loc_updated_at
+          id: a.id, tipe: a.tipe || 'anggota', nama: a.nama, jabatan: a.jabatan,
+          lembaga_id: a.lembaga_id, lembaga_nama: a.lembaga_nama,
+          no_hp: a.kontak || resolveLocalContact(a) || '', foto_url: a.foto_url,
+          lat: a.lat, lng: a.lng, updated_at: a.loc_updated_at
         };
       });
       if (typeof global.renderPimpinanPersonelLiveMarkers === 'function') {
@@ -912,7 +1012,6 @@
         }
       });
 
-      // Ubah langsung URL Drive lama (uc?export=view / file/d) ke thumbnail + no-referrer
       if (rawSrc.indexOf('drive.google.com/uc') > -1 || rawSrc.indexOf('drive.google.com/file/d/') > -1) {
         img.src = 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w400';
       } else if (img.complete && img.naturalWidth === 0) {
@@ -957,11 +1056,17 @@
 
     if (hasFirebase()) {
       if (act === 'updateMyAnggotaLocation') {
+        if (gpsStreamer.siagaAllowed.anggota === false) {
+          return Promise.resolve({ success: false, message: 'Status Anggota sedang Tidak Siaga.' });
+        }
         startFastGpsStreamer('anggota');
         return handleFirebaseWriteLocation('anggota', args[1], args[2], args[3])
           .catch(function() { return rawRestPost(act, args); });
       }
       if (act === 'updateKoordinatorLiveLocation') {
+        if (gpsStreamer.siagaAllowed.koordinator === false) {
+          return Promise.resolve({ success: false, message: 'Status Koordinator sedang Tidak Siaga.' });
+        }
         startFastGpsStreamer('koordinator');
         return handleFirebaseWriteLocation('koordinator', args[1], args[2], args[3])
           .catch(function() { return rawRestPost(act, args); });
@@ -973,8 +1078,10 @@
       if (act === 'updateMyAnggotaKesiapan') {
         var stA = String(args[1] || '').toLowerCase();
         var catA = String(args[2] || '');
+        var isSiagaA = (stA === 'siaga');
+        gpsStreamer.siagaAllowed.anggota = isSiagaA;
         mergeLiveProfile({ catatan: catA });
-        if (stA === 'siaga') {
+        if (isSiagaA) {
           startFastGpsStreamer('anggota');
         } else {
           stopFastGpsStreamer();
@@ -983,27 +1090,43 @@
           var aidA = safeFbKey(pA.anggota_id || bA.anggotaId || '');
           if (aidA) markIdRemoved(aidA);
           try { sessionStorage.removeItem(CONFIG.MAP_CACHE_KEY); } catch (e) {}
-          if (lidA && aidA) fbDelete(lidA + '/' + aidA);
+          if (lidA && aidA) {
+            fbDelete(lidA + '/' + aidA);
+            setTimeout(function() {
+              if (gpsStreamer.siagaAllowed.anggota === false) fbDelete(lidA + '/' + aidA);
+            }, 2500);
+          }
         }
       }
       if (act === 'updateStatusKesiapan') {
         var stK = String(args[1] || '').toLowerCase();
+        var isSiagaK = (stK === 'siaga');
+        gpsStreamer.siagaAllowed.koordinator = isSiagaK;
         var optK = (args[2] && typeof args[2] === 'object') ? args[2] : {};
         mergeLiveProfile({
           est_personel_siaga: parseInt(optK.estPersonelSiaga, 10) || 0,
           siaga_catatan: String(optK.catatan || '')
         });
         var pK = getLiveProfile(), bK = readJsonLS('mrantasi_user_bootstrap', {}) || {};
-        var lidK = safeFbKey(pK.lembaga_id || bK.lembagaId || '');
-        if (stK === 'siaga') {
+        var lidKRaw = pK.lembaga_id || bK.lembagaId || '';
+        if (isSiagaK) {
+          if (liveState.siagaOrgIds !== null && lidKRaw) {
+            liveState.siagaOrgIds[String(lidKRaw)] = true;
+            liveState.siagaOrgIds[safeFbKey(lidKRaw)] = true;
+          }
           startFastGpsStreamer('koordinator');
           if (optK.lat && optK.lng) handleFirebaseWriteLocation('koordinator', optK.lat, optK.lng, optK.accuracy || 0).catch(function() {});
         } else {
           stopFastGpsStreamer();
-          if (lidK) {
-            markIdRemoved(safeFbKey('KOORD-' + lidK));
-            fbDelete(lidK + '/' + safeFbKey('KOORD-' + lidK));
+          if (liveState.siagaOrgIds !== null && lidKRaw) {
+            delete liveState.siagaOrgIds[String(lidKRaw)];
+            delete liveState.siagaOrgIds[safeFbKey(lidKRaw)];
           }
+          try { sessionStorage.removeItem(CONFIG.MAP_CACHE_KEY); } catch (e) {}
+          deleteKoordinatorNodeSafely(lidKRaw);
+          setTimeout(function() {
+            if (gpsStreamer.siagaAllowed.koordinator === false) deleteKoordinatorNodeSafely(lidKRaw);
+          }, 2500);
         }
       }
     }
@@ -1034,13 +1157,15 @@
 
         if (act === 'getPimpinanDashboardData' && hasFirebase() && res && res.success && res.data) {
           return handleFirebaseReadPositions().then(function(fbRes) {
-            if (fbRes && fbRes.success && fbRes.data && Array.isArray(fbRes.data.anggota)) {
-              res.data.personelSiagaLive = fbRes.data.anggota
+            if (fbRes && fbRes.success && fbRes.data) {
+              var combined = [].concat(fbRes.data.anggota || [], fbRes.data.koordinator || []);
+              res.data.personelSiagaLive = combined
                 .filter(function(a) { return a && !isRecentlyRemoved(a.id); })
                 .map(function(a) {
                   return {
-                    id: a.id, nama: a.nama, jabatan: a.jabatan, lembaga_id: a.lembaga_id,
-                    lembaga_nama: a.lembaga_nama, no_hp: a.kontak || '', foto_url: a.foto_url,
+                    id: a.id, tipe: a.tipe || 'anggota', nama: a.nama, jabatan: a.jabatan,
+                    lembaga_id: a.lembaga_id, lembaga_nama: a.lembaga_nama,
+                    no_hp: a.kontak || '', foto_url: a.foto_url,
                     lat: a.lat, lng: a.lng, updated_at: a.loc_updated_at
                   };
                 });
@@ -1170,6 +1295,8 @@
     if (typeof onBeforeRedirect === 'function') {
       try { onBeforeRedirect(); } catch (e) {}
     }
+    gpsStreamer.siagaAllowed.anggota = false;
+    gpsStreamer.siagaAllowed.koordinator = false;
     stopFastGpsStreamer();
     stopRealtimeStream();
     if (hasFirebase()) {
@@ -1177,9 +1304,8 @@
       var lid = safeFbKey(p.lembaga_id || b.lembagaId || '');
       var aid = safeFbKey(p.anggota_id || b.anggotaId || '');
       if (lid && aid) { markIdRemoved(aid); fbDelete(lid + '/' + aid); }
-      if (lid && String(localStorage.getItem('user_role') || '') === 'relawan') {
-        markIdRemoved(safeFbKey('KOORD-' + lid));
-        fbDelete(lid + '/' + safeFbKey('KOORD-' + lid));
+      if (String(localStorage.getItem('user_role') || '') === 'relawan') {
+        deleteKoordinatorNodeSafely(lid);
       }
     }
     clearSession();
@@ -1191,7 +1317,6 @@
   // SMART ANDROID HARDWARE BACK BUTTON (TIDAK PERNAH LOGOUT)
   // ============================================
   function handleAndroidBackButton(ev) {
-    // 1. Jika peta sedang fullscreen, keluar dari fullscreen dulu
     if (document.fullscreenElement && document.exitFullscreen) {
       document.exitFullscreen().catch(function() {});
       return;
@@ -1207,7 +1332,6 @@
       return;
     }
 
-    // 2. Jika ada lightbox atau modal terbuka, tutup modalnya saja
     var lb = document.getElementById('asmPhotoLightbox');
     if (lb && lb.style.display && lb.style.display !== 'none') {
       lb.style.display = 'none';
@@ -1229,7 +1353,6 @@
       path.indexOf('pimpinan') > -1;
     var isHomePortal = path === '/' || path.endsWith('/index.html') || path.endsWith('/login.html');
 
-    // 3. Jika sedang di halaman Dashboard (sudah login), kembalikan ke tab utama dulu
     if (isDashboardPage) {
       var activeNonHomeTab = document.querySelector('.ang-tab-pane.active:not(#tab-profil), .tab-content.active:not(#tab-overview):not(#tab-profil):not(#tab-status)');
       if (activeNonHomeTab) {
@@ -1239,7 +1362,6 @@
           return;
         }
       }
-      // Sudah di tab utama: konfirmasi tekan 2x untuk keluar aplikasi (sesi login TETAP tersimpan)
       var now = Date.now();
       if ((now - lastBackPressTs) < 2000) {
         global.Capacitor.Plugins.App.exitApp();
@@ -1250,7 +1372,6 @@
       return;
     }
 
-    // 4. Halaman Portal Utama / Login -> tekan 2x untuk keluar
     if (isHomePortal) {
       var nowH = Date.now();
       if ((nowH - lastBackPressTs) < 2000) {
@@ -1262,7 +1383,6 @@
       return;
     }
 
-    // 5. Sub-halaman publik (laporan, reset-password, dll.) -> kembali ke halaman sebelumnya
     if (ev && ev.canGoBack) window.history.back();
     else smoothNavigate('login');
   }
