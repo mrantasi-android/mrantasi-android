@@ -2,9 +2,6 @@
   "appId": "id.go.bantulkab.bpbd.mrantasi",
   "appName": "MRANTASI",
   "webDir": "www",
-  "server": {
-    "androidScheme": "https"
-  },
   "android": {
     "allowMixedContent": true
   },
@@ -18,7 +15,7 @@
       "style": "DARK"
     },
     "SplashScreen": {
-      "launchShowDuration": 1600,
+      "launchShowDuration": 1800,
       "launchAutoHide": true,
       "backgroundColor": "#0B1426",
       "androidSplashResourceName": "splash",
@@ -26,6 +23,9 @@
       "showSpinner": false,
       "splashFullScreen": true,
       "splashImmersive": true
+    },
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
     }
   }
 }
