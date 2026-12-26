@@ -1,15 +1,18 @@
 /**
- * MRANTASI Android Native Bridge v1.0
- * - Menghubungkan status SIAGA ke Android Foreground Location Service (MrantasiBg)
- *   agar live GPS tetap jalan saat lockscreen & aplikasi ditutup (0% PII ke Firebase)
- * - Mendaftarkan & menangani Firebase Cloud Messaging (Push Notification + Getar Lockscreen)
+ * MRANTASI Android Native Bridge v2.0
+ * - Foreground GPS Location Service (Lockscreen & App Closed)
+ * - FCM Push Notifications (Lockscreen + Getar Kuat)
+ * - Native Biometric Login (Sidik Jari & Pengenalan Wajah via AndroidKeyStore AES-256-GCM)
  */
 (function(global) {
   var FCM_TOKEN_KEY = 'mrantasi_fcm_token_v1';
   var FCM_SYNCED_SIG_KEY = 'mrantasi_fcm_synced_sig_v1';
   var PENDING_TAB_KEY = 'mrantasi_pending_tab_v1';
   var PERM_PROMPT_DISMISSED_KEY = 'mrantasi_bg_perm_dismissed_v1';
+  var BIO_PENDING_KEY = 'mrantasi_bio_pending_v1';
+  var BIO_DISMISSED_EMAIL_KEY = 'mrantasi_bio_dismissed_email_v1';
   var pushInitialized = false;
+  var bioAutoPrompted = false;
 
   function isNativeAndroid() {
     try {
@@ -32,6 +35,10 @@
     return getPlugins().MrantasiBg || null;
   }
 
+  function getBioPlugin() {
+    return getPlugins().MrantasiBio || null;
+  }
+
   function getPushPlugin() {
     return getPlugins().PushNotifications || null;
   }
@@ -43,6 +50,21 @@
     } catch (e) {
       return fallback;
     }
+  }
+
+  function readJsonSS(key, fallback) {
+    try {
+      var raw = sessionStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function escHtml(str) {
+    return String(str === null || str === undefined ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
   }
 
   function safeFbKey(str) {
@@ -67,6 +89,12 @@
     return dbUrl + '/' + node;
   }
 
+  function notifyToast(msg, type, title) {
+    if (typeof global.showToast === 'function') {
+      global.showToast(msg, type || 'info', title);
+    }
+  }
+
   // ============================================
   // 1. FOREGROUND GPS SERVICE (LOCKSCREEN & APP CLOSED)
   // ============================================
@@ -76,9 +104,9 @@
 
     var prof = readJsonLS('mrantasi_live_profile_v1', {});
     var boot = readJsonLS('mrantasi_user_bootstrap', {});
-    var lidRaw = String(prof.lembaga_id || boot.lembagaId || 'UMUM');
+    var lidRaw = String(prof.lembaga_id || boot.lembagaId || '').trim();
+    if (!lidRaw || lidRaw.toUpperCase() === 'UMUM') return null;
     var lid = safeFbKey(lidRaw);
-    if (!lid) return null;
 
     var pid, baseObj, notifTitle, notifText;
     if (tipe === 'koordinator') {
@@ -99,7 +127,7 @@
       notifTitle = 'MRANTASI Siaga Lembaga Aktif';
       notifText = 'GPS live Koordinator tetap aktif saat layar terkunci';
     } else {
-      var aidRaw = String(prof.anggota_id || boot.anggotaId || '');
+      var aidRaw = String(prof.anggota_id || boot.anggotaId || '').trim();
       if (!aidRaw) return null;
       pid = safeFbKey(aidRaw);
       baseObj = {
@@ -138,7 +166,7 @@
     var bg = getBgPlugin();
     var box = document.createElement('div');
     box.id = 'mrantasiBgPermBanner';
-    box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;z-index:99995;background:#0f172a;color:#f8fafc;border:1.5px solid #f97316;border-radius:14px;padding:12px 14px;box-shadow:0 14px 32px rgba(0,0,0,0.45);font-family:Inter,sans-serif;font-size:12.5px;line-height:1.45;';
+    box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;z-index:99995;background:#0f172a;color:#f8fafc;border:1.5px solid #f97316;border-radius:14px;padding:12px 14px;box-shadow:0 14px 32px rgba(0,0,0,0.45);font-family:Inter,sans-serif;font-size:12.5px;line-height:1.45;';
 
     var items = [];
     if (needsBgLoc) items.push('Pilih <strong>Izin → Lokasi → Izinkan sepanjang waktu</strong>');
@@ -165,17 +193,9 @@
       };
     }
     var locBtn = document.getElementById('mrBgPermLocBtn');
-    if (locBtn && bg) {
-      locBtn.onclick = function() {
-        bg.openAppLocationSettings().catch(function() {});
-      };
-    }
+    if (locBtn && bg) locBtn.onclick = function() { bg.openAppLocationSettings().catch(function() {}); };
     var batBtn = document.getElementById('mrBgPermBatBtn');
-    if (batBtn && bg) {
-      batBtn.onclick = function() {
-        bg.requestIgnoreBatteryOptimization().catch(function() {});
-      };
-    }
+    if (batBtn && bg) batBtn.onclick = function() { bg.requestIgnoreBatteryOptimization().catch(function() {}); };
   }
 
   function startNativeBgTracking(tipe, promptUserIfNeeded) {
@@ -271,11 +291,8 @@
     if (!tab) return;
 
     setTimeout(function() {
-      if (typeof global.switchTab === 'function') {
-        global.switchTab(tab);
-      } else if (typeof global.switchAngTab === 'function') {
-        global.switchAngTab(tab);
-      }
+      if (typeof global.switchTab === 'function') global.switchTab(tab);
+      else if (typeof global.switchAngTab === 'function') global.switchAngTab(tab);
     }, 650);
   }
 
@@ -293,25 +310,17 @@
       }
     });
 
-    Push.addListener('registrationError', function(err) {
-      console.warn('[MRANTASI FCM Register Error]', err);
-    });
-
-    // Saat aplikasi sedang terbuka (foreground): getar kuat + toast + segarkan tugas/peta
     Push.addListener('pushNotificationReceived', function(notif) {
       vibrateStrongAlert();
       var title = (notif && notif.title) || 'Notifikasi Darurat MRANTASI';
       var body = (notif && notif.body) || 'Ada pembaruan kejadian atau penugasan baru.';
-      if (typeof global.showToast === 'function') {
-        global.showToast(body, 'warning', title);
-      }
+      notifyToast(body, 'warning', title);
       if (typeof global.loadMyPenugasan === 'function') global.loadMyPenugasan(true);
       if (typeof global.loadAngTugasLembaga === 'function') global.loadAngTugasLembaga(true);
       if (typeof global.refreshPetaData === 'function') global.refreshPetaData(true);
       if (typeof global.loadPetaDataForAdmin === 'function') global.loadPetaDataForAdmin(false);
     });
 
-    // Saat notifikasi diketuk dari lockscreen / saat aplikasi tertutup
     Push.addListener('pushNotificationActionPerformed', function(action) {
       var data = (action && action.notification && action.notification.data) ? action.notification.data : {};
       routeFromPushData(data);
@@ -319,108 +328,106 @@
 
     Push.checkPermissions()
       .then(function(perm) {
-        if (perm && perm.receive === 'granted') {
-          return Push.register();
-        }
+        if (perm && perm.receive === 'granted') return Push.register();
         return Push.requestPermissions().then(function(req) {
           if (req && req.receive === 'granted') return Push.register();
         });
       })
-      .catch(function(err) {
-        console.warn('[MRANTASI FCM Permission]', err);
-      });
+      .catch(function() {});
   }
 
   // ============================================
-  // 3. HOOK OTOMATIS KE MrantasiAPI (0 REWRITE HALAMAN)
+  // 3. NATIVE BIOMETRIC LOGIN (SIDIK JARI & WAJAH)
   // ============================================
-  function attachApiHooks() {
-    if (!global.MrantasiAPI || global.MrantasiAPI._nativeBridgeAttached) return;
-    global.MrantasiAPI._nativeBridgeAttached = true;
+  function performBiometricLogin(btnEl) {
+    var bio = getBioPlugin();
+    if (!bio || !global.MrantasiAPI) return;
 
-    var origCall = global.MrantasiAPI.call;
-    global.MrantasiAPI.call = function(action) {
-      var act = String(action || '').trim();
-      var args = Array.prototype.slice.call(arguments, 1);
-
-      if (isNativeAndroid()) {
-        if (act === 'updateMyAnggotaKesiapan') {
-          var stA = String(args[1] || '').toLowerCase();
-          if (stA === 'siaga') setTimeout(function() { startNativeBgTracking('anggota', true); }, 200);
-          else stopNativeBgTracking();
-        } else if (act === 'updateStatusKesiapan') {
-          var stK = String(args[1] || '').toLowerCase();
-          if (stK === 'siaga') setTimeout(function() { startNativeBgTracking('koordinator', true); }, 200);
-          else stopNativeBgTracking();
-        }
-      }
-
-      return origCall.apply(this, arguments).then(function(res) {
-        if (isNativeAndroid() && res && res.success) {
-          if (act === 'login') {
-            setTimeout(function() {
-              initNativePushNotifications();
-              syncFcmTokenToServer();
-            }, 400);
-          } else if (act === 'getMyAnggotaDashboardData' && res.data) {
-            syncFcmTokenToServer();
-            if (res.data.kesiapanPribadi && res.data.kesiapanPribadi.is_siaga) {
-              setTimeout(function() { startNativeBgTracking('anggota', true); }, 300);
-            } else {
-              stopNativeBgTracking();
-            }
-          } else if (act === 'getStatusKesiapan' && res.data) {
-            syncFcmTokenToServer();
-            if (res.data.isSiaga || String(res.data.status || '').toLowerCase() === 'siaga') {
-              setTimeout(function() { startNativeBgTracking('koordinator', true); }, 300);
-            } else {
-              stopNativeBgTracking();
-            }
-          } else if (act === 'getCurrentUserInfo' || act === 'getPimpinanDashboardData' || act === 'getAdminStatsWithFilters') {
-            syncFcmTokenToServer();
-          }
-        }
-        return res;
-      });
-    };
-
-    var origLogout = global.MrantasiAPI.fastLogout;
-    global.MrantasiAPI.fastLogout = function(token, onBeforeRedirect) {
-      stopNativeBgTracking();
-      var fcmToken = localStorage.getItem(FCM_TOKEN_KEY) || '';
-      if (isNativeAndroid() && token && fcmToken) {
-        origCall.call(global.MrantasiAPI, 'unregisterDevicePushToken', token, fcmToken).catch(function() {});
-      }
-      try { sessionStorage.removeItem(FCM_SYNCED_SIG_KEY); } catch (e) {}
-      return origLogout.call(this, token, onBeforeRedirect);
-    };
-
-    global.MrantasiNative = {
-      isNativeAndroid: isNativeAndroid,
-      startBgTracking: startNativeBgTracking,
-      stopBgTracking: stopNativeBgTracking,
-      syncPushToken: syncFcmTokenToServer,
-      requestBatteryWhitelist: function() {
-        var bg = getBgPlugin();
-        if (bg) return bg.requestIgnoreBatteryOptimization();
-      },
-      openLocationSettings: function() {
-        var bg = getBgPlugin();
-        if (bg) return bg.openAppLocationSettings();
-      }
-    };
-  }
-
-  attachApiHooks();
-
-  document.addEventListener('DOMContentLoaded', function() {
-    attachApiHooks();
-    if (isNativeAndroid()) {
-      initNativePushNotifications();
-      if (localStorage.getItem('session_token')) {
-        setTimeout(function() { syncFcmTokenToServer(); }, 1000);
-      }
-      applyPendingPushTab();
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.dataset.origHtml = btnEl.innerHTML;
+      btnEl.innerHTML = '<span class="material-icons" style="font-size:20px;">fingerprint</span><span>Memverifikasi biometrik...</span>';
     }
-  });
-})(window);
+    var restoreBtn = function() {
+      if (btnEl && btnEl.dataset.origHtml) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = btnEl.dataset.origHtml;
+      }
+    };
+
+    bio.authenticateAndGetCredentials({
+      title: 'Masuk ke MRANTASI',
+      subtitle: 'Gunakan sidik jari atau pengenalan wajah Anda'
+    })
+      .then(function(creds) {
+        if (!creds || !creds.email || !creds.password) {
+          restoreBtn();
+          return;
+        }
+        if (btnEl) {
+          btnEl.innerHTML = '<span class="material-icons" style="font-size:20px;">hourglass_top</span><span>Masuk ke Dashboard...</span>';
+        }
+        if (typeof global.showLoading === 'function') global.showLoading('Masuk dengan biometrik...');
+
+        return global.MrantasiAPI.call('login', creds.email, creds.password)
+          .then(function(res) {
+            if (typeof global.hideLoading === 'function') global.hideLoading();
+            if (res && res.success && res.data && res.data.token) {
+              global.MrantasiAPI.saveSession(res.data, true);
+              try { sessionStorage.removeItem(BIO_PENDING_KEY); } catch (e) {}
+              syncFcmTokenToServer();
+              notifyToast('Login biometrik berhasil!', 'success');
+              var target = global.MrantasiAPI.getRoleHomePage(res.data.role);
+              setTimeout(function() { global.MrantasiAPI.smoothNavigate(target); }, 180);
+            } else {
+              restoreBtn();
+              notifyToast(
+                (res && res.message) || 'Password berubah atau akun tidak aktif. Silakan login manual untuk menautkan ulang.',
+                'error',
+                'Login Biometrik Gagal'
+              );
+            }
+          });
+      })
+      .catch(function(err) {
+        if (typeof global.hideLoading === 'function') global.hideLoading();
+        restoreBtn();
+        var msg = (err && err.message) ? String(err.message) : '';
+        if (msg && !/batal|cancel|password/i.test(msg)) {
+          notifyToast(msg, 'warning');
+        }
+      });
+  }
+
+  function setupBiometricOnLoginPage() {
+    if (!isNativeAndroid()) return;
+    var bio = getBioPlugin();
+    var loginForm = document.getElementById('loginForm');
+    var loginBtn = document.getElementById('loginButton');
+    if (!bio || !loginForm || !loginBtn) return;
+
+    bio.checkAvailability().then(function(info) {
+      if (!info || !info.available || !info.hasCredentials) return;
+      if (document.getElementById('mrBioLoginWrap')) return;
+
+      var wrap = document.createElement('div');
+      wrap.id = 'mrBioLoginWrap';
+      wrap.style.cssText = 'margin-top:10px;display:flex;flex-direction:column;gap:6px;';
+
+      var savedEmail = info.savedEmail || '';
+      var bioBtn = document.createElement('button');
+      bioBtn.type = 'button';
+      bioBtn.id = 'mrBioLoginBtn';
+      bioBtn.style.cssText = 'width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0.75rem 1rem;border-radius:12px;border:1.5px solid #0ea5e9;background:linear-gradient(135deg,#0f172a,#1e3a5f);color:#ffffff;font-family:inherit;font-size:0.86rem;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(15,23,42,0.22);';
+      bioBtn.innerHTML =
+        '<span class="material-icons" style="font-size:21px;color:#38bdf8;">fingerprint</span>' +
+        '<span>Masuk dengan Sidik Jari / Wajah</span>';
+      bioBtn.addEventListener('click', function() { performBiometricLogin(bioBtn); });
+
+      var subRow = document.createElement('div');
+      subRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px;font-size:0.73rem;color:#64748b;';
+      subRow.innerHTML =
+        '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Tersimpan: <strong style="color:#0f172a;">' + escHtml(savedEmail) + '</strong></span>' +
+        '<button type="button" id="mrBioForgetBtn" style="background:none;border:none;color:#dc2626;font-family:inherit;font-size:0.73rem;font-weight:700;cursor:pointer;padding:2px 4px;flex-shrink:0;">Hapus</button>';
+
+      wrap.appendChild(bioBtn);
