@@ -425,9 +425,15 @@
     });
 
     Push.addListener('pushNotificationReceived', function(notif) {
-      vibrateStrongAlert();
-      var title = (notif && notif.title) || 'Notifikasi Darurat MRANTASI';
-      var body = (notif && notif.body) || 'Ada pembaruan kejadian atau penugasan baru.';
+      var bg = getBgPlugin();
+      if (bg && typeof bg.triggerAlertFeedback === 'function') {
+        bg.triggerAlertFeedback({ sound: true }).catch(function() { vibrateStrongAlert(); });
+      } else {
+        vibrateStrongAlert();
+      }
+      var d = (notif && notif.data) ? notif.data : {};
+      var title = (notif && notif.title) || d.title || 'Notifikasi Darurat MRANTASI';
+      var body = (notif && notif.body) || d.body || 'Ada pembaruan kejadian atau penugasan baru.';
       if (typeof global.showToast === 'function') global.showToast(body, 'warning', title);
       if (typeof global.loadMyPenugasan === 'function') global.loadMyPenugasan(true);
       if (typeof global.loadAngTugasLembaga === 'function') global.loadAngTugasLembaga(true);
