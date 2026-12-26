@@ -1,11 +1,12 @@
-const CACHE_STATIC = 'mrantasi-shell-v14';
+const CACHE_STATIC = 'mrantasi-shell-v15';
 const CACHE_TILES = 'mrantasi-tiles-v1';
 const SHELL_FILES = [
   './',
   './index.html',
   './js/config.js',
   './js/api-client.js',
-  './js/native-bridge.js'
+  './js/native-bridge.js',
+  './js/mobile-nav.js'
 ];
 
 self.addEventListener('install', (event) => {
