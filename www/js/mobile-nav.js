@@ -1,7 +1,7 @@
 /**
  * MRANTASI Mobile Bottom Navigation + Floating Center Map FAB + 3-Column Grid Submenu
- * Aktif otomatis pada layar HP (max-width: 1024px) di seluruh Dashboard (Lembaga, Anggota, Admin, Pimpinan)
- * Tanpa mengubah tampilan sidebar di desktop.
+ * + Global UX Fixes (Anti-Tap-Box, Alarm Banner Close [X], Popup Peta Anti-Terpotong)
+ * + Custom Picker Jenis Kejadian 1-Baris (4 Grup Berikon, Berwarna, Ber-Pembatas & Urut A-Z)
  */
 (function(global) {
   if (global.__MRANTASI_MOBILE_NAV_INIT__) return;
@@ -12,7 +12,8 @@
     items: [],
     slots: { left1: null, left2: null, center: null, right1: null },
     observer: null,
-    syncTimer: null
+    syncTimer: null,
+    retries: 0
   };
 
   var ICON_TONES = {
@@ -50,7 +51,6 @@
       .mr-grid-backdrop { display: none; }
 
       @media (max-width: 1024px) {
-        /* Sembunyikan tombol hamburger & drawer sidebar di HP */
         .dash-menu-btn,
         .ang-menu-btn,
         .menu-toggle,
@@ -61,7 +61,6 @@
           display: none !important;
         }
 
-        /* Beri ruang aman di bawah halaman agar konten tidak tertutup Bottom Bar */
         .dash-main,
         .ang-main,
         .main-content,
@@ -69,14 +68,12 @@
           padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
         }
 
-        /* Angkat banner/toast bawah di atas Bottom Bar */
         #mrantasiOfflineBanner,
         #mrantasiNativeToast,
         #mrantasiBgPermBanner {
           bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
         }
 
-        /* Sembunyikan Bottom Bar saat Peta masuk Mode Layar Penuh */
         html.ang-fs-lock .mr-bnav,
         body.ang-fs-lock .mr-bnav,
         html.dash-fs-lock .mr-bnav,
@@ -89,9 +86,6 @@
           display: none !important;
         }
 
-        /* ==========================================
-           BOTTOM NAVIGATION BAR (5 SLOT + FAB PETA)
-           ========================================== */
         .mr-bnav {
           display: grid;
           grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -142,12 +136,8 @@
           overflow: hidden;
           text-overflow: ellipsis;
         }
-        .mr-bnav-item.active {
-          color: #ea580c;
-        }
-        .mr-bnav-item.active .material-icons {
-          transform: translateY(-1px);
-        }
+        .mr-bnav-item.active { color: #ea580c; }
+        .mr-bnav-item.active .material-icons { transform: translateY(-1px); }
         .mr-bnav-item.active::after {
           content: '';
           position: absolute;
@@ -158,7 +148,6 @@
           background: linear-gradient(90deg, #f97316, #ea580c);
         }
 
-        /* Badge angka pada tombol Bottom Bar */
         .mr-bnav-badge {
           position: absolute;
           top: 0;
@@ -182,7 +171,6 @@
           box-shadow: 0 2px 5px rgba(15, 23, 42, 0.25);
         }
 
-        /* TOMBOL TENGAH MENONJOL (PETA) */
         .mr-bnav-center {
           position: relative;
           display: flex;
@@ -212,25 +200,15 @@
           justify-content: center;
           transition: transform 0.16s ease, box-shadow 0.16s ease;
         }
-        .mr-bnav-fab .material-icons {
-          font-size: 26px;
-          color: #ffffff;
-        }
-        .mr-bnav-center:active .mr-bnav-fab {
-          transform: scale(0.93);
-        }
-        .mr-bnav-center.active {
-          color: #ea580c;
-        }
+        .mr-bnav-fab .material-icons { font-size: 26px; color: #ffffff; }
+        .mr-bnav-center:active .mr-bnav-fab { transform: scale(0.93); }
+        .mr-bnav-center.active { color: #ea580c; }
         .mr-bnav-center.active .mr-bnav-fab {
           background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #ea580c 145%);
           box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.35), 0 10px 24px rgba(15, 23, 42, 0.35);
           transform: translateY(-2px);
         }
 
-        /* ==========================================
-           SUBMENU GRID SHEET (3 KOLOM)
-           ========================================== */
         .mr-grid-backdrop {
           display: none;
           position: fixed;
@@ -246,14 +224,8 @@
           display: flex;
           animation: mrFadeIn 0.18s ease;
         }
-        @keyframes mrFadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes mrSlideUp {
-          from { transform: translateY(24px); opacity: 0.9; }
-          to { transform: translateY(0); opacity: 1; }
-        }
+        @keyframes mrFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes mrSlideUp { from { transform: translateY(24px); opacity: 0.9; } to { transform: translateY(0); opacity: 1; } }
 
         .mr-grid-sheet {
           width: 100%;
@@ -269,177 +241,69 @@
           font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
         }
         .mr-grid-handle {
-          width: 40px;
-          height: 4px;
-          border-radius: 999px;
-          background: #cbd5e1;
-          margin: 10px auto 4px;
-          flex-shrink: 0;
+          width: 40px; height: 4px; border-radius: 999px;
+          background: #cbd5e1; margin: 10px auto 4px; flex-shrink: 0;
         }
         .mr-grid-head {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          padding: 8px 16px 12px;
-          border-bottom: 1px solid #f1f5f9;
-          flex-shrink: 0;
+          display: flex; align-items: center; justify-content: space-between; gap: 10px;
+          padding: 8px 16px 12px; border-bottom: 1px solid #f1f5f9; flex-shrink: 0;
         }
-        .mr-grid-user {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          min-width: 0;
-          flex: 1;
-        }
+        .mr-grid-user { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
         .mr-grid-ava {
-          width: 38px;
-          height: 38px;
-          border-radius: 50%;
+          width: 38px; height: 38px; border-radius: 50%;
           background: linear-gradient(135deg, #f97316, #dc2626);
-          color: #ffffff;
-          font-weight: 800;
-          font-size: 15px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-          overflow: hidden;
+          color: #ffffff; font-weight: 800; font-size: 15px;
+          display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
         }
         .mr-grid-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .mr-grid-uname {
-          font-size: 13.5px;
-          font-weight: 800;
-          color: #0f172a;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-        .mr-grid-usub {
-          font-size: 11px;
-          color: #64748b;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
+        .mr-grid-uname { font-size: 13.5px; font-weight: 800; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mr-grid-usub { font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .mr-grid-close {
-          width: 34px;
-          height: 34px;
-          border-radius: 10px;
-          border: none;
-          background: #f1f5f9;
-          color: #475569;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          flex-shrink: 0;
+          width: 34px; height: 34px; border-radius: 10px; border: none;
+          background: #f1f5f9; color: #475569;
+          display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
         }
-        .mr-grid-body {
-          padding: 14px 14px 10px;
-          overflow-y: auto;
-          -webkit-overflow-scrolling: touch;
-        }
+        .mr-grid-body { padding: 14px 14px 10px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
         .mr-grid-title {
-          font-size: 11px;
-          font-weight: 800;
-          color: #64748b;
-          text-transform: uppercase;
-          letter-spacing: 0.06em;
-          margin: 0 0 10px 2px;
+          font-size: 11px; font-weight: 800; color: #64748b;
+          text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 10px 2px;
         }
-        .mr-grid-tiles {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 10px;
-        }
+        .mr-grid-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
         .mr-grid-tile {
-          position: relative;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          gap: 7px;
-          padding: 13px 6px 11px;
-          border-radius: 14px;
-          border: 1.5px solid #e2e8f0;
-          background: #f8fafc;
-          color: #1e293b;
-          font-family: inherit;
-          cursor: pointer;
-          text-align: center;
+          position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+          gap: 7px; padding: 13px 6px 11px; border-radius: 14px;
+          border: 1.5px solid #e2e8f0; background: #f8fafc; color: #1e293b;
+          font-family: inherit; cursor: pointer; text-align: center;
           transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
         }
         .mr-grid-tile:active { transform: scale(0.95); }
         .mr-grid-tile.active {
-          border-color: #f97316;
-          background: #fff7ed;
+          border-color: #f97316; background: #fff7ed;
           box-shadow: 0 4px 12px rgba(249, 115, 22, 0.14);
         }
         .mr-grid-icon-box {
-          width: 44px;
-          height: 44px;
-          border-radius: 13px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+          width: 44px; height: 44px; border-radius: 13px;
+          display: flex; align-items: center; justify-content: center;
         }
-        .mr-grid-icon-box .material-icons {
-          font-size: 23px;
-        }
+        .mr-grid-icon-box .material-icons { font-size: 23px; }
         .mr-grid-tile-lbl {
-          font-size: 11.5px;
-          font-weight: 700;
-          line-height: 1.25;
-          color: #0f172a;
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
+          font-size: 11.5px; font-weight: 700; line-height: 1.25; color: #0f172a;
+          display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
         }
         .mr-grid-tile-badge {
-          position: absolute;
-          top: 6px;
-          right: 6px;
-          min-width: 19px;
-          height: 19px;
-          padding: 0 5px;
-          border-radius: 999px;
-          background: #0f172a;
-          color: #ffffff;
-          font-size: 10px;
-          font-weight: 800;
-          line-height: 19px;
-          text-align: center;
-          font-variant-numeric: tabular-nums;
+          position: absolute; top: 6px; right: 6px; min-width: 19px; height: 19px; padding: 0 5px;
+          border-radius: 999px; background: #0f172a; color: #ffffff;
+          font-size: 10px; font-weight: 800; line-height: 19px; text-align: center; font-variant-numeric: tabular-nums;
         }
-        .mr-grid-tile-badge.alert {
-          background: #ef4444;
-          box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
-        }
+        .mr-grid-tile-badge.alert { background: #ef4444; box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35); }
         .mr-grid-foot {
           padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
-          border-top: 1px solid #f1f5f9;
-          background: #f8fafc;
-          display: flex;
-          gap: 8px;
-          flex-shrink: 0;
+          border-top: 1px solid #f1f5f9; background: #f8fafc; display: flex; gap: 8px; flex-shrink: 0;
         }
         .mr-grid-logout-btn {
-          flex: 1;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          height: 40px;
-          border-radius: 11px;
-          border: 1px solid #fecaca;
-          background: #fef2f2;
-          color: #dc2626;
-          font-family: inherit;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
+          flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+          height: 40px; border-radius: 11px; border: 1px solid #fecaca;
+          background: #fef2f2; color: #dc2626; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
         }
         .mr-grid-logout-btn .material-icons { font-size: 18px; }
       }
@@ -652,7 +516,6 @@
     var s = navState.slots;
     var directList = [s.left1, s.left2, s.center, s.right1].filter(Boolean);
 
-    // Hitung badge alert di luar 4 slot langsung agar tombol "Menu" ikut memberi tanda merah
     var hiddenAlertCount = 0;
     navState.items.forEach(function(it) {
       if (directList.indexOf(it) === -1) {
@@ -717,7 +580,6 @@
       });
     });
 
-    // Render seluruh menu & submenu sebagai Grid 3 kolom di Sheet
     tilesBox.innerHTML = navState.items.map(function(it, idx) {
       var isAct = it.el.classList.contains('active');
       var tone = getToneForItem(it);
@@ -755,7 +617,13 @@
 
   function init() {
     var found = findSidebarAndButtons();
-    if (!found) return;
+    if (!found) {
+      if (navState.retries < 3) {
+        navState.retries++;
+        setTimeout(init, 350);
+      }
+      return;
+    }
 
     navState.sidebar = found.sidebar;
     navState.items = found.items;
@@ -782,15 +650,15 @@
   } else {
     setTimeout(init, 120);
   }
-// ============================================
-  // FIX GLOBAL: ANTI BAYANGAN KOTAK TOMBOL OVAL + BANNER NOTIFIKASI BERTOMBOL [X] ANTI-TUMPUK HEADER
+
+  // ============================================
+  // FIX GLOBAL: ANTI BAYANGAN KOTAK TOMBOL OVAL + BANNER NOTIFIKASI BERTOMBOL [X]
   // ============================================
   function injectGlobalUxPatches() {
     if (document.getElementById('mrGlobalUxPatchStyle')) return;
     var st = document.createElement('style');
     st.id = 'mrGlobalUxPatchStyle';
     st.textContent = `
-      /* 1. Hapus bayangan kotak default Android WebView pada tombol oval/bulat */
       *, *::before, *::after, button, a, input, select, textarea, label, [role="button"], [onclick] {
         -webkit-tap-highlight-color: transparent !important;
       }
@@ -802,7 +670,6 @@
         box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.35);
       }
 
-      /* 2. Banner Notifikasi Laporan (#alarmBanner) tidak menutupi header & bisa ditutup [X] */
       #alarmBanner {
         position: fixed !important;
         top: calc(env(safe-area-inset-top, 0px) + 8px) !important;
@@ -853,6 +720,17 @@
     var banner = document.getElementById('alarmBanner');
     if (!banner) return;
 
+    var syncAlarmHeaderOffset = function() {
+      var cs = window.getComputedStyle(banner);
+      var visible = cs && cs.display !== 'none' && cs.visibility !== 'hidden' && banner.offsetHeight > 0;
+      if (visible) {
+        document.documentElement.style.setProperty('--mr-alarm-h', (banner.offsetHeight + 10) + 'px');
+        document.body.classList.add('mr-alarm-offset');
+      } else {
+        document.body.classList.remove('mr-alarm-offset');
+      }
+    };
+
     if (!banner.querySelector('.mr-alarm-close-btn')) {
       var closeBtn = document.createElement('button');
       closeBtn.type = 'button';
@@ -872,17 +750,6 @@
       banner.appendChild(closeBtn);
     }
 
-    var syncAlarmHeaderOffset = function() {
-      var cs = window.getComputedStyle(banner);
-      var visible = cs && cs.display !== 'none' && cs.visibility !== 'hidden' && banner.offsetHeight > 0;
-      if (visible) {
-        document.documentElement.style.setProperty('--mr-alarm-h', (banner.offsetHeight + 10) + 'px');
-        document.body.classList.add('mr-alarm-offset');
-      } else {
-        document.body.classList.remove('mr-alarm-offset');
-      }
-    };
-
     syncAlarmHeaderOffset();
     if (typeof MutationObserver === 'function' && !banner.dataset.mrAlarmObs) {
       banner.dataset.mrAlarmObs = '1';
@@ -898,12 +765,13 @@
   } else {
     setTimeout(enhanceAlarmBanner, 150);
   }
-// ============================================
-  // FIX ANDROID: POPUP PETA ANTI-TERPOTONG + CUSTOM PICKER JENIS KEJADIAN 1-BARIS (4 GRUP BERIKON & A-Z)
+
+  // ============================================
+  // FIX ANDROID: POPUP PETA ANTI-TERPOTONG + CUSTOM PICKER JENIS KEJADIAN (4 GRUP BERIKON & A-Z)
   // ============================================
   (function initMrantasiPopupAndJenisPicker() {
-    if (window.__MR_POPUP_JENIS_PICKER_V2__) return;
-    window.__MR_POPUP_JENIS_PICKER_V2__ = true;
+    if (window.__MR_POPUP_JENIS_PICKER_V3__) return;
+    window.__MR_POPUP_JENIS_PICKER_V3__ = true;
 
     var GROUP_META = {
       'Bencana Alam': {
@@ -931,7 +799,7 @@
         .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
     }
 
-    function injectStyles() {
+    function injectPopupPickerStyles() {
       if (document.getElementById('mrPopupDropdownFixStyle')) return;
       var st = document.createElement('style');
       st.id = 'mrPopupDropdownFixStyle';
@@ -993,19 +861,14 @@
         }
         .mr-jenis-trigger:hover:not(:disabled) { background: #ffffff; border-color: #f97316; }
         .mr-jenis-trigger:disabled { opacity: 0.65; background: #f1f5f9; cursor: not-allowed; }
-        .mr-jenis-trigger-left {
-          display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1;
-        }
+        .mr-jenis-trigger-left { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
         .mr-jenis-trigger-ico { font-size: 16px; line-height: 1; flex-shrink: 0; }
-        .mr-jenis-trigger-txt {
-          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3;
-        }
+        .mr-jenis-trigger-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
         .mr-jenis-trigger-txt.is-placeholder { color: #64748b; font-weight: 500; }
         .mr-jenis-trigger-chev { font-size: 20px !important; color: #64748b; flex-shrink: 0; }
 
-        /* Sheet Pemilih Jenis Kejadian */
         .mr-jenis-sheet-backdrop {
-          display: none; position: fixed; inset: 0; z-index: 100020;
+          display: none; position: fixed; inset: 0; z-index: 200000 !important;
           background: rgba(9, 19, 34, 0.62); backdrop-filter: blur(4px);
           -webkit-backdrop-filter: blur(4px);
           align-items: flex-end; justify-content: center; padding: 0;
@@ -1048,7 +911,7 @@
         .mr-jenis-sheet-search input {
           width: 100%; height: 36px; padding: 0 12px; border: 1.5px solid #cbd5e1;
           border-radius: 9px; background: #ffffff; color: #0f172a;
-          font-family: inherit; font-size: 13.5px !important; outline: none; box-sizing: border-box;
+          font-family: inherit; font-size: 14px !important; outline: none; box-sizing: border-box;
         }
         .mr-jenis-sheet-search input:focus { border-color: #f97316; }
         .mr-jenis-sheet-body {
@@ -1056,13 +919,13 @@
           overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1;
         }
         .mr-jenis-grp {
-          margin-top: 10px; padding-top: 10px; border-top: 2px solid #e2e8f0;
+          margin-top: 12px; padding-top: 12px; border-top: 2px solid #cbd5e1;
         }
         .mr-jenis-grp:first-child { margin-top: 0; padding-top: 0; border-top: none; }
         .mr-jenis-grp-head {
           display: flex; align-items: center; justify-content: space-between; gap: 8px;
-          padding: 6px 10px; margin-bottom: 6px; border-radius: 9px;
-          border: 1px solid var(--grp-border, #e2e8f0);
+          padding: 7px 10px; margin-bottom: 7px; border-radius: 9px;
+          border: 1.5px solid var(--grp-border, #e2e8f0);
           background: var(--grp-bg, #f8fafc); color: var(--grp-color, #334155);
           font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
         }
@@ -1078,25 +941,18 @@
           font-family: inherit; font-size: 13px !important; font-weight: 600;
           display: flex; align-items: center; gap: 8px; cursor: pointer;
           text-align: left; box-sizing: border-box;
-          transition: background 0.12s ease, border-color 0.12s ease;
+          transition: background 0.12s ease, border-color 0.15s ease;
         }
         .mr-jenis-opt-btn:hover { background: #f8fafc; border-color: #cbd5e1; }
         .mr-jenis-opt-btn.selected {
           background: #fff7ed; border-color: #fb923c; color: #9a3412; font-weight: 700;
         }
-        .mr-jenis-opt-ico {
-          width: 22px; text-align: center; font-size: 15px; line-height: 1; flex-shrink: 0;
-        }
+        .mr-jenis-opt-ico { width: 22px; text-align: center; font-size: 15px; line-height: 1; flex-shrink: 0; }
         .mr-jenis-opt-lbl {
-          flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-          line-height: 1.25;
+          flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25;
         }
-        .mr-jenis-opt-chk {
-          color: #ea580c; font-size: 16px; font-weight: 800; flex-shrink: 0;
-        }
-        .mr-jenis-empty {
-          text-align: center; padding: 24px 12px; color: #64748b; font-size: 13px;
-        }
+        .mr-jenis-opt-chk { color: #ea580c; font-size: 16px; font-weight: 800; flex-shrink: 0; }
+        .mr-jenis-empty { text-align: center; padding: 24px 12px; color: #64748b; font-size: 13px; }
       `;
       document.head.appendChild(st);
     }
@@ -1175,7 +1031,6 @@
       return s;
     }
 
-    // --- SHEET PICKER GLOBAL (1 INSTANCE UNTUK SEMUA FORM KAJI CEPAT) ---
     var activePickerSelect = null;
 
     function ensurePickerSheet() {
@@ -1337,7 +1192,6 @@
 
       sel.addEventListener('change', function() { syncTriggerButton(sel); });
 
-      // Tangkap perubahan nilai programatik (sel.value = '...') saat membuka Edit Kaji Cepat
       try {
         var protoDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
         if (protoDesc && protoDesc.get && protoDesc.set) {
@@ -1355,23 +1209,34 @@
       syncTriggerButton(sel);
     }
 
+    function isMainJenisBencanaSelect(sel) {
+      var idLow = String(sel.id || sel.name || '').toLowerCase();
+      if (/status|tingkat|sektor|rumpun|validasi|override|kapanewon|kelurahan|pedukuhan|satuan|prioritas|nama_kejadian|namakejadian|sub_?jenis/.test(idLow)) {
+        return false;
+      }
+      var allOpts = sel.querySelectorAll('option');
+      if (allOpts.length < 4) return false;
+
+      var joined = '';
+      for (var k = 0; k < allOpts.length; k++) joined += ' ' + (allOpts[k].textContent || '');
+      var hasBanjir = /banjir/i.test(joined);
+      var hasOther = /gempa|cuaca ekstrem|gerakan tanah|longsor|kebakaran|tsunami/i.test(joined);
+      return hasBanjir && hasOther;
+    }
+
     function organizeKajiCepatJenisDropdown() {
-      var modalRoot = document.getElementById('assessmentModalBackdrop') || document.querySelector('.asm-modal-overlay');
+      var modalRoot =
+        document.getElementById('assessmentModalBackdrop') ||
+        document.getElementById('assessmentModal') ||
+        document.querySelector('.asm-modal-overlay, [id*="assessmentModal" i], [id*="asmModal" i]');
       if (!modalRoot) return;
 
       var selects = modalRoot.querySelectorAll('select');
       for (var i = 0; i < selects.length; i++) {
         var sel = selects[i];
-        var idLow = String(sel.id || sel.name || '').toLowerCase();
-        if (!/jenis|klasifikasi|hazard|preset/.test(idLow)) continue;
+        if (!isMainJenisBencanaSelect(sel)) continue;
 
         var allOpts = sel.querySelectorAll('option');
-        if (allOpts.length < 4) continue;
-
-        var joined = '';
-        for (var k = 0; k < allOpts.length; k++) joined += ' ' + (allOpts[k].textContent || '');
-        if (!/banjir|gempa|cuaca|longsor|gerakan tanah|kebakaran/i.test(joined)) continue;
-
         var sig = Array.prototype.map.call(allOpts, function(o) { return o.value + ':' + o.textContent; }).join('|');
         if (sel.dataset.mrSortedSig === sig) {
           bindCustomTrigger(sel);
@@ -1424,7 +1289,7 @@
       }
     }
 
-    injectStyles();
+    injectPopupPickerStyles();
 
     var boot = function() {
       organizeKajiCepatJenisDropdown();
@@ -1441,3 +1306,4 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
   })();
+})(window);
