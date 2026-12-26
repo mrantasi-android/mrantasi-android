@@ -26,19 +26,30 @@ function patchAppBuildGradle() {
   const gradlePath = path.join(APP_DIR, 'build.gradle');
   if (!fs.existsSync(gradlePath)) return;
   let gradle = fs.readFileSync(gradlePath, 'utf8');
+  let changed = false;
 
-  if (!gradle.includes('androidx.biometric:biometric')) {
-    const depLine = '    implementation "androidx.biometric:biometric:1.1.0"';
-    if (gradle.includes("implementation project(':capacitor-android')")) {
-      gradle = gradle.replace(
-        "implementation project(':capacitor-android')",
-        "implementation project(':capacitor-android')\n" + depLine
-      );
-    } else {
-      gradle = gradle.replace(/dependencies\s*\{/, 'dependencies {\n' + depLine);
+  const extraDeps = [
+    { check: 'androidx.biometric:biometric', line: '    implementation "androidx.biometric:biometric:1.1.0"' },
+    { check: 'com.google.firebase:firebase-messaging', line: '    implementation "com.google.firebase:firebase-messaging:23.3.1"' }
+  ];
+
+  for (const dep of extraDeps) {
+    if (!gradle.includes(dep.check)) {
+      if (gradle.includes("implementation project(':capacitor-android')")) {
+        gradle = gradle.replace(
+          "implementation project(':capacitor-android')",
+          "implementation project(':capacitor-android')\n" + dep.line
+        );
+      } else {
+        gradle = gradle.replace(/dependencies\s*\{/, 'dependencies {\n' + dep.line);
+      }
+      changed = true;
+      console.log('[NATIVE OK] Dependensi ' + dep.check + ' ditambahkan ke android/app/build.gradle');
     }
+  }
+
+  if (changed) {
     fs.writeFileSync(gradlePath, gradle, 'utf8');
-    console.log('[NATIVE OK] Dependensi androidx.biometric:1.1.0 ditambahkan');
   }
 }
 
