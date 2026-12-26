@@ -2344,9 +2344,12 @@ function renderAngTugasList() {
     if (det.jumlah_korban > 0) chips.push('<span class="service-meta-chip warn">⚠️ Korban: ' + escapeHtml(det.jumlah_korban) + ' org</span>');
 
     var canAsm = canAngOpenAssessmentForLaporan(lap);
+    var canFillAngAsm = (st === 'selesai') || !!t.has_assessment;
     var asmBtns = canAsm
-      ? '<button type="button" class="btn-primary btn-sm" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);" onclick="openAngAssessment(\'' + safeLapId + '\')"><span class="material-icons">assignment_turned_in</span>' + (t.has_assessment ? 'Edit Kaji Cepat' : 'Isi Kaji Cepat') + '</button>' +
-        (t.has_assessment ? '<button type="button" class="btn-secondary btn-sm" style="color:#15803d;border-color:#bbf7d0;background:#f0fdf4;" onclick="copyAngAssessmentSitrep(\'' + escapeJsAttr(t.assessment_id || safeLapId) + '\')"><span class="material-icons">content_copy</span>Sitrep WA</button>' : '')
+      ? (canFillAngAsm
+          ? '<button type="button" class="btn-primary btn-sm" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);" onclick="openAngAssessment(\'' + safeLapId + '\')"><span class="material-icons">assignment_turned_in</span>' + (t.has_assessment ? 'Edit Kaji Cepat' : 'Isi Kaji Cepat') + '</button>' +
+            (t.has_assessment ? '<button type="button" class="btn-secondary btn-sm" style="color:#15803d;border-color:#bbf7d0;background:#f0fdf4;" onclick="copyAngAssessmentSitrep(\'' + escapeJsAttr(t.assessment_id || safeLapId) + '\')"><span class="material-icons">content_copy</span>Sitrep WA</button>' : '')
+          : '<button type="button" class="btn-secondary btn-sm btn-kaji-locked" onclick="showToast(\'Tombol Kaji Cepat aktif setelah penugasan dinyatakan Selesai.\',\'info\')"><span class="material-icons">lock</span>Kaji Cepat</button>')
       : '';
 
     return (
@@ -3063,11 +3066,14 @@ function buildAngIncidentPopup(l, spec, origin, myLmbId) {
 
   var isMyAssigned = myLmbId && (tasks.some(function(t) { return String(t.lembaga_id) === myLmbId; }) || String(l.penangan_lembaga_id || '') === myLmbId);
   var safeId = escapeJsAttr(l.id || '');
-  var asmRow = (isMyAssigned && canAngOpenAssessmentForLaporan(l))
-    ? '<div class="mp2-btn-primary-row">' +
-        '<button type="button" onclick="openAngAssessment(\'' + safeId + '\')" class="mp2-btn" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;"><span class="material-icons">assignment_turned_in</span>' + (l.has_assessment ? 'Edit Kaji Cepat' : 'Isi Kaji Cepat') + '</button>' +
-        (l.has_assessment ? '<button type="button" onclick="copyAngAssessmentSitrep(\'' + escapeJsAttr(l.assessment_id || l.id) + '\')" class="mp2-btn wa" style="flex:0.65;"><span class="material-icons">content_copy</span>Sitrep</button>' : '') +
-      '</div>'
+  var myTaskRow = myLmbId ? tasks.find(function(t) { return String(t.lembaga_id) === myLmbId && String(t.status_tugas || '').toLowerCase() !== 'dibatalkan'; }) : null;
+  var isMyTaskSelesai = (status === 'selesai') || !!(myTaskRow && String(myTaskRow.status_tugas || '').toLowerCase() === 'selesai') || !!l.has_assessment;
+
+  var asmRow = (isMyAssigned && canAngOpenAssessment(l))
+    ? (isMyTaskSelesai
+        ? '<div class="mp2-btn-primary-row"><button type="button" onclick="openAngAssessment(\'' + safeId + '\')" class="mp2-btn" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;"><span class="material-icons">assignment_turned_in</span>' + (l.has_assessment ? 'Edit Kaji Cepat' : 'Isi Kaji Cepat') + '</button>' +
+          (l.has_assessment ? '<button type="button" onclick="copyAngAssessmentSitrep(\'' + escapeJsAttr(l.assessment_id || l.id) + '\')" class="mp2-btn wa" style="flex:0.65;"><span class="material-icons">content_copy</span>Sitrep</button>' : '') + '</div>'
+       : '<div class="mp2-btn-primary-row"><button type="button" onclick="showToast(\'Selesaikan tugas terlebih dahulu untuk mengisi Kaji Cepat.\',\'info\')" class="mp2-btn btn-kaji-locked"><span class="material-icons">lock</span>Kaji Cepat (Setelah Selesai)</button></div>')
     : '';
 
   var navUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng;
@@ -3226,7 +3232,13 @@ function renderAngPetaAll() {
         zIndexOffset: spec.zIndexOffset,
         mrantasiSeverity: spec.severity
       });
-      m.bindPopup(buildAngIncidentPopup(l, spec, origin, myLmbId), { maxWidth: 330, minWidth: 240 });
+      var popMaxW = Math.min(304, Math.max(230, (window.innerWidth || 360) - 42));
+      m.bindPopup(popup, {
+        maxWidth: popMaxW,
+        minWidth: Math.min(230, popMaxW),
+        autoPanPaddingTopLeft: [14, 62],
+        autoPanPaddingBottomRight: [14, 24]
+      });
       m.on('popupopen', function() {
         toggleAngOrgDrawer(false);
         if (spec.status !== 'selesai' && spec.status !== 'ditolak' && gpsAcc > 25) showAngAccuracyCircle(lat, lng, gpsAcc, spec.color);
@@ -3383,8 +3395,13 @@ function renderAngPetaLaporanList(list, origin) {
     var shareTxt = encodeURIComponent('🚨 *Info Kejadian MRANTASI*\nTiket: ' + (l.id || '-') + '\nJenis: ' + (l.sub_jenis || l.jenisBencana || '-') + '\nLokasi: ' + (l.alamat || '-') + '\nRute: ' + navUrl);
     var safeId = escapeJsAttr(l.id || '');
     var rLbl = String(l.rumpun_layanan || 'bencana').replace(/_/g, ' ').toUpperCase();
-    var asmBtn = (isMyAssigned && canAngOpenAssessmentForLaporan(l))
-      ? '<button type="button" class="btn-primary btn-sm" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);" onclick="openAngAssessment(\'' + safeId + '\')"><span class="material-icons">assignment_turned_in</span>' + (l.has_assessment ? 'Edit Kaji' : 'Kaji Cepat') + '</button>'
+    var myTaskInList = myLmbId ? tasks.find(function(t) { return String(t.lembaga_id) === myLmbId && String(t.status_tugas || '').toLowerCase() !== 'dibatalkan'; }) : null;
+    var canAsmList = (st === 'selesai') || !!(myTaskInList && String(myTaskInList.status_tugas || '').toLowerCase() === 'selesai') || !!l.has_assessment;
+   
+    var asmBtn = (isMine && canAngOpenAssessment(l))
+      ? (canAsmList
+          ? '<button type="button" class="btn-primary btn-sm" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);" onclick="openAngAssessment(\'' + safeId + '\')"><span class="material-icons">assignment_turned_in</span>' + (l.has_assessment ? 'Edit Kaji' : 'Kaji Cepat') + '</button>'
+          : '<button type="button" class="btn-secondary btn-sm btn-kaji-locked" onclick="showToast(\'Selesaikan tugas terlebih dahulu untuk mengisi Kaji Cepat.\',\'info\')"><span class="material-icons">lock</span>Kaji Cepat</button>')
       : '';
 
     return (
