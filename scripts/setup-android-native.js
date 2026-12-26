@@ -18,7 +18,7 @@ function copyGoogleServices() {
     fs.copyFileSync(src, dest);
     console.log('[NATIVE OK] google-services.json disalin ke android/app/google-services.json');
   } else {
-    console.warn('[NATIVE WARN] android-config/google-services.json belum ditemukan. Push FCM tidak akan aktif sebelum file ini diunggah.');
+    console.warn('[NATIVE WARN] android-config/google-services.json belum ditemukan.');
   }
 }
 
@@ -38,13 +38,17 @@ function patchAppBuildGradle() {
       gradle = gradle.replace(/dependencies\s*\{/, 'dependencies {\n' + depLine);
     }
     fs.writeFileSync(gradlePath, gradle, 'utf8');
-    console.log('[NATIVE OK] Dependensi androidx.biometric:1.1.0 ditambahkan ke android/app/build.gradle');
+    console.log('[NATIVE OK] Dependensi androidx.biometric:1.1.0 ditambahkan');
   }
 }
 
 function patchAndroidManifest() {
   const manifestPath = path.join(MAIN_DIR, 'AndroidManifest.xml');
   let xml = fs.readFileSync(manifestPath, 'utf8');
+
+  if (!xml.includes('xmlns:tools=')) {
+    xml = xml.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ');
+  }
 
   const perms = [
     'android.permission.INTERNET',
@@ -87,19 +91,227 @@ function patchAndroidManifest() {
     xml = xml.replace('<application', queries + '\n    <application');
   }
 
+  // Pastikan default channel menggunakan mrantasi_darurat_v2
+  xml = xml.replace(/android:value="mrantasi_darurat"/g, 'android:value="mrantasi_darurat_v2"');
+
   let appInject = '';
   if (!xml.includes('default_notification_channel_id')) {
-    appInject += '        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="mrantasi_darurat" />\n';
+    appInject += '        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="mrantasi_darurat_v2" />\n';
   }
   if (!xml.includes('MrantasiLocationService')) {
     appInject += '        <service android:name=".MrantasiLocationService" android:enabled="true" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="location" />\n';
+  }
+  if (!xml.includes('MrantasiMessagingService')) {
+    appInject +=
+      '        <service android:name="com.capacitorjs.plugins.pushnotifications.MessagingService" tools:node="remove" />\n' +
+      '        <service android:name=".MrantasiMessagingService" android:exported="false">\n' +
+      '            <intent-filter android:priority="1000">\n' +
+      '                <action android:name="com.google.firebase.MESSAGING_EVENT" />\n' +
+      '            </intent-filter>\n' +
+      '        </service>\n';
   }
   if (appInject) {
     xml = xml.replace('</application>', appInject + '    </application>');
   }
 
   fs.writeFileSync(manifestPath, xml, 'utf8');
-  console.log('[NATIVE OK] AndroidManifest.xml diperbarui (Location Service + FCM + Biometric)');
+  console.log('[NATIVE OK] AndroidManifest.xml diperbarui (MrantasiMessagingService + Channel v2 + Location + Biometric)');
+}
+
+function writeMessagingServiceJava() {
+  const code = `package ${PKG_NAME};
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.PowerManager;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
+import androidx.annotation.NonNull;
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
+import com.capacitorjs.plugins.pushnotifications.MessagingService;
+import com.google.firebase.messaging.RemoteMessage;
+import java.util.Map;
+
+public class MrantasiMessagingService extends MessagingService {
+    public static final String ALERT_CHANNEL_ID = "mrantasi_darurat_v2";
+    public static final String PREFS_BADGE = "mrantasi_notif_badge_prefs";
+    public static final String KEY_BADGE_COUNT = "unread_count";
+    private static final long[] VIB_PATTERN = new long[]{0, 600, 250, 600, 250, 800};
+
+    public static void ensureAlertChannel(Context ctx) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+
+        NotificationChannel alertCh = new NotificationChannel(
+            ALERT_CHANNEL_ID,
+            "Peringatan Darurat & Penugasan MRANTASI",
+            NotificationManager.IMPORTANCE_HIGH
+        );
+        alertCh.setDescription("Notifikasi darurat kebencanaan, Open Call, dan penugasan resmi BPBD Bantul");
+        alertCh.enableLights(true);
+        alertCh.setLightColor(Color.RED);
+        alertCh.enableVibration(true);
+        alertCh.setVibrationPattern(VIB_PATTERN);
+        alertCh.setShowBadge(true);
+        alertCh.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        alertCh.setBypassDnd(true);
+
+        Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        AudioAttributes audioAttr = new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build();
+        alertCh.setSound(soundUri, audioAttr);
+        nm.createNotificationChannel(alertCh);
+    }
+
+    public static void playHardwareVibrationAndSound(Context ctx, boolean includeSound) {
+        try {
+            Vibrator vib = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                VibratorManager vm = (VibratorManager) ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                if (vm != null) vib = vm.getDefaultVibrator();
+            } else {
+                vib = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
+            }
+            if (vib != null && vib.hasVibrator()) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vib.vibrate(VibrationEffect.createWaveform(VIB_PATTERN, -1));
+                } else {
+                    vib.vibrate(VIB_PATTERN, -1);
+                }
+            }
+        } catch (Exception ignored) {}
+
+        if (includeSound) {
+            try {
+                Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                if (soundUri != null) {
+                    Ringtone rt = RingtoneManager.getRingtone(ctx, soundUri);
+                    if (rt != null) rt.play();
+                }
+            } catch (Exception ignored) {}
+        }
+    }
+
+    public static void resetBadgeCount(Context ctx) {
+        try {
+            SharedPreferences prefs = ctx.getSharedPreferences(PREFS_BADGE, Context.MODE_PRIVATE);
+            prefs.edit().putInt(KEY_BADGE_COUNT, 0).apply();
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    public void onMessageReceived(@NonNull RemoteMessage remoteMessage) {
+        super.onMessageReceived(remoteMessage);
+
+        Map<String, String> data = remoteMessage.getData();
+        String title = data != null ? data.get("title") : null;
+        String body = data != null ? data.get("body") : null;
+        String targetTab = data != null ? data.get("target_tab") : "";
+
+        if ((title == null || title.isEmpty()) && remoteMessage.getNotification() != null) {
+            title = remoteMessage.getNotification().getTitle();
+        }
+        if ((body == null || body.isEmpty()) && remoteMessage.getNotification() != null) {
+            body = remoteMessage.getNotification().getBody();
+        }
+        if (title == null || title.isEmpty()) title = "🚨 MRANTASI BPBD Bantul";
+        if (body == null) body = "Ada laporan atau penugasan darurat baru.";
+
+        showLockscreenNotification(title, body, targetTab);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void showLockscreenNotification(String title, String body, String targetTab) {
+        ensureAlertChannel(this);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                return;
+            }
+        }
+
+        // Bangunkan layar lockscreen selama 4 detik agar notifikasi langsung terlihat
+        PowerManager.WakeLock wl = null;
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (pm != null && !pm.isInteractive()) {
+                wl = pm.newWakeLock(
+                    PowerManager.FULL_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
+                    "mrantasi:alert_wakeup"
+                );
+                wl.acquire(4000L);
+            }
+        } catch (Exception ignored) {}
+
+        SharedPreferences prefs = getSharedPreferences(PREFS_BADGE, Context.MODE_PRIVATE);
+        int badgeCount = Math.min(99, prefs.getInt(KEY_BADGE_COUNT, 0) + 1);
+        prefs.edit().putInt(KEY_BADGE_COUNT, badgeCount).apply();
+
+        Intent launchIntent = new Intent(this, MainActivity.class);
+        launchIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (targetTab != null && !targetTab.isEmpty()) {
+            launchIntent.putExtra("target_tab", targetTab);
+        }
+
+        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            piFlags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        int notifId = (int) (System.currentTimeMillis() & 0x0FFFFFFF);
+        PendingIntent pi = PendingIntent.getActivity(this, notifId, launchIntent, piFlags);
+
+        Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
+            .setSmallIcon(getApplicationInfo().icon)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setNumber(badgeCount)
+            .setBadgeIconType(NotificationCompat.BADGE_ICON_SMALL)
+            .setSound(soundUri)
+            .setVibrate(VIB_PATTERN)
+            .setLights(Color.RED, 800, 400)
+            .setContentIntent(pi);
+
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            nm.notify(notifId, builder.build());
+        }
+
+        // Paksa getar hardware agar tetap terasa di lockscreen
+        playHardwareVibrationAndSound(this, false);
+
+        if (wl != null && wl.isHeld()) {
+            try { wl.release(); } catch (Exception ignored) {}
+        }
+    }
+}
+`;
+  fs.mkdirSync(JAVA_DIR, { recursive: true });
+  fs.writeFileSync(path.join(JAVA_DIR, 'MrantasiMessagingService.java'), code, 'utf8');
+  console.log('[NATIVE OK] MrantasiMessagingService.java dibuat (Lockscreen Wakeup + Suara + Getar + Badge)');
 }
 
 function writeLocationServiceJava() {
@@ -182,6 +394,7 @@ public class MrantasiLocationService extends Service {
                 ch.setDescription("Menjaga posisi live petugas tetap terkirim saat layar mati");
                 ch.setSound(null, null);
                 ch.enableVibration(false);
+                ch.setShowBadge(false);
                 nm.createNotificationChannel(ch);
             }
         }
@@ -597,6 +810,15 @@ public class MrantasiBgPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void triggerAlertFeedback(PluginCall call) {
+        boolean sound = Boolean.TRUE.equals(call.getBoolean("sound", true));
+        MrantasiMessagingService.playHardwareVibrationAndSound(getContext(), sound);
+        JSObject ret = new JSObject();
+        ret.put("ok", true);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
     public void getStatus(PluginCall call) {
         SharedPreferences prefs = getContext().getSharedPreferences(MrantasiLocationService.PREFS_NAME, Context.MODE_PRIVATE);
         JSObject ret = new JSObject();
@@ -644,7 +866,7 @@ public class MrantasiBgPlugin extends Plugin {
 }
 `;
   fs.writeFileSync(path.join(JAVA_DIR, 'MrantasiBgPlugin.java'), code, 'utf8');
-  console.log('[NATIVE OK] MrantasiBgPlugin.java dibuat');
+  console.log('[NATIVE OK] MrantasiBgPlugin.java dibuat (+ triggerAlertFeedback)');
 }
 
 function writeBioPluginJava() {
@@ -845,9 +1067,7 @@ public class MrantasiBioPlugin extends Plugin {
                     }
 
                     @Override
-                    public void onAuthenticationFailed() {
-                        // Biarkan dialog tetap terbuka agar pengguna bisa mencoba lagi
-                    }
+                    public void onAuthenticationFailed() {}
                 });
 
                 BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
@@ -883,19 +1103,14 @@ public class MrantasiBioPlugin extends Plugin {
 }
 `;
   fs.writeFileSync(path.join(JAVA_DIR, 'MrantasiBioPlugin.java'), code, 'utf8');
-  console.log('[NATIVE OK] MrantasiBioPlugin.java dibuat (Sidik Jari + Wajah + Enkripsi AES-256 AndroidKeyStore)');
+  console.log('[NATIVE OK] MrantasiBioPlugin.java dibuat');
 }
 
 function writeMainActivityJava() {
   const code = `package ${PKG_NAME};
 
-import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.graphics.Color;
-import android.media.AudioAttributes;
-import android.media.RingtoneManager;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
@@ -909,29 +1124,17 @@ public class MainActivity extends BridgeActivity {
         createMrantasiNotificationChannels();
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        MrantasiMessagingService.resetBadgeCount(this);
+    }
+
     private void createMrantasiNotificationChannels() {
+        MrantasiMessagingService.ensureAlertChannel(this);
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm == null) return;
-
-        NotificationChannel alertCh = new NotificationChannel(
-            "mrantasi_darurat",
-            "Peringatan Darurat & Penugasan MRANTASI",
-            NotificationManager.IMPORTANCE_HIGH
-        );
-        alertCh.setDescription("Notifikasi darurat kebencanaan, Open Call, dan penugasan resmi Pusdalops BPBD Bantul");
-        alertCh.enableLights(true);
-        alertCh.setLightColor(Color.RED);
-        alertCh.enableVibration(true);
-        alertCh.setVibrationPattern(new long[]{0, 600, 250, 600, 250, 800});
-        alertCh.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-        AudioAttributes audioAttr = new AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build();
-        alertCh.setSound(soundUri, audioAttr);
-        nm.createNotificationChannel(alertCh);
 
         NotificationChannel trackCh = new NotificationChannel(
             MrantasiLocationService.CHANNEL_ID,
@@ -941,17 +1144,19 @@ public class MainActivity extends BridgeActivity {
         trackCh.setDescription("Status pelacakan posisi live petugas saat mode Siaga aktif");
         trackCh.setSound(null, null);
         trackCh.enableVibration(false);
+        trackCh.setShowBadge(false);
         nm.createNotificationChannel(trackCh);
     }
 }
 `;
   fs.writeFileSync(path.join(JAVA_DIR, 'MainActivity.java'), code, 'utf8');
-  console.log('[NATIVE OK] MainActivity.java diperbarui (MrantasiBg + MrantasiBio)');
+  console.log('[NATIVE OK] MainActivity.java diperbarui (Channel v2 + Auto Reset Badge)');
 }
 
 copyGoogleServices();
 patchAppBuildGradle();
 patchAndroidManifest();
+writeMessagingServiceJava();
 writeLocationServiceJava();
 writeBgPluginJava();
 writeBioPluginJava();
