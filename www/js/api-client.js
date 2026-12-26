@@ -518,6 +518,13 @@
     return '';
   }
 
+  function stripLegacyKoordinator(resp) {
+    if (!resp || !resp.data) return resp;
+    return Object.assign({}, resp, {
+      data: Object.assign({}, resp.data, { koordinator: [] })
+    });
+  }
+
   function mergeFirebaseIntoAnggotaSiagaList(baseList, fbResp) {
     var byId = {};
     var order = [];
@@ -532,8 +539,7 @@
 
     var viewerRole = String(localStorage.getItem('user_role') || '').toLowerCase();
     var fbAnggota = (fbResp && fbResp.data && Array.isArray(fbResp.data.anggota)) ? fbResp.data.anggota.slice() : [];
-    // Koordinator yang masuk sini sudah lulus filter isKoordinatorAuthorizedSiaga()
-    if ((viewerRole === 'admin' || viewerRole === 'pimpinan') && fbResp && fbResp.data && Array.isArray(fbResp.data.koordinator)) {
+    if ((viewerRole === 'admin' || viewerRole === 'pimpinan' || viewerRole === 'relawan') && fbResp && fbResp.data && Array.isArray(fbResp.data.koordinator)) {
       fbAnggota = fbAnggota.concat(fbResp.data.koordinator);
     }
 
@@ -745,16 +751,18 @@
       var resp = buildPositionsResponseFromRaw(liveState.store, !!liveState.scopedPath);
       pushMergedLiveToActiveMaps(resp);
 
+      var legacyResp = stripLegacyKoordinator(resp);
+
       liveState.listeners.forEach(function(fn) {
-        try { fn(resp.data, resp); } catch (e) {}
+        try { fn(legacyResp.data, legacyResp); } catch (e) {}
       });
 
       liveState.legacyCallbacks.forEach(function(cb) {
-        try { cb.fn(resp, cb.userObj); } catch (e) {}
+        try { cb.fn(legacyResp, cb.userObj); } catch (e) {}
       });
 
       try {
-        global.dispatchEvent(new CustomEvent('mrantasi:live-positions', { detail: resp.data }));
+        global.dispatchEvent(new CustomEvent('mrantasi:live-positions', { detail: legacyResp.data }));
       } catch (e) {}
 
       var autoHooks = [
@@ -769,7 +777,7 @@
         var fnName = autoHooks[i];
         if (typeof global[fnName] === 'function') {
           try {
-            if (fnName.indexOf('render') === 0 || fnName.indexOf('update') === 0) global[fnName](resp.data);
+            if (fnName.indexOf('render') === 0 || fnName.indexOf('update') === 0) global[fnName](legacyResp.data);
             else global[fnName](true);
           } catch (e) {}
           break;
@@ -856,8 +864,9 @@
     var scope = getViewerScopePath();
     startRealtimeStream();
 
-    if (liveState.ready && liveState.scopedPath === scope) {
-      return Promise.resolve(buildPositionsResponseFromRaw(liveState.store, !!scope));
+    if (liveState.ready) {
+      var snap = stripLegacyKoordinator(buildPositionsResponseFromRaw(liveState.store, !!liveState.scopedPath));
+      try { fn(snap.data, snap); } catch (e) {}
     }
 
     return fbGet(scope).then(function(raw) {
@@ -1073,7 +1082,8 @@
       }
       if (act === 'getRealtimeSiagaPositions') {
         return handleFirebaseReadPositions()
-          .catch(function() { return rawRestPost(act, args); });
+          .then(stripLegacyKoordinator)
+          .catch(function() { return rawRestPost(act, args).then(stripLegacyKoordinator); });
       }
       if (act === 'updateMyAnggotaKesiapan') {
         var stA = String(args[1] || '').toLowerCase();
@@ -1181,6 +1191,7 @@
         if (READ_CACHE_ACTIONS[act] && res && res.success) {
           writeJsonLS(offlineCacheKey, { ts: Date.now(), res: res });
         }
+        if (act === 'getRealtimeSiagaPositions') return stripLegacyKoordinator(res);
         return res;
       })
       .catch(function(err) {
