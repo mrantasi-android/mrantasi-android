@@ -782,4 +782,120 @@
   } else {
     setTimeout(init, 120);
   }
+// ============================================
+  // FIX GLOBAL: ANTI BAYANGAN KOTAK TOMBOL OVAL + BANNER NOTIFIKASI BERTOMBOL [X] ANTI-TUMPUK HEADER
+  // ============================================
+  function injectGlobalUxPatches() {
+    if (document.getElementById('mrGlobalUxPatchStyle')) return;
+    var st = document.createElement('style');
+    st.id = 'mrGlobalUxPatchStyle';
+    st.textContent = `
+      /* 1. Hapus bayangan kotak default Android WebView pada tombol oval/bulat */
+      *, *::before, *::after, button, a, input, select, textarea, label, [role="button"], [onclick] {
+        -webkit-tap-highlight-color: transparent !important;
+      }
+      button:focus, a:focus, [role="button"]:focus {
+        outline: none !important;
+      }
+      button:focus-visible, a:focus-visible {
+        outline: none !important;
+        box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.35);
+      }
+
+      /* 2. Banner Notifikasi Laporan (#alarmBanner) tidak menutupi header & bisa ditutup [X] */
+      #alarmBanner {
+        position: fixed !important;
+        top: calc(env(safe-area-inset-top, 0px) + 8px) !important;
+        left: 10px !important;
+        right: 10px !important;
+        border-radius: 12px !important;
+        padding: 0.58rem 2.6rem 0.58rem 0.85rem !important;
+        z-index: 99920 !important;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.32) !important;
+      }
+      #alarmBanner .alarm-banner-inner {
+        justify-content: flex-start !important;
+        text-align: left !important;
+        gap: 0.45rem !important;
+      }
+      #alarmBanner .mr-alarm-close-btn {
+        position: absolute !important;
+        top: 50% !important;
+        right: 8px !important;
+        transform: translateY(-50%) !important;
+        width: 28px !important;
+        height: 28px !important;
+        border-radius: 50% !important;
+        border: 1px solid rgba(255, 255, 255, 0.35) !important;
+        background: rgba(15, 23, 42, 0.32) !important;
+        color: #ffffff !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-size: 16px !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+        cursor: pointer !important;
+        padding: 0 !important;
+      }
+      body.mr-alarm-offset .dash-main,
+      body.mr-alarm-offset .ang-main,
+      body.mr-alarm-offset .main-content,
+      body.mr-alarm-offset main {
+        padding-top: calc(var(--mr-alarm-h, 64px) + 14px) !important;
+        transition: padding-top 0.18s ease !important;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function enhanceAlarmBanner() {
+    var banner = document.getElementById('alarmBanner');
+    if (!banner) return;
+
+    if (!banner.querySelector('.mr-alarm-close-btn')) {
+      var closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'mr-alarm-close-btn';
+      closeBtn.setAttribute('aria-label', 'Tutup notifikasi');
+      closeBtn.title = 'Tutup banner notifikasi';
+      closeBtn.textContent = '✕';
+      closeBtn.addEventListener('click', function(ev) {
+        ev.stopPropagation();
+        if (typeof global.stopAlarm === 'function') {
+          try { global.stopAlarm(); } catch (e) {}
+        }
+        try { global.isAlarmMutedByUser = true; } catch (e) {}
+        banner.style.display = 'none';
+        syncAlarmHeaderOffset();
+      });
+      banner.appendChild(closeBtn);
+    }
+
+    var syncAlarmHeaderOffset = function() {
+      var cs = window.getComputedStyle(banner);
+      var visible = cs && cs.display !== 'none' && cs.visibility !== 'hidden' && banner.offsetHeight > 0;
+      if (visible) {
+        document.documentElement.style.setProperty('--mr-alarm-h', (banner.offsetHeight + 10) + 'px');
+        document.body.classList.add('mr-alarm-offset');
+      } else {
+        document.body.classList.remove('mr-alarm-offset');
+      }
+    };
+
+    syncAlarmHeaderOffset();
+    if (typeof MutationObserver === 'function' && !banner.dataset.mrAlarmObs) {
+      banner.dataset.mrAlarmObs = '1';
+      var obs = new MutationObserver(syncAlarmHeaderOffset);
+      obs.observe(banner, { attributes: true, attributeFilter: ['style', 'class'], childList: true, subtree: true });
+      window.addEventListener('resize', syncAlarmHeaderOffset);
+    }
+  }
+
+  injectGlobalUxPatches();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() { setTimeout(enhanceAlarmBanner, 150); });
+  } else {
+    setTimeout(enhanceAlarmBanner, 150);
+  }
 })(window);
