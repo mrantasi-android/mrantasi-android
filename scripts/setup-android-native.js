@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const sharp = require('sharp');
 
 const ROOT = path.join(__dirname, '..');
 const APP_DIR = path.join(ROOT, 'android', 'app');
@@ -1164,11 +1165,156 @@ public class MainActivity extends BridgeActivity {
   console.log('[NATIVE OK] MainActivity.java diperbarui (Channel v2 + Auto Reset Badge)');
 }
 
-copyGoogleServices();
-patchAppBuildGradle();
-patchAndroidManifest();
-writeMessagingServiceJava();
-writeLocationServiceJava();
-writeBgPluginJava();
-writeBioPluginJava();
-writeMainActivityJava();
+async function detectSplashHexColor(imgPath) {
+  try {
+    if (!fs.existsSync(imgPath)) return '#0B1426';
+    const { data, info } = await sharp(imgPath)
+      .extract({ left: 0, top: 0, width: 1, height: 1 })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    if (info.channels >= 4 && data[3] < 200) return '#0B1426';
+    const toHex = (n) => n.toString(16).padStart(2, '0').toUpperCase();
+    return `#${toHex(data[0])}${toHex(data[1])}${toHex(data[2])}`;
+  } catch (e) {
+    return '#0B1426';
+  }
+}
+
+async function patchSplashScreenAntiStretch() {
+  const RES_DIR = path.join(MAIN_DIR, 'res');
+  const ASSETS_DIR = path.join(ROOT, 'assets');
+  const splashSrc = path.join(ASSETS_DIR, 'splash.png');
+  const logoSrc = path.join(ASSETS_DIR, 'logo.png');
+  const fgSrc = path.join(ASSETS_DIR, 'icon-foreground.png');
+  const iconOnlySrc = path.join(ASSETS_DIR, 'icon-only.png');
+
+  const bgHex = await detectSplashHexColor(splashSrc);
+  const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
+
+  // 1. Simpan warna latar splash ke values/mrantasi_colors.xml
+  const valuesDir = path.join(RES_DIR, 'values');
+  fs.mkdirSync(valuesDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(valuesDir, 'mrantasi_colors.xml'),
+    `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="mrantasi_splash_bg">${bgHex}</color>\n</resources>\n`,
+    'utf8'
+  );
+
+  // 2. Buat gambar splash 1:1 per kepadatan layar (360dp x 360dp, gravity="center" anti-melar)
+  const centerInput = fs.existsSync(splashSrc)
+    ? splashSrc
+    : (fs.existsSync(logoSrc) ? logoSrc : iconOnlySrc);
+
+  if (centerInput && fs.existsSync(centerInput)) {
+    const densities = [
+      { folder: 'drawable-mdpi', px: 360 },
+      { folder: 'drawable-hdpi', px: 540 },
+      { folder: 'drawable-xhdpi', px: 720 },
+      { folder: 'drawable-xxhdpi', px: 1080 },
+      { folder: 'drawable-xxxhdpi', px: 1440 }
+    ];
+    for (const d of densities) {
+      const dir = path.join(RES_DIR, d.folder);
+      fs.mkdirSync(dir, { recursive: true });
+      await sharp(centerInput)
+        .resize(d.px, d.px, { fit: 'contain', background: TRANSPARENT })
+        .png()
+        .toFile(path.join(dir, 'mrantasi_splash_center.png'));
+    }
+  }
+
+  // 3. Buat ikon khusus Android 12+ Splash API (1080x1080 proporsional dalam zona aman lingkaran)
+  const nodpiDir = path.join(RES_DIR, 'drawable-nodpi');
+  fs.mkdirSync(nodpiDir, { recursive: true });
+  let v31Input = null;
+  let innerSize = 560;
+
+  if (fs.existsSync(logoSrc)) {
+    v31Input = logoSrc;
+    innerSize = 560;
+  } else if (fs.existsSync(fgSrc)) {
+    v31Input = fgSrc;
+    innerSize = 860; // icon-foreground sudah memiliki padding bawaan
+  } else if (fs.existsSync(iconOnlySrc)) {
+    v31Input = iconOnlySrc;
+    innerSize = 560;
+  } else if (fs.existsSync(splashSrc)) {
+    v31Input = splashSrc;
+    innerSize = 960;
+  }
+
+  if (v31Input) {
+    const innerBuf = await sharp(v31Input)
+      .resize(innerSize, innerSize, { fit: 'contain', background: TRANSPARENT })
+      .png()
+      .toBuffer();
+    await sharp({
+      create: { width: 1080, height: 1080, channels: 4, background: TRANSPARENT }
+    })
+      .composite([{ input: innerBuf, gravity: 'center' }])
+      .png()
+      .toFile(path.join(nodpiDir, 'mrantasi_splash_icon_v31.png'));
+  }
+
+  // 4. Buat drawable/splash_launch_layer.xml (latar solid + bitmap 1:1 di tengah tanpa stretch)
+  const drawableDir = path.join(RES_DIR, 'drawable');
+  fs.mkdirSync(drawableDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(drawableDir, 'splash_launch_layer.xml'),
+    `<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/mrantasi_splash_bg" />
+    <item>
+        <bitmap
+            android:src="@drawable/mrantasi_splash_center"
+            android:gravity="center" />
+    </item>
+</layer-list>
+`,
+    'utf8'
+  );
+
+  // 5. Ganti AppTheme.NoActionBarLaunch di values/styles.xml agar tidak memakai android:background="@drawable/splash"
+  const styleFiles = [
+    path.join(RES_DIR, 'values', 'styles.xml'),
+    path.join(RES_DIR, 'values-night', 'styles.xml')
+  ];
+  const launchStyleReplacement = `<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:windowBackground">@drawable/splash_launch_layer</item>
+        <item name="windowSplashScreenBackground">@color/mrantasi_splash_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/mrantasi_splash_icon_v31</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>`;
+
+  for (const sf of styleFiles) {
+    if (!fs.existsSync(sf)) continue;
+    let xml = fs.readFileSync(sf, 'utf8');
+    if (xml.includes('AppTheme.NoActionBarLaunch')) {
+      xml = xml.replace(
+        /<style\s+name="AppTheme\.NoActionBarLaunch"[^>]*>[\s\S]*?<\/style>/,
+        launchStyleReplacement
+      );
+      fs.writeFileSync(sf, xml, 'utf8');
+    }
+  }
+
+  console.log(`[NATIVE OK] Splash screen anti-oval terpasang (bg=${bgHex}, layer-list 1:1 + Android 12+ icon)`);
+}
+
+async function main() {
+  copyGoogleServices();
+  patchAppBuildGradle();
+  patchAndroidManifest();
+  writeMessagingServiceJava();
+  writeLocationServiceJava();
+  writeBgPluginJava();
+  writeBioPluginJava();
+  writeMainActivityJava();
+  await patchSplashScreenAntiStretch();
+}
+
+main().catch((err) => {
+  console.error('[NATIVE ERROR]', err);
+  process.exit(1);
+});
