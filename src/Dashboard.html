@@ -4390,10 +4390,13 @@ function renderMyPenugasanList() {
         '<button type="button" class="btn-primary btn-sm" style="background:#10b981;" onclick="submitTaskProgress(\'' + safeTaskId + '\',\'' + safeDomId + '\',\'selesai\')"><span class="material-icons">check_circle</span>Tandai Selesai</button>';
     }
 
+    var canFillAsmNow = (st === 'selesai') || !!t.has_assessment;
     var asmBtns = canDashOpenAssessmentForLaporan(lap)
-      ? '<button type="button" class="btn-primary btn-sm" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);" onclick="openDashAssessment(\'' + safeLapId + '\')"><span class="material-icons">assignment_turned_in</span>' + (t.has_assessment ? 'Edit Kaji Cepat' : 'Isi Kaji Cepat') + '</button>' +
-        (t.has_assessment ? '<button type="button" class="btn-secondary btn-sm" style="color:#15803d;border-color:#bbf7d0;background:#f0fdf4;" onclick="copyDashAssessmentSitrep(\'' + escapeJsAttr(t.assessment_id || safeLapId) + '\')"><span class="material-icons">content_copy</span>Sitrep WA</button>' : '')
-      : '';
+    ? (canFillAsmNow
+        ? '<button type="button" class="btn-primary btn-sm" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);" onclick="openDashAssessment(\'' + safeLapId + '\')"><span class="material-icons">assignment_turned_in</span>' + (t.has_assessment ? 'Edit Kaji Cepat' : 'Isi Kaji Cepat') + '</button>' +
+          (t.has_assessment ? '<button type="button" class="btn-secondary btn-sm" style="color:#15803d;border-color:#bbf7d0;background:#f0fdf4;" onclick="copyDashAssessmentSitrep(\'' + escapeJsAttr(t.assessment_id || safeLapId) + '\')"><span class="material-icons">content_copy</span>Sitrep WA</button>' : '')
+        : '<button type="button" class="btn-secondary btn-sm btn-kaji-locked" onclick="showToast(\'Klik tombol Selesai terlebih dahulu untuk mengaktifkan Kaji Cepat.\',\'info\')" title="Aktif setelah klik Selesai"><span class="material-icons">lock</span>Kaji Cepat</button>')
+    : '';
 
     return (
       '<div class="d-inc-card st-' + (st === 'selesai' ? 'selesai' : (st === 'ditugaskan' ? 'terverifikasi' : 'ditindaklanjuti')) + (isFire && !isDone ? ' is-darurat' : '') + '">' +
@@ -4453,6 +4456,9 @@ function submitTaskProgress(taskId, domKey, nextStatus) {
       hideLoading();
       if (res && res.success) {
         showToast(res.message || 'Progres penugasan diperbarui', 'success');
+        if (nextStatus === 'diterima' || nextStatus === 'otw' || (res.data && res.data.autoSiagaActivated)) {
+          if (typeof loadStatusKesiapan === 'function') loadStatusKesiapan();
+        }
         loadMyPenugasan(true);
         if (dashboardMap) refreshPetaData(true);
       } else {
@@ -5149,15 +5155,20 @@ function buildDashIncidentPopup(l, spec, myLmbId) {
     waPelapor = ' <a href="https://wa.me/' + wn + '" target="_blank" class="mp2-wa-inline">WA Pelapor ↗</a>';
   }
 
+  var myTaskRow = myLmbId ? tasks.find(function(t) { return String(t.lembaga_id) === myLmbId && String(t.status_tugas || '').toLowerCase() !== 'dibatalkan'; }) : null;
+  var isMyTaskSelesai = (status === 'selesai') || !!(myTaskRow && String(myTaskRow.status_tugas || '').toLowerCase() === 'selesai') || !!l.has_assessment;
+
   var primaryAction = status === 'selesai'
     ? '<div class="mp2-info-note done"><span class="material-icons" style="font-size:15px;">check_circle</span>Pelayanan Selesai</div>'
     : (isMyAssigned
-      ? '<div class="mp2-btn-primary-row"><button type="button" onclick="switchTab(\'tugas\')" class="mp2-btn amber"><span class="material-icons">assignment_late</span>Update Progres Tugas</button></div>'
+      ? '<div class="mp2-btn-primary-row"><button type="button" onclick="switchTab(\'tugas\')" class="mp2-btn amber"><span class="material-icons">assignment_late</span>Update Tugas</button></div>'
       : '<div class="mp2-info-note">Penugasan diatur satu pintu oleh Pusdalops BPBD Bantul</div>');
 
   var asmRow = (isMyAssigned && canDashOpenAssessmentForLaporan(l))
-    ? '<div class="mp2-btn-primary-row"><button type="button" onclick="openDashAssessment(\'' + safeId + '\')" class="mp2-btn" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;"><span class="material-icons">assignment_turned_in</span>' + (l.has_assessment ? 'Edit Kaji Cepat' : 'Isi Kaji Cepat') + '</button>' +
-      (l.has_assessment ? '<button type="button" onclick="copyDashAssessmentSitrep(\'' + escapeJsAttr(l.assessment_id || l.id) + '\')" class="mp2-btn wa" style="flex:0.65;"><span class="material-icons">content_copy</span>Sitrep</button>' : '') + '</div>'
+    ? (isMyTaskSelesai
+        ? '<div class="mp2-btn-primary-row"><button type="button" onclick="openDashAssessment(\'' + safeId + '\')" class="mp2-btn" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;"><span class="material-icons">assignment_turned_in</span>' + (l.has_assessment ? 'Edit Kaji Cepat' : 'Isi Kaji Cepat') + '</button>' +
+          (l.has_assessment ? '<button type="button" onclick="copyDashAssessmentSitrep(\'' + escapeJsAttr(l.assessment_id || l.id) + '\')" class="mp2-btn wa" style="flex:0.65;"><span class="material-icons">content_copy</span>Sitrep</button>' : '') + '</div>'
+        : '<div class="mp2-btn-primary-row"><button type="button" onclick="showToast(\'Selesaikan tugas terlebih dahulu untuk mengisi Kaji Cepat.\',\'info\')" class="mp2-btn btn-kaji-locked"><span class="material-icons">lock</span>Kaji Cepat (Setelah Selesai)</button></div>')
     : '';
 
   var wil = [l.kelurahan ? 'Kal. ' + l.kelurahan : '', l.kapanewon ? 'Kap. ' + l.kapanewon : ''].filter(Boolean).join(', ');
@@ -5442,7 +5453,13 @@ function renderDashPetaAll() {
         zIndexOffset: spec.zIndexOffset,
         mrantasiSeverity: spec.severity
       });
-      m.bindPopup(buildDashIncidentPopup(l, spec, myLmbId), { maxWidth: 330, minWidth: 240 });
+      var popMaxW = Math.min(304, Math.max(230, (window.innerWidth || 360) - 42));
+      m.bindPopup(buildDashIncidentPopup(l, spec, myLmbId), {
+        maxWidth: popMaxW,
+        minWidth: Math.min(230, popMaxW),
+        autoPanPaddingTopLeft: [14, 62],
+        autoPanPaddingBottomRight: [14, 24]
+      });
       m.on('popupopen', function() {
         toggleDashOrgDrawer(false);
         if (spec.status !== 'selesai' && spec.status !== 'ditolak' && gpsAcc > 25) showDashAccuracyCircle(lat, lng, gpsAcc, spec.color);
@@ -5494,8 +5511,12 @@ function renderDashLaporanList(list, myLmbId, hqLat, hqLng) {
     var isMine = myLmbId && (tasks.some(function(t) { return String(t.lembaga_id) === myLmbId; }) || String(l.penangan_lembaga_id || '') === myLmbId);
     var safeId = escapeJsAttr(l.id || '');
     var navUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng;
+    var myTaskInList = myLmbId ? tasks.find(function(t) { return String(t.lembaga_id) === myLmbId && String(t.status_tugas || '').toLowerCase() !== 'dibatalkan'; }) : null;
+    var canAsmList = (st === 'selesai') || !!(myTaskInList && String(myTaskInList.status_tugas || '').toLowerCase() === 'selesai') || !!l.has_assessment;
     var asmBtn = (isMine && canDashOpenAssessmentForLaporan(l))
-      ? '<button type="button" class="btn-primary btn-sm" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);" onclick="openDashAssessment(\'' + safeId + '\')"><span class="material-icons">assignment_turned_in</span>' + (l.has_assessment ? 'Edit Kaji' : 'Kaji Cepat') + '</button>'
+      ? (canAsmList
+          ? '<button type="button" class="btn-primary btn-sm" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);" onclick="openDashAssessment(\'' + safeId + '\')"><span class="material-icons">assignment_turned_in</span>' + (l.has_assessment ? 'Edit Kaji' : 'Kaji Cepat') + '</button>'
+          : '<button type="button" class="btn-secondary btn-sm btn-kaji-locked" onclick="showToast(\'Selesaikan tugas terlebih dahulu untuk mengisi Kaji Cepat.\',\'info\')"><span class="material-icons">lock</span>Kaji Cepat</button>')
       : '';
 
     return (
