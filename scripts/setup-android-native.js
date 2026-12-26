@@ -209,20 +209,21 @@ public class MrantasiLocationService extends Service {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
 
         if (ACTION_STOP.equals(action)) {
-            String delUrl = prefs.getString(KEY_URL, "");
-            prefs.edit().putBoolean(KEY_ACTIVE, false).remove(KEY_URL).remove(KEY_BASE_JSON).apply();
-            stopLocationUpdates();
-            if (delUrl != null && delUrl.startsWith("https://")) {
-                deleteFromFirebaseAsync(delUrl);
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                stopForeground(STOP_FOREGROUND_REMOVE);
-            } else {
-                stopForeground(true);
-            }
-            stopSelf();
-            return START_NOT_STICKY;
-        }
+         String delUrl = prefs.getString(KEY_URL, "");
+         prefs.edit().putBoolean(KEY_ACTIVE, false).remove(KEY_URL).remove(KEY_BASE_JSON).apply();
+         stopLocationUpdates();
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+             stopForeground(STOP_FOREGROUND_REMOVE);
+         } else {
+             stopForeground(true);
+         }
+         if (delUrl != null && delUrl.startsWith("https://")) {
+             deleteFromFirebaseAndStop(delUrl);
+         } else {
+             stopSelf();
+         }
+         return START_NOT_STICKY;
+       }
 
         if (!prefs.getBoolean(KEY_ACTIVE, false) || !hasLocationPermission()) {
             stopSelf();
@@ -404,24 +405,31 @@ public class MrantasiLocationService extends Service {
         });
     }
 
-    private void deleteFromFirebaseAsync(final String targetUrl) {
-        ExecutorService ex = Executors.newSingleThreadExecutor();
-        ex.execute(() -> {
-            HttpURLConnection conn = null;
-            try {
-                URL url = new URL(targetUrl);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("DELETE");
-                conn.setConnectTimeout(8000);
-                conn.setReadTimeout(8000);
-                conn.getResponseCode();
-            } catch (Exception ignored) {
-            } finally {
-                if (conn != null) conn.disconnect();
-                ex.shutdown();
-            }
-        });
-    }
+    private void deleteFromFirebaseAndStop(final String targetUrl) {
+     if (netExecutor == null || netExecutor.isShutdown()) {
+         stopSelf();
+         return;
+     }
+     netExecutor.execute(() -> {
+         HttpURLConnection conn = null;
+         try {
+             URL url = new URL(targetUrl);
+             conn = (HttpURLConnection) url.openConnection();
+             conn.setRequestMethod("DELETE");
+             conn.setConnectTimeout(8000);
+             conn.setReadTimeout(8000);
+             conn.getResponseCode();
+         } catch (Exception ignored) {
+         } finally {
+             if (conn != null) conn.disconnect();
+             if (mainHandler != null) {
+                 mainHandler.post(() -> stopSelf());
+             } else {
+                 stopSelf();
+             }
+         }
+     });
+   }
 
     @Override
     public void onDestroy() {
