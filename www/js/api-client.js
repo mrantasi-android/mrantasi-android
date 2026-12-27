@@ -864,9 +864,8 @@
     var scope = getViewerScopePath();
     startRealtimeStream();
 
-    if (liveState.ready) {
-      var snap = stripLegacyKoordinator(buildPositionsResponseFromRaw(liveState.store, !!liveState.scopedPath));
-      try { fn(snap.data, snap); } catch (e) {}
+    if (liveState.ready && liveState.scopedPath === scope) {
+      return Promise.resolve(buildPositionsResponseFromRaw(liveState.store, !!scope));
     }
 
     return fbGet(scope).then(function(raw) {
@@ -906,58 +905,23 @@
     } catch (e) {}
   }
 
-  function showOfflineBanner(show, customText) {
-    try {
-      var id = 'mrantasiOfflineBanner';
-      var el = document.getElementById(id);
-      if (!show) { if (el) el.remove(); return; }
-      if (!el && document.body) {
-        el = document.createElement('div');
-        el.id = id;
-        el.style.cssText = 'position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:99998;background:#0f172a;color:#fde68a;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,0.35);max-width:92vw;text-align:center;';
-        document.body.appendChild(el);
-      }
-      if (el) el.textContent = customText || 'Mode Offline — Menampilkan data tersimpan';
-    } catch (e) {}
-  }
-
-  function enqueueOfflineCall(action, args) {
-    var q = readJsonLS(CONFIG.OFFLINE_QUEUE_KEY, []);
-    if (!Array.isArray(q)) q = [];
-    q.push({ id: 'Q-' + Date.now(), action: action, args: args, queuedAt: new Date().toISOString() });
-    writeJsonLS(CONFIG.OFFLINE_QUEUE_KEY, q.slice(-15));
+  function showOfflineBanner() {
+    if (global.MrantasiAPI && global.MrantasiAPI.offline && typeof global.MrantasiAPI.offline.refresh === 'function') {
+      global.MrantasiAPI.offline.refresh();
+    }
   }
 
   function flushOfflineQueue() {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-    var q = readJsonLS(CONFIG.OFFLINE_QUEUE_KEY, []);
-    if (!Array.isArray(q) || q.length === 0) return;
-
-    var remaining = [], sentCount = 0;
-    var next = function(idx) {
-      if (idx >= q.length) {
-        writeJsonLS(CONFIG.OFFLINE_QUEUE_KEY, remaining);
-        if (sentCount > 0 && typeof global.showToast === 'function') {
-          global.showToast(sentCount + ' data offline berhasil disinkronkan ke Pusdalops!', 'success');
-        }
-        return;
-      }
-      var job = q[idx];
-      rawRestPost(job.action, job.args)
-        .then(function(res) {
-          if (res && res.success) sentCount++;
-          else remaining.push(job);
-          next(idx + 1);
-        })
-        .catch(function() {
-          remaining.push(job);
-          next(idx + 1);
-        });
-    };
-    next(0);
+    if (global.MrantasiAPI && global.MrantasiAPI.offline && typeof global.MrantasiAPI.offline.syncNow === 'function') {
+      return global.MrantasiAPI.offline.syncNow();
+    }
+    return Promise.resolve();
   }
 
   function rawRestPost(action, args) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return Promise.reject(new Error('Perangkat sedang offline'));
+    }
     return fetch(CONFIG.REST_API_URL, {
       method: 'POST',
       redirect: 'follow',
@@ -1154,10 +1118,8 @@
       }
     }
 
-    var offlineCacheKey = 'mr_oc_' + act;
     return rawRestPost(act, args)
       .then(function(res) {
-        showOfflineBanner(false);
         sniffProfileFromResponse(act, res);
 
         if (act === 'getAllDataUntukPeta' && hasFirebase() && res && res.success && res.data) {
@@ -1170,10 +1132,8 @@
             liveState.lastMergedSig = res.data.anggotaSiaga.map(function(a) {
               return a.id + '@' + a.lat + ',' + a.lng + '@' + (a.loc_updated_at || '');
             }).join('|');
-            if (READ_CACHE_ACTIONS[act]) writeJsonLS(offlineCacheKey, { ts: Date.now(), res: res });
             return res;
           }).catch(function() {
-            if (READ_CACHE_ACTIONS[act]) writeJsonLS(offlineCacheKey, { ts: Date.now(), res: res });
             return res;
           });
         }
@@ -1193,39 +1153,14 @@
                   };
                 });
             }
-            if (READ_CACHE_ACTIONS[act]) writeJsonLS(offlineCacheKey, { ts: Date.now(), res: res });
             return res;
           }).catch(function() {
-            if (READ_CACHE_ACTIONS[act]) writeJsonLS(offlineCacheKey, { ts: Date.now(), res: res });
             return res;
           });
         }
 
-        if (READ_CACHE_ACTIONS[act] && res && res.success) {
-          writeJsonLS(offlineCacheKey, { ts: Date.now(), res: res });
-        }
         if (act === 'getRealtimeSiagaPositions') return stripLegacyKoordinator(res);
         return res;
-      })
-      .catch(function(err) {
-        if (READ_CACHE_ACTIONS[act]) {
-          var cached = readJsonLS(offlineCacheKey, null);
-          if (cached && cached.res) {
-            showOfflineBanner(true, 'Mode Offline — Menampilkan data tersimpan terakhir');
-            return Object.assign({}, cached.res, { _fromOfflineCache: true });
-          }
-        }
-        if (OFFLINE_QUEUE_ACTIONS[act] && (navigator.onLine === false || /failed to fetch|network/i.test(String(err && err.message)))) {
-          enqueueOfflineCall(act, args);
-          showOfflineBanner(true, 'Offline — Data tersimpan di antrean HP & otomatis dikirim saat online');
-          return {
-            success: true,
-            queuedOffline: true,
-            message: 'Sinyal terputus. Data disimpan aman di perangkat dan akan dikirim otomatis saat koneksi kembali.',
-            data: { laporanId: 'ANTREAN-OFFLINE', id: 'ANTREAN-OFFLINE' }
-          };
-        }
-        throw err;
       });
   }
 
@@ -1248,7 +1183,9 @@
     try {
       sessionStorage.removeItem(CONFIG.MAP_CACHE_KEY);
       sessionStorage.removeItem('mrantasi_user_bootstrap');
-      sessionStorage.removeItem('mrantasi_pub_infografis_v2');
+      ['v2', 'v3', 'v4', 'v5'].forEach(function(v) {
+        sessionStorage.removeItem('mrantasi_pub_infografis_' + v);
+      });
       sessionStorage.removeItem('mrantasi_pimpinan_cache_v6');
       localStorage.removeItem(CONFIG.LIVE_PROFILE_KEY);
     } catch (e) {}
@@ -1361,7 +1298,9 @@
       lb.style.display = 'none';
       return;
     }
-    var activeModals = document.querySelectorAll('.modal.active, .asm-modal-overlay.active, .modal-overlay.active, .sidebar.open, .mobile-sidebar.open');
+    var activeModals = document.querySelectorAll(
+      '.modal.active, .asm-modal-overlay.active, .modal-overlay.active, .sidebar.open, .mobile-sidebar.open, .mr-outbox-bd.open, .mr-cam-backdrop.open, .mr-jenis-sheet-backdrop.open'
+    );
     if (activeModals && activeModals.length > 0) {
       for (var i = 0; i < activeModals.length; i++) {
         activeModals[i].classList.remove('active', 'open');
@@ -1447,7 +1386,7 @@
             var exists = liveState.legacyCallbacks.some(function(c) { return c.fn === onSuccess; });
             if (!exists) liveState.legacyCallbacks.push({ fn: onSuccess, userObj: userObj });
           }
-          call.apply(null, [propName].concat(args))
+          global.MrantasiAPI.call.apply(global.MrantasiAPI, [propName].concat(args))
             .then(function(res) { if (typeof onSuccess === 'function') onSuccess(res, userObj); })
             .catch(function(err) {
               if (typeof onFailure === 'function') onFailure(err, userObj);
@@ -1478,12 +1417,9 @@
   })();
 
   window.addEventListener('online', function() {
-    showOfflineBanner(false);
-    flushOfflineQueue();
     startRealtimeStream();
   });
   window.addEventListener('offline', function() {
-    showOfflineBanner(true, 'Anda sedang Offline — Fitur baca & antrean kirim tetap aktif');
     stopRealtimeStream();
   });
   window.addEventListener('beforeunload', function() {
@@ -1493,9 +1429,7 @@
   document.addEventListener('DOMContentLoaded', function() {
     startDriveImageObserver();
 
-    if (navigator.onLine === false) showOfflineBanner(true);
-    else {
-      setTimeout(flushOfflineQueue, 1500);
+    if (navigator.onLine !== false) {
       setTimeout(startRealtimeStream, 800);
       setInterval(function() {
         if (document.hidden || !hasFirebase()) return;
@@ -1519,6 +1453,899 @@
       global.Capacitor.Plugins.App.addListener('backButton', handleAndroidBackButton);
     }
   });
+
+// ============================================
+  // MRANTASI OFFLINE OUTBOX (INDEXEDDB) + AUTO-SYNC + OFFLINE READ CACHE
+  // ============================================
+  (function initMrantasiOfflineEngine() {
+    if (global.__MR_OFFLINE_ENGINE_V1__ || !global.MrantasiAPI || typeof global.MrantasiAPI.call !== 'function') return;
+    global.__MR_OFFLINE_ENGINE_V1__ = true;
+
+    var DB_NAME = 'mrantasi_offline_db_v1';
+    var DB_VERSION = 1;
+    var STORE_OUTBOX = 'outbox';
+    var STORE_CACHE = 'read_cache';
+
+    // Aksi penulisan yang aman diantrekan saat sinyal putus
+    var QUEUEABLE_ACTIONS = {
+      submitLaporan:           { label: 'Kirim Laporan Kejadian',    hasToken: false },
+      submitLaporanCepat:      { label: 'Laporan Darurat Kebakaran', hasToken: false },
+      saveAssessment:          { label: 'Simpan Kaji Cepat',         hasToken: true  },
+      updateStatusPenugasan:   { label: 'Update Progres Tugas',      hasToken: true  },
+      updateStatusKesiapan:    { label: 'Update Siaga Lembaga',      hasToken: true  },
+      updateMyAnggotaKesiapan: { label: 'Update Siaga Pribadi',      hasToken: true  },
+      checkinOpenCallRelawan:  { label: 'Check-in Open Call',        hasToken: true  }
+    };
+
+    // Aksi pembacaan yang otomatis di-cache ke IndexedDB untuk mode baca offline
+    var CACHEABLE_READ_ACTIONS = {
+      getMasterData: true,
+      getPublicPortalInfografis: true,
+      getCurrentUserInfo: true,
+      getMyAnggotaDashboardData: true,
+      getAllDataUntukPeta: true,
+      getMyPenugasan: true,
+      getAssessmentList: true,
+      getAssessmentMeta: true,
+      getActiveKejadianIndukOptions: true,
+      getMasterDampakKerusakan: true,
+      getStatusKesiapan: true,
+      getAnggotaLembaga: true,
+      getLogistikLembaga: true,
+      getPeralatanLembaga: true,
+      getOpenCalls: true,
+      getApprovedLembagaOptions: true,
+      getPimpinanDashboardData: true,
+      getOverviewFilterData: true,
+      getAdminStatsWithFilters: true,
+      getLembagaWithStats: true,
+    };
+
+    var dbPromise = null;
+    var isSyncing = false;
+    var syncIntervalId = null;
+    var lastQueueSnapshot = [];
+    var rawApiCall = global.MrantasiAPI.call.bind(global.MrantasiAPI);
+
+    // --- 1. INDEXEDDB LAYER ---
+    function openOfflineDb() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise(function(resolve, reject) {
+        if (!global.indexedDB) {
+          reject(new Error('IndexedDB tidak tersedia'));
+          return;
+        }
+        var req = global.indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = function(ev) {
+          var db = ev.target.result;
+          if (!db.objectStoreNames.contains(STORE_OUTBOX)) {
+            var ob = db.createObjectStore(STORE_OUTBOX, { keyPath: 'id' });
+            ob.createIndex('createdAt', 'createdAt', { unique: false });
+          }
+          if (!db.objectStoreNames.contains(STORE_CACHE)) {
+            db.createObjectStore(STORE_CACHE, { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = function(ev) { resolve(ev.target.result); };
+        req.onerror = function(ev) {
+          dbPromise = null;
+          reject(ev.target.error || new Error('Gagal membuka IndexedDB'));
+        };
+      });
+      return dbPromise;
+    }
+
+    function idbPut(storeName, valueObj) {
+      return openOfflineDb().then(function(db) {
+        return new Promise(function(resolve, reject) {
+          var tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).put(valueObj);
+          tx.oncomplete = function() { resolve(valueObj); };
+          tx.onerror = function(ev) { reject(ev.target.error); };
+        });
+      });
+    }
+
+    function idbGet(storeName, key) {
+      return openOfflineDb().then(function(db) {
+        return new Promise(function(resolve, reject) {
+          var tx = db.transaction(storeName, 'readonly');
+          var req = tx.objectStore(storeName).get(key);
+          req.onsuccess = function() { resolve(req.result || null); };
+          req.onerror = function(ev) { reject(ev.target.error); };
+        });
+      });
+    }
+
+    function idbGetAll(storeName) {
+      return openOfflineDb().then(function(db) {
+        return new Promise(function(resolve, reject) {
+          var tx = db.transaction(storeName, 'readonly');
+          var req = tx.objectStore(storeName).getAll();
+          req.onsuccess = function() { resolve(req.result || []); };
+          req.onerror = function(ev) { reject(ev.target.error); };
+        });
+      });
+    }
+
+    function idbDelete(storeName, key) {
+      return openOfflineDb().then(function(db) {
+        return new Promise(function(resolve, reject) {
+          var tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).delete(key);
+          tx.oncomplete = function() { resolve(true); };
+          tx.onerror = function(ev) { reject(ev.target.error); };
+        });
+      });
+    }
+
+    function isNetworkError(err) {
+      if (navigator.onLine === false) return true;
+      var msg = String((err && (err.message || err.name)) || err || '').toLowerCase();
+      return (
+        msg.indexOf('failed to fetch') > -1 ||
+        msg.indexOf('networkerror') > -1 ||
+        msg.indexOf('network request failed') > -1 ||
+        msg.indexOf('load failed') > -1 ||
+        msg.indexOf('timeout') > -1 ||
+        msg.indexOf('aborterror') > -1 ||
+        msg.indexOf('offline') > -1 ||
+        msg.indexOf('internet') > -1 ||
+        msg.indexOf('econnrefused') > -1 ||
+        msg.indexOf('err_internet_disconnected') > -1 ||
+        msg.indexOf('typeerror') > -1
+      );
+    }
+
+    function buildReadCacheKey(action, args) {
+      var userEmail = String(localStorage.getItem('user_email') || 'public').toLowerCase();
+      var extraArgs = (action === 'getMasterData' || action === 'getPublicPortalInfografis')
+        ? args
+        : args.slice(1); // Abaikan sessionToken pada args[0] agar cache tetap cocok setelah refresh sesi
+      var argSig = '';
+      try { argSig = JSON.stringify(extraArgs || []); } catch (e) { argSig = ''; }
+      return userEmail + '::' + action + '::' + argSig.substring(0, 180);
+    }
+
+    function buildOfflineCheckSessionResponse(token) {
+      var savedToken = localStorage.getItem('session_token') || '';
+      var savedRole = localStorage.getItem('user_role') || '';
+      var savedEmail = localStorage.getItem('user_email') || '';
+      if (!savedToken || !savedRole || (token && token !== savedToken)) {
+        return { success: true, valid: false, offline: true, message: 'Belum ada sesi lokal tersimpan.' };
+      }
+      var boot = {};
+      try {
+        boot = JSON.parse(localStorage.getItem('mrantasi_user_bootstrap') || sessionStorage.getItem('mrantasi_user_bootstrap') || '{}') || {};
+      } catch (e) {}
+      return {
+        success: true,
+        valid: true,
+        offline: true,
+        data: {
+          token: savedToken,
+          userId: boot.userId || '',
+          role: savedRole,
+          email: savedEmail || boot.email || '',
+          displayName: boot.displayName || savedEmail || 'Petugas MRANTASI',
+          lembagaId: boot.lembagaId || null,
+          anggotaId: boot.anggotaId || null
+        }
+      };
+    }
+
+    function countPhotosInPayload(action, args) {
+      var count = 0;
+      try {
+        if (action === 'submitLaporan' && args[0] && Array.isArray(args[0].photos)) {
+          count = args[0].photos.filter(Boolean).length;
+        } else if (action === 'submitLaporanCepat' && args[0] && args[0].fotoBase64) {
+          count = 1;
+        } else if (action === 'saveAssessment' && args[1]) {
+          var p = args[1];
+          if (Array.isArray(p.fotoPasca)) count += p.fotoPasca.length;
+          if (Array.isArray(p.kerusakan)) p.kerusakan.forEach(function(k) { if (k && Array.isArray(k.foto_list)) count += k.foto_list.length; });
+          if (Array.isArray(p.pengungsian)) p.pengungsian.forEach(function(ps) { if (ps && Array.isArray(ps.foto_list)) count += ps.foto_list.length; });
+        }
+      } catch (e) {}
+      return count;
+    }
+
+    function buildItemDetailSummary(action, args) {
+      try {
+        if (action === 'submitLaporan' && args[0]) {
+          return (args[0].subJenis || args[0].rumpunLayanan || 'Laporan') + (args[0].kapanewon ? (' • Kap. ' + args[0].kapanewon) : '');
+        }
+        if (action === 'submitLaporanCepat') {
+          return 'Darurat Kebakaran' + (args[0] && args[0].kapanewon ? (' • Kap. ' + args[0].kapanewon) : '');
+        }
+        if (action === 'saveAssessment' && args[1]) {
+          var k = args[1].kejadian || {};
+          return (k.klasifikasi_bnpb || 'Kaji Cepat') + (k.kapanewon ? (' • Kap. ' + k.kapanewon) : '');
+        }
+        if (action === 'updateStatusPenugasan') {
+          return 'ID ' + (args[1] || '-') + ' → ' + String(args[2] || '').toUpperCase();
+        }
+        if (action === 'updateStatusKesiapan' || action === 'updateMyAnggotaKesiapan') {
+          return 'Status: ' + String(args[1] || '').toUpperCase();
+        }
+        if (action === 'checkinOpenCallRelawan' && args[1]) {
+          return 'Open Call ' + (args[1].open_call_id || '');
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function buildOptimisticOfflineResponse(action, args, queueId) {
+      var shortTag = String(queueId || '').slice(-4);
+      var nowIso = new Date().toISOString();
+
+      if (action === 'submitLaporan') {
+        var tempLap = 'OFF-LP-' + shortTag;
+        return {
+          success: true,
+          offlineQueued: true,
+          message: 'Tidak ada sinyal. Laporan disimpan di Antrean Offline (' + tempLap + ') dan akan otomatis terkirim saat sinyal kembali.',
+          data: {
+            laporanId: tempLap,
+            id: tempLap,
+            rumpunLayanan: (args[0] && args[0].rumpunLayanan) || 'bencana',
+            prioritas: 'tinggi',
+            fotoUrls: [],
+            offlineQueued: true
+          }
+        };
+      }
+      if (action === 'submitLaporanCepat') {
+        var tempKb = 'OFF-KB-' + shortTag;
+        return {
+          success: true,
+          offlineQueued: true,
+          message: 'Tidak ada sinyal. Laporan darurat kebakaran disimpan di Antrean Offline (' + tempKb + ') dan akan langsung terkirim begitu sinyal kembali.',
+          data: {
+            laporanId: tempKb,
+            id: tempKb,
+            fotoUrl: '',
+            jenisBencana: 'Kebakaran',
+            rumpunLayanan: 'kebakaran',
+            offlineQueued: true
+          }
+        };
+      }
+      if (action === 'saveAssessment') {
+        var p = args[1] || {};
+        var tempAsm = String(p.assessment_id || p.assessmentId || (p.kejadian && p.kejadian.id) || ('OFF-ASM-' + shortTag));
+        var lapId = String(p.laporan_id || p.laporanId || (p.kejadian && p.kejadian.laporan_id) || '');
+        return {
+          success: true,
+          offlineQueued: true,
+          message: 'Tidak ada sinyal. Kaji Cepat & foto disimpan aman di HP (' + tempAsm + ') dan akan otomatis tersinkron ke server saat sinyal kembali.',
+          data: {
+            id: tempAsm,
+            assessmentId: tempAsm,
+            laporan_id: lapId,
+            laporanId: lapId,
+            createdTicketId: '',
+            kode_kib: '',
+            status_validasi: 'draf_lapangan',
+            status_threshold: 'OFFLINE_QUEUED',
+            masuk_dibi: false,
+            alasan_dibi: 'Tersimpan di Antrean Offline — menunggu sinyal untuk sinkronisasi',
+            offlineQueued: true
+          }
+        };
+      }
+      if (action === 'updateStatusPenugasan') {
+        var st = String(args[2] || '').toLowerCase();
+        return {
+          success: true,
+          offlineQueued: true,
+          message: 'Tidak ada sinyal. Progres tugas (' + st.toUpperCase() + ') disimpan di Antrean Offline dan akan terkirim otomatis saat online.',
+          data: {
+            id: args[1],
+            status_tugas: st,
+            laporanClosed: false,
+            autoSiagaActivated: (st === 'diterima' || st === 'otw'),
+            offlineQueued: true
+          }
+        };
+      }
+      if (action === 'updateStatusKesiapan') {
+        var isS = String(args[1] || '').toLowerCase() === 'siaga';
+        return {
+          success: true,
+          offlineQueued: true,
+          message: 'Tidak ada sinyal. Perubahan status siaga lembaga disimpan di Antrean Offline.',
+          data: { status: isS ? 'siaga' : 'tidak_siaga', isSiaga: isS, timestamp: nowIso, offlineQueued: true }
+        };
+      }
+      if (action === 'updateMyAnggotaKesiapan') {
+        var isSA = String(args[1] || '').toLowerCase() === 'siaga';
+        return {
+          success: true,
+          offlineQueued: true,
+          message: 'Tidak ada sinyal. Perubahan status siaga pribadi disimpan di Antrean Offline.',
+          data: { status_siaga: isSA ? 'siaga' : 'tidak_siaga', is_siaga: isSA, siaga_updated_at: nowIso, siaga_catatan: args[2] || '', ttl_hours: 12, offlineQueued: true }
+        };
+      }
+      return {
+        success: true,
+        offlineQueued: true,
+        message: 'Tidak ada sinyal. Data disimpan di Antrean Offline dan akan otomatis terkirim saat online.',
+        data: { offlineQueued: true, queueId: queueId }
+      };
+    }
+
+    function enqueueOfflineAction(action, args) {
+      var meta = QUEUEABLE_ACTIONS[action] || { label: action, hasToken: true };
+      var queueId = 'Q-' + Date.now() + '-' + Math.floor(1000 + Math.random() * 9000);
+      var item = {
+        id: queueId,
+        action: action,
+        args: args,
+        label: meta.label,
+        detail: buildItemDetailSummary(action, args),
+        photoCount: countPhotosInPayload(action, args),
+        hasToken: !!meta.hasToken,
+        userEmail: localStorage.getItem('user_email') || '',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        retries: 0,
+        status: 'pending',
+        lastError: ''
+      };
+
+      return idbPut(STORE_OUTBOX, item).then(function() {
+        refreshOfflineBannerAndDrawer();
+        return buildOptimisticOfflineResponse(action, args, queueId);
+      });
+    }
+
+    // --- 2. AUTO-SYNC ENGINE (FIFO SEKUENSIAL) ---
+    function syncOutboxQueue(manualTrigger) {
+      if (isSyncing) return Promise.resolve({ synced: 0, failed: 0, remaining: lastQueueSnapshot.length });
+      if (navigator.onLine === false) {
+        refreshOfflineBannerAndDrawer();
+        if (manualTrigger && typeof global.showToast === 'function') {
+          global.showToast('Masih offline. Periksa sinyal 4G/Wi-Fi lalu coba lagi.', 'warning');
+        }
+        return Promise.resolve({ synced: 0, failed: 0, remaining: lastQueueSnapshot.length });
+      }
+
+      isSyncing = true;
+      updateOfflineBannerState(true);
+
+      return idbGetAll(STORE_OUTBOX).then(function(items) {
+        var targets = (items || [])
+          .filter(function(it) { return it.status === 'pending' || (manualTrigger && it.status === 'failed'); })
+          .sort(function(a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+
+        if (targets.length === 0) {
+          isSyncing = false;
+          refreshOfflineBannerAndDrawer();
+          return { synced: 0, failed: 0, remaining: 0 };
+        }
+
+        var synced = 0;
+        var failed = 0;
+        var networkDropped = false;
+
+        var runNext = function(idx) {
+          if (idx >= targets.length || networkDropped) {
+            isSyncing = false;
+            return refreshOfflineBannerAndDrawer().then(function(remainingItems) {
+              if (synced > 0) {
+                if (typeof global.showToast === 'function') {
+                  global.showToast(synced + ' data lapangan offline berhasil disinkronkan ke server!', 'success', 'Sinkronisasi Selesai');
+                }
+                try {
+                  global.dispatchEvent(new CustomEvent('mrantasi:offline-synced', {
+                    detail: { syncedCount: synced, failedCount: failed, remaining: remainingItems.length }
+                  }));
+                } catch (ce) {}
+              } else if (manualTrigger && failed > 0 && typeof global.showToast === 'function') {
+                global.showToast(failed + ' data perlu dicek pada daftar Antrean Offline.', 'warning');
+              }
+              return { synced: synced, failed: failed, remaining: remainingItems.length };
+            });
+          }
+
+          var item = targets[idx];
+          item.status = 'syncing';
+          item.updatedAt = Date.now();
+          var sendArgs = Array.isArray(item.args) ? item.args.slice() : [];
+
+          // Segarkan token sesi jika akun yang sama sudah memperbarui sesi
+          if (item.hasToken && sendArgs.length > 0) {
+            var latestTok = localStorage.getItem('session_token') || '';
+            var curEmail = localStorage.getItem('user_email') || '';
+            if (latestTok && (!item.userEmail || item.userEmail === curEmail)) {
+              sendArgs[0] = latestTok;
+            }
+          }
+
+          return idbPut(STORE_OUTBOX, item)
+            .then(function() {
+              return rawApiCall.apply(null, [item.action].concat(sendArgs));
+            })
+            .then(function(res) {
+              if (res && res.success) {
+                synced++;
+                return idbDelete(STORE_OUTBOX, item.id);
+              }
+              failed++;
+              item.status = 'failed';
+              item.retries = (item.retries || 0) + 1;
+              item.lastError = (res && res.message) ? String(res.message) : 'Ditolak oleh server';
+              item.updatedAt = Date.now();
+              return idbPut(STORE_OUTBOX, item);
+            })
+            .catch(function(err) {
+              if (isNetworkError(err)) {
+                networkDropped = true;
+                item.status = 'pending';
+                item.lastError = 'Menunggu sinyal stabil...';
+                item.updatedAt = Date.now();
+                return idbPut(STORE_OUTBOX, item);
+              }
+              failed++;
+              item.status = 'failed';
+              item.retries = (item.retries || 0) + 1;
+              item.lastError = String((err && err.message) || err || 'Gagal sinkron');
+              item.updatedAt = Date.now();
+              return idbPut(STORE_OUTBOX, item);
+            })
+            .then(function() {
+              return runNext(idx + 1);
+            });
+        };
+
+        return runNext(0);
+      }).catch(function() {
+        isSyncing = false;
+        refreshOfflineBannerAndDrawer();
+        return { synced: 0, failed: 0, remaining: 0 };
+      });
+    }
+
+    // --- 3. INTERCEPTOR MrantasiAPI.call ---
+    global.MrantasiAPI.call = function(action) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      var act = String(action || '').trim();
+
+      // A. Cek sesi offline (agar petugas tidak terlempar ke Login saat buka app di blank spot)
+      if (act === 'checkSession') {
+        if (navigator.onLine === false) {
+          return Promise.resolve(buildOfflineCheckSessionResponse(args[0]));
+        }
+        return rawApiCall.apply(null, [act].concat(args)).catch(function(err) {
+          if (isNetworkError(err)) return buildOfflineCheckSessionResponse(args[0]);
+          throw err;
+        });
+      }
+
+      // B. Aksi penulisan (Write) -> Jalankan efek lokal di rawApiCall, lalu antrekan ke IndexedDB jika offline/putus jaringan
+      if (QUEUEABLE_ACTIONS[act]) {
+        return rawApiCall.apply(null, [act].concat(args)).catch(function(err) {
+          if (isNetworkError(err)) {
+            return enqueueOfflineAction(act, args);
+          }
+          throw err;
+        });
+      }
+
+      // C. Aksi pembacaan (Read) -> Simpan snapshot ke IndexedDB, tampilkan saat offline
+      if (CACHEABLE_READ_ACTIONS[act]) {
+        var cKey = buildReadCacheKey(act, args);
+        if (navigator.onLine === false) {
+          return idbGet(STORE_CACHE, cKey).then(function(hit) {
+            if (hit && hit.data) {
+              return Object.assign({}, hit.data, { fromOfflineCache: true, cachedAt: hit.ts });
+            }
+            throw new Error('Tidak ada koneksi internet dan belum ada data tersimpan di HP.');
+          });
+        }
+        return rawApiCall.apply(null, [act].concat(args))
+          .then(function(res) {
+            if (res && res.success) {
+              idbPut(STORE_CACHE, { key: cKey, action: act, data: res, ts: Date.now() }).catch(function() {});
+            }
+            return res;
+          })
+          .catch(function(err) {
+            if (isNetworkError(err)) {
+              return idbGet(STORE_CACHE, cKey).then(function(hit) {
+                if (hit && hit.data) {
+                  return Object.assign({}, hit.data, { fromOfflineCache: true, cachedAt: hit.ts });
+                }
+                throw err;
+              });
+            }
+            throw err;
+          });
+      }
+
+      // D. Aksi lain (login, delete, export, dll.) diteruskan langsung
+      return rawApiCall.apply(null, [act].concat(args));
+    };
+
+    // --- 4. UI BANNER STATUS & DRAWER ANTREAN OFFLINE ---
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    function fmtTime(ts) {
+      try {
+        return new Date(ts).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      } catch (e) { return '-'; }
+    }
+
+    function injectOfflineStyles() {
+      if (document.getElementById('mrOfflineOutboxStyle')) return;
+      var st = document.createElement('style');
+      st.id = 'mrOfflineOutboxStyle';
+      st.textContent = `
+        #mrantasiOfflineBanner {
+          display: none;
+          position: fixed;
+          left: 12px;
+          right: 12px;
+          bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+          z-index: 1380;
+          max-width: 480px;
+          margin: 0 auto;
+          padding: 9px 13px;
+          border-radius: 13px;
+          background: #0f172a;
+          color: #f8fafc;
+          border: 1.5px solid rgba(251, 146, 60, 0.55);
+          box-shadow: 0 10px 26px rgba(15, 23, 42, 0.36);
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+          font-size: 12.5px;
+          font-weight: 700;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          cursor: pointer;
+        }
+        #mrantasiOfflineBanner.visible { display: flex; }
+        #mrantasiOfflineBanner.state-syncing { background: #1e3a8a; border-color: #60a5fa; }
+        #mrantasiOfflineBanner.state-failed { background: #7f1d1d; border-color: #f87171; }
+        .mr-off-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+        .mr-off-dot { width: 9px; height: 9px; border-radius: 50%; background: #f97316; flex-shrink: 0; }
+        #mrantasiOfflineBanner.state-syncing .mr-off-dot { background: #60a5fa; }
+        #mrantasiOfflineBanner.state-failed .mr-off-dot { background: #fca5a5; }
+        .mr-off-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mr-off-pill {
+          padding: 3px 9px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.16);
+          color: #ffffff;
+          font-size: 11px;
+          font-weight: 800;
+          flex-shrink: 0;
+        }
+
+        .mr-outbox-bd {
+          display: none;
+          position: fixed;
+          inset: 0;
+          z-index: 200060;
+          background: rgba(9, 19, 34, 0.68);
+          backdrop-filter: blur(4px);
+          align-items: flex-end;
+          justify-content: center;
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        .mr-outbox-bd.open { display: flex; }
+        @media (min-width: 600px) { .mr-outbox-bd { align-items: center; padding: 16px; } }
+        .mr-outbox-sheet {
+          width: 100%;
+          max-width: 480px;
+          max-height: 82dvh;
+          background: #ffffff;
+          color: #0f172a;
+          border-radius: 20px 20px 0 0;
+          box-shadow: 0 -14px 40px rgba(15, 23, 42, 0.34);
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+        @media (min-width: 600px) { .mr-outbox-sheet { border-radius: 16px; } }
+        .mr-outbox-head {
+          padding: 13px 16px;
+          background: #0f172a;
+          color: #ffffff;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+        }
+        .mr-outbox-head h4 { margin: 0; font-size: 14.5px; font-weight: 800; }
+        .mr-outbox-close {
+          width: 30px; height: 30px; border-radius: 8px; border: none;
+          background: rgba(255,255,255,0.16); color: #ffffff; font-weight: 800; cursor: pointer;
+        }
+        .mr-outbox-body {
+          padding: 12px 14px;
+          overflow-y: auto;
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          gap: 9px;
+        }
+        .mr-outbox-item {
+          padding: 10px 12px;
+          border-radius: 12px;
+          border: 1px solid #e2e8f0;
+          background: #f8fafc;
+        }
+        .mr-outbox-item.failed { border-color: #fecaca; background: #fef2f2; }
+        .mr-outbox-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .mr-outbox-lbl { font-size: 13px; font-weight: 800; color: #0f172a; }
+        .mr-outbox-badge {
+          padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+          background: #ffedd5; color: #9a3412;
+        }
+        .mr-outbox-item.failed .mr-outbox-badge { background: #fee2e2; color: #b91c1c; }
+        .mr-outbox-meta { font-size: 11.5px; color: #475569; margin-top: 3px; line-height: 1.4; }
+        .mr-outbox-err { font-size: 11.5px; color: #b91c1c; margin-top: 4px; font-weight: 600; }
+        .mr-outbox-actions { display: flex; gap: 6px; margin-top: 8px; }
+        .mr-outbox-btn {
+          height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid #cbd5e1;
+          background: #ffffff; color: #1e293b; font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+        }
+        .mr-outbox-btn.danger { color: #dc2626; border-color: #fecaca; background: #fff5f5; }
+        .mr-outbox-foot {
+          padding: 11px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+          border-top: 1px solid #e2e8f0;
+          background: #f8fafc;
+          display: flex;
+          gap: 8px;
+        }
+        .mr-outbox-sync-btn {
+          flex: 1; height: 40px; border-radius: 10px; border: none;
+          background: linear-gradient(135deg, #f97316, #ea580c); color: #ffffff;
+          font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+        }
+        .mr-outbox-sync-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+      `;
+      document.head.appendChild(st);
+    }
+
+    function ensureBannerDom() {
+      if (!document.body) return null;
+      injectOfflineStyles();
+      var el = document.getElementById('mrantasiOfflineBanner');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'mrantasiOfflineBanner';
+        el.setAttribute('role', 'status');
+        el.innerHTML =
+          '<div class="mr-off-left"><span class="mr-off-dot"></span><span class="mr-off-txt" id="mrOffTxt">Mode Offline</span></div>' +
+          '<span class="mr-off-pill" id="mrOffPill">Cek</span>';
+        el.addEventListener('click', openOutboxDrawer);
+        document.body.appendChild(el);
+      }
+      return el;
+    }
+
+    function ensureDrawerDom() {
+      if (!document.body) return null;
+      injectOfflineStyles();
+      var bd = document.getElementById('mrOutboxDrawerBd');
+      if (!bd) {
+        bd = document.createElement('div');
+        bd.id = 'mrOutboxDrawerBd';
+        bd.className = 'mr-outbox-bd modal-overlay';
+        bd.innerHTML =
+          '<div class="mr-outbox-sheet" onclick="event.stopPropagation()">' +
+            '<div class="mr-outbox-head">' +
+              '<h4 id="mrOutboxTitle">Antrean Sinkronisasi Offline</h4>' +
+              '<button type="button" class="mr-outbox-close" id="mrOutboxClose">✕</button>' +
+            '</div>' +
+            '<div class="mr-outbox-body" id="mrOutboxList"></div>' +
+            '<div class="mr-outbox-foot">' +
+              '<button type="button" class="mr-outbox-sync-btn" id="mrOutboxSyncNow">Sinkronkan Sekarang</button>' +
+            '</div>' +
+          '</div>';
+        bd.addEventListener('click', closeOutboxDrawer);
+        document.body.appendChild(bd);
+        document.getElementById('mrOutboxClose').addEventListener('click', closeOutboxDrawer);
+        document.getElementById('mrOutboxSyncNow').addEventListener('click', function() {
+          syncOutboxQueue(true);
+        });
+      }
+      return bd;
+    }
+
+    function openOutboxDrawer() {
+      var bd = ensureDrawerDom();
+      if (!bd) return;
+      renderOutboxDrawer();
+      bd.classList.add('open');
+    }
+
+    function closeOutboxDrawer() {
+      var bd = document.getElementById('mrOutboxDrawerBd');
+      if (bd) bd.classList.remove('open');
+    }
+
+    function renderOutboxDrawer() {
+      var listEl = document.getElementById('mrOutboxList');
+      var btnSync = document.getElementById('mrOutboxSyncNow');
+      if (!listEl) return;
+
+      var items = lastQueueSnapshot.slice().sort(function(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+      if (btnSync) {
+        btnSync.disabled = isSyncing || items.length === 0 || navigator.onLine === false;
+        btnSync.textContent = isSyncing
+          ? 'Sedang Menyinkronkan...'
+          : (navigator.onLine === false ? 'Menunggu Sinyal Internet...' : 'Sinkronkan Sekarang (' + items.length + ')');
+      }
+
+      if (items.length === 0) {
+        listEl.innerHTML =
+          '<div style="text-align:center;padding:24px 12px;color:#475569;font-size:13px;">' +
+            (navigator.onLine === false
+              ? '<strong>Perangkat sedang Offline.</strong><br>Data laporan, Kaji Cepat, & progres tugas yang Anda kirim akan otomatis masuk antrean di sini.'
+              : '<strong>Semua data sudah tersinkron.</strong><br>Tidak ada antrean tertunda di perangkat ini.') +
+          '</div>';
+        return;
+      }
+
+      listEl.innerHTML = items.map(function(it) {
+        var isFail = it.status === 'failed';
+        var stLbl = it.status === 'syncing' ? 'Mengirim...' : (isFail ? 'Gagal' : 'Menunggu Sinyal');
+        return (
+          '<div class="mr-outbox-item' + (isFail ? ' failed' : '') + '">' +
+            '<div class="mr-outbox-top">' +
+              '<span class="mr-outbox-lbl">' + esc(it.label) + '</span>' +
+              '<span class="mr-outbox-badge">' + esc(stLbl) + '</span>' +
+            '</div>' +
+            '<div class="mr-outbox-meta">' +
+              (it.detail ? esc(it.detail) + '<br>' : '') +
+              'Dicatat: ' + esc(fmtTime(it.createdAt)) +
+              (it.photoCount > 0 ? (' • ' + it.photoCount + ' foto terlampir') : '') +
+            '</div>' +
+            (it.lastError ? '<div class="mr-outbox-err">Info: ' + esc(it.lastError) + '</div>' : '') +
+            '<div class="mr-outbox-actions">' +
+              '<button type="button" class="mr-outbox-btn" data-ob-retry="' + esc(it.id) + '">Kirim Ulang</button>' +
+              '<button type="button" class="mr-outbox-btn danger" data-ob-del="' + esc(it.id) + '">Hapus</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      listEl.querySelectorAll('[data-ob-retry]').forEach(function(b) {
+        b.addEventListener('click', function() {
+          var qid = b.getAttribute('data-ob-retry');
+          idbGet(STORE_OUTBOX, qid).then(function(rec) {
+            if (!rec) return;
+            rec.status = 'pending';
+            rec.lastError = '';
+            return idbPut(STORE_OUTBOX, rec);
+          }).then(function() {
+            return syncOutboxQueue(true);
+          });
+        });
+      });
+
+      listEl.querySelectorAll('[data-ob-del]').forEach(function(b) {
+        b.addEventListener('click', function() {
+          var qid = b.getAttribute('data-ob-del');
+          if (!confirm('Hapus data ini dari Antrean Offline? Data yang dihapus tidak akan terkirim ke server.')) return;
+          idbDelete(STORE_OUTBOX, qid).then(refreshOfflineBannerAndDrawer);
+        });
+      });
+    }
+
+    function updateOfflineBannerState(syncActive) {
+      var el = ensureBannerDom();
+      if (!el) return;
+      var txt = document.getElementById('mrOffTxt');
+      var pill = document.getElementById('mrOffPill');
+
+      var offline = (navigator.onLine === false);
+      var total = lastQueueSnapshot.length;
+      var failedCnt = lastQueueSnapshot.filter(function(x) { return x.status === 'failed'; }).length;
+
+      el.classList.remove('visible', 'state-syncing', 'state-failed');
+
+      if (!offline && total === 0 && !syncActive) return;
+
+      el.classList.add('visible');
+      if (syncActive) {
+        el.classList.add('state-syncing');
+        if (txt) txt.textContent = 'Menyinkronkan ' + total + ' data offline ke server...';
+        if (pill) pill.textContent = 'Sync';
+      } else if (failedCnt > 0) {
+        el.classList.add('state-failed');
+        if (txt) txt.textContent = failedCnt + ' data offline gagal terkirim (ketuk untuk cek)';
+        if (pill) pill.textContent = total + ' Antrean';
+      } else if (offline) {
+        if (txt) txt.textContent = total > 0 ? ('Offline • ' + total + ' data menunggu sinyal') : 'Mode Offline • Data akan tersimpan lokal di HP';
+        if (pill) pill.textContent = total > 0 ? ('Lihat (' + total + ')') : 'Offline';
+      } else if (total > 0) {
+        if (txt) txt.textContent = 'Sinyal kembali • ' + total + ' data siap dikirim';
+        if (pill) pill.textContent = 'Kirim';
+      }
+    }
+
+    function refreshOfflineBannerAndDrawer() {
+      return idbGetAll(STORE_OUTBOX).then(function(items) {
+        lastQueueSnapshot = items || [];
+        updateOfflineBannerState(isSyncing);
+        var bd = document.getElementById('mrOutboxDrawerBd');
+        if (bd && bd.classList.contains('open')) renderOutboxDrawer();
+        return lastQueueSnapshot;
+      }).catch(function() {
+        updateOfflineBannerState(isSyncing);
+        return [];
+      });
+    }
+
+    // --- 5. EVENT LISTENER SINYAL & LIFECYCLE ---
+    function bootOfflineEngine() {
+      refreshOfflineBannerAndDrawer().then(function(items) {
+        if (navigator.onLine !== false && items.some(function(x) { return x.status === 'pending'; })) {
+          setTimeout(function() { syncOutboxQueue(false); }, 1500);
+        }
+      });
+
+      global.addEventListener('online', function() {
+        refreshOfflineBannerAndDrawer();
+        setTimeout(function() { syncOutboxQueue(false); }, 1000);
+      });
+
+      global.addEventListener('offline', function() {
+        refreshOfflineBannerAndDrawer();
+      });
+
+      document.addEventListener('visibilitychange', function() {
+        if (!document.hidden && navigator.onLine !== false) {
+          refreshOfflineBannerAndDrawer().then(function(items) {
+            if (items.some(function(x) { return x.status === 'pending'; })) syncOutboxQueue(false);
+          });
+        }
+      });
+
+      if (global.Capacitor && global.Capacitor.Plugins && global.Capacitor.Plugins.App) {
+        try {
+          global.Capacitor.Plugins.App.addListener('appStateChange', function(st) {
+            if (st && st.isActive && navigator.onLine !== false) {
+              setTimeout(function() { syncOutboxQueue(false); }, 1200);
+            }
+          });
+        } catch (e) {}
+      }
+
+      if (!syncIntervalId) {
+        syncIntervalId = setInterval(function() {
+          if (navigator.onLine !== false && !isSyncing && lastQueueSnapshot.some(function(x) { return x.status === 'pending'; })) {
+            syncOutboxQueue(false);
+          }
+        }, 30000);
+      }
+    }
+
+    // Ekspos helper ke MrantasiAPI.offline
+    global.MrantasiAPI.offline = {
+      syncNow: function() { return syncOutboxQueue(true); },
+      getQueue: function() { return idbGetAll(STORE_OUTBOX); },
+      openDrawer: openOutboxDrawer,
+      closeDrawer: closeOutboxDrawer,
+      refresh: refreshOfflineBannerAndDrawer
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootOfflineEngine);
+    } else {
+      bootOfflineEngine();
+    }
+  })();
 })(window);
 
 // ============================================
