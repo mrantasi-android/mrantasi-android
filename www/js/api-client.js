@@ -1,10 +1,11 @@
 /**
- * MRANTASI Client Engine v3.3
+ * MRANTASI Client Engine v3.4
  * - Cloudflare Worker API Proxy (api.mrantasi.my.id)
  * - Firebase Real-Time Stream (SSE + 5s Fallback Sync)
  * - Cross-Check Ketat Status is_siaga Resmi Server (Anti Koordinator/Anggota Hantu di Admin & Pimpinan)
  * - Fast GPS Streamer Anti-Race-Condition & Anti-UMUM (0% PII di Firebase)
  * - Auto-Repair Foto Google Drive + Smart Android Back Button
+ * - Single-Engine Offline Outbox (IndexedDB) + Auto-Sync + Offline Read Cache
  * - Tactical Map Marker Factory v8.1 (Skala Kompak)
  */
 (function(global) {
@@ -37,20 +38,6 @@
     'forgot-password': 'forgot-password.html',
     'reset-password': 'reset-password.html',
     'triage': 'triage.html'
-  };
-
-  var READ_CACHE_ACTIONS = {
-    getPublicPortalInfografis: 1, getMasterData: 1, getApprovedLembagaOptions: 1,
-    getAllDataUntukPeta: 1, getMyAnggotaDashboardData: 1, getCurrentUserInfo: 1,
-    getPimpinanDashboardData: 1, getAssessmentMeta: 1, getAssessmentList: 1,
-    getMyPenugasan: 1, getStatusKesiapan: 1, getAnggotaLembaga: 1,
-    getLogistikLembaga: 1, getPeralatanLembaga: 1, getOverviewFilterData: 1,
-    getAdminStatsWithFilters: 1, getLembagaWithStats: 1
-  };
-
-  var OFFLINE_QUEUE_ACTIONS = {
-    submitLaporan: 1, submitLaporanCepat: 1, saveAssessment: 1,
-    updateStatusPenugasan: 1, updateMyAnggotaKesiapan: 1, updateStatusKesiapan: 1
   };
 
   var liveState = {
@@ -879,7 +866,7 @@
   }
 
   // ============================================
-  // OFFLINE BANNER, TOAST BACK, & AUTO-SYNC QUEUE
+  // TOAST BACK, DELEGASI OFFLINE, & REST TRANSPORT
   // ============================================
   function showMiniNativeToast(text) {
     try {
@@ -1103,7 +1090,7 @@
           }, 2500);
         }
       }
-    if (act === 'updateStatusPenugasan') {
+      if (act === 'updateStatusPenugasan') {
         var nextTaskSt = String(args[2] || '').toLowerCase();
         if (nextTaskSt === 'diterima' || nextTaskSt === 'otw') {
           gpsStreamer.siagaAllowed.koordinator = true;
@@ -1454,7 +1441,8 @@
     }
   });
 
-// ============================================
+  // === TEMPEL BAGIAN 2 DARI 2 API-CLIENT.JS TEPAT DI BAWAH BARIS INI ===
+  // ============================================
   // MRANTASI OFFLINE OUTBOX (INDEXEDDB) + AUTO-SYNC + OFFLINE READ CACHE
   // ============================================
   (function initMrantasiOfflineEngine() {
@@ -1481,9 +1469,14 @@
     var CACHEABLE_READ_ACTIONS = {
       getMasterData: true,
       getPublicPortalInfografis: true,
+      getApprovedLembagaOptions: true,
       getCurrentUserInfo: true,
       getMyAnggotaDashboardData: true,
       getAllDataUntukPeta: true,
+      getPimpinanDashboardData: true,
+      getOverviewFilterData: true,
+      getAdminStatsWithFilters: true,
+      getLembagaWithStats: true,
       getMyPenugasan: true,
       getAssessmentList: true,
       getAssessmentMeta: true,
@@ -1493,12 +1486,7 @@
       getAnggotaLembaga: true,
       getLogistikLembaga: true,
       getPeralatanLembaga: true,
-      getOpenCalls: true,
-      getApprovedLembagaOptions: true,
-      getPimpinanDashboardData: true,
-      getOverviewFilterData: true,
-      getAdminStatsWithFilters: true,
-      getLembagaWithStats: true,
+      getOpenCalls: true
     };
 
     var dbPromise = null;
@@ -1599,7 +1587,7 @@
 
     function buildReadCacheKey(action, args) {
       var userEmail = String(localStorage.getItem('user_email') || 'public').toLowerCase();
-      var extraArgs = (action === 'getMasterData' || action === 'getPublicPortalInfografis')
+      var extraArgs = (action === 'getMasterData' || action === 'getPublicPortalInfografis' || action === 'getApprovedLembagaOptions')
         ? args
         : args.slice(1); // Abaikan sessionToken pada args[0] agar cache tetap cocok setelah refresh sesi
       var argSig = '';
