@@ -4,8 +4,8 @@
   <base target="_top">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-  <meta name="theme-color" content="#060e1c">
-  <title>MRANTASI — Portal Kebencanaan & Layanan Darurat BPBD Kabupaten Bantul</title>
+  <meta name="theme-color" content="#050c18">
+  <title>MRANTASI — Portal Layanan Darurat & Informasi Kebencanaan BPBD Bantul</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -52,29 +52,35 @@
       input, select, textarea { font-size: 16px !important; }
     }
 
+    /* Skip link aman (tersembunyi total kecuali saat fokus keyboard) */
     .skip-link {
-      position: fixed; top: -100px; left: 12px; z-index: 99999;
-      padding: 10px 16px; border-radius: 10px; background: #facc15; color: #000000;
-      font-weight: 800; text-decoration: none; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+      position: fixed; left: 12px; top: 72px; z-index: 99999;
+      width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+      clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+      background: #facc15; color: #000000; font-family: inherit; font-weight: 800;
+      border-radius: 10px; cursor: pointer;
     }
-    .skip-link:focus { top: 12px; outline: 3px solid #000; }
+    .skip-link:focus-visible {
+      width: auto; height: auto; padding: 10px 16px; margin: 0; overflow: visible;
+      clip: auto; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); outline: 3px solid #000;
+    }
 
     .lp-container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+    #top, #infografis, #trenSection, #dampakSection { scroll-margin-top: 76px; }
 
-    /* Scroll-Reveal Smooth Animations */
+    /* Animasi Scroll-Reveal Halus */
     .lp-reveal {
-      opacity: 0;
-      transform: translateY(18px);
-      transition: opacity 0.6s var(--lp-ease), transform 0.6s var(--lp-ease);
+      opacity: 0; transform: translateY(16px);
+      transition: opacity 0.55s var(--lp-ease), transform 0.55s var(--lp-ease);
     }
     .lp-reveal.is-visible { opacity: 1; transform: translateY(0); }
 
     /* ==========================================
-       1. TOP NAVBAR (BERSIH — TANPA TOMBOL GANDA)
+       1. TOP NAVBAR (BERSIH & ANTI HALAMAN KOSONG)
        ========================================== */
     .lp-nav {
       position: sticky; top: 0; z-index: 900;
-      background: rgba(5, 12, 24, 0.9);
+      background: rgba(5, 12, 24, 0.92);
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid rgba(148, 163, 184, 0.14);
       padding-top: env(safe-area-inset-top, 0px);
@@ -85,7 +91,8 @@
     }
     .lp-brand {
       display: flex; align-items: center; gap: 10px;
-      text-decoration: none; color: #ffffff; min-width: 0;
+      background: none; border: none; padding: 0; cursor: pointer;
+      color: #ffffff; text-align: left; font-family: inherit; min-width: 0;
     }
     .lp-brand-logo {
       width: 38px; height: 38px; border-radius: 11px;
@@ -98,17 +105,21 @@
     .lp-brand-sub { font-size: 0.68rem; color: #fdba74; font-weight: 700; letter-spacing: 0.03em; }
 
     .lp-nav-links { display: flex; align-items: center; gap: 4px; }
-    .lp-nav-links a {
-      color: #cbd5e1; text-decoration: none; font-size: 0.82rem; font-weight: 600;
-      padding: 7px 11px; border-radius: 9px; transition: background 0.16s, color 0.16s;
+    .lp-nav-link-btn {
+      background: transparent; border: none; color: #cbd5e1;
+      font-family: inherit; font-size: 0.82rem; font-weight: 600;
+      padding: 7px 12px; border-radius: 9px; cursor: pointer;
+      transition: background 0.16s, color 0.16s;
     }
-    .lp-nav-links a:hover { background: rgba(255,255,255,0.09); color: #ffffff; }
-    @media (max-width: 860px) { .lp-nav-links { display: none; } }
+    .lp-nav-link-btn:hover, .lp-nav-link-btn.active {
+      background: rgba(255, 255, 255, 0.1); color: #ffffff;
+    }
+    @media (max-width: 780px) { .lp-nav-links { display: none; } }
 
     .lp-nav-login-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       height: 37px; padding: 0 14px; border-radius: 10px;
-      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.22);
       color: #ffffff; font-family: inherit; font-size: 0.8rem; font-weight: 700;
       cursor: pointer; white-space: nowrap; transition: background 0.16s, transform 0.14s;
     }
@@ -117,44 +128,27 @@
     .lp-nav-login-btn .material-icons { font-size: 17px; color: #fb923c; }
 
     /* ==========================================
-       2. HERO SECTION (AMBIENT GLOW + AKSI PUBLIK)
+       2. HERO SECTION (PORTAL MASYARAKAT)
        ========================================== */
     .lp-hero {
-      position: relative;
-      overflow: hidden;
+      position: relative; overflow: hidden;
       background: linear-gradient(155deg, var(--lp-navy-950) 0%, var(--lp-navy-900) 56%, #12284a 100%);
-      color: #ffffff;
-      padding: 32px 0 38px;
+      color: #ffffff; padding: 30px 0 36px;
       border-bottom: 1px solid rgba(148, 163, 184, 0.15);
     }
     .lp-hero::before, .lp-hero::after {
-      content: '';
-      position: absolute;
-      border-radius: 50%;
-      pointer-events: none;
-      filter: blur(55px);
-      opacity: 0.24;
+      content: ''; position: absolute; border-radius: 50%; pointer-events: none;
+      filter: blur(55px); opacity: 0.22;
       animation: lpOrbFloat 11s ease-in-out infinite alternate;
     }
-    .lp-hero::before {
-      width: 340px; height: 340px; top: -110px; left: -80px;
-      background: #f97316;
-    }
-    .lp-hero::after {
-      width: 360px; height: 360px; bottom: -140px; right: -80px;
-      background: #2563eb; animation-delay: -5s;
-    }
-    @keyframes lpOrbFloat {
-      from { transform: translate(0, 0) scale(1); }
-      to { transform: translate(24px, 16px) scale(1.08); }
-    }
+    .lp-hero::before { width: 320px; height: 320px; top: -110px; left: -80px; background: #f97316; }
+    .lp-hero::after { width: 340px; height: 340px; bottom: -130px; right: -80px; background: #2563eb; animation-delay: -5s; }
+    @keyframes lpOrbFloat { from { transform: translate(0, 0) scale(1); } to { transform: translate(22px, 14px) scale(1.07); } }
 
     .lp-hero-grid {
       position: relative; z-index: 2;
-      display: grid;
-      grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.9fr);
-      gap: 24px;
-      align-items: center;
+      display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.9fr);
+      gap: 24px; align-items: center;
     }
     @media (max-width: 920px) {
       .lp-hero { padding: 22px 0 28px; }
@@ -172,23 +166,17 @@
       box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.3);
       animation: lpPulse 1.9s infinite; flex-shrink: 0;
     }
-    @keyframes lpPulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.3); opacity: 0.6; }
-    }
+    @keyframes lpPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.3); opacity: 0.6; } }
 
     .lp-hero-title {
-      margin: 0 0 11px;
-      font-size: clamp(1.55rem, 3.2vw, 2.35rem);
+      margin: 0 0 11px; font-size: clamp(1.55rem, 3.2vw, 2.3rem);
       font-weight: 900; line-height: 1.16; letter-spacing: -0.025em; color: #ffffff;
     }
     .lp-hero-title span {
       background: linear-gradient(90deg, #fb923c, #fde047);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .lp-hero-desc {
-      margin: 0 0 20px; font-size: 0.93rem; line-height: 1.62; color: #cbd5e1; max-width: 590px;
-    }
+    .lp-hero-desc { margin: 0 0 20px; font-size: 0.92rem; line-height: 1.62; color: #cbd5e1; max-width: 590px; }
 
     .lp-hero-cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
     .lp-cta-primary {
@@ -213,19 +201,18 @@
 
     .lp-service-chips { display: flex; flex-wrap: wrap; gap: 7px; }
     .lp-svc-chip {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 5px 11px; border-radius: 999px;
-      background: rgba(255,255,255,0.07); border: 1px solid rgba(148,163,184,0.2);
+      display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(148, 163, 184, 0.2);
       font-size: 0.74rem; font-weight: 600; color: #e2e8f0;
     }
 
-    /* Panel Layanan Cepat & Pelacak Tiket */
+    /* Panel Pelacak Tiket & Hotline Darurat */
     .lp-citizen-panel {
-      background: rgba(15, 30, 56, 0.82);
+      background: rgba(15, 30, 56, 0.84);
       backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 20px; padding: 18px;
-      box-shadow: 0 20px 44px rgba(0,0,0,0.34);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.34);
       display: flex; flex-direction: column; gap: 13px;
     }
     .lp-citizen-title {
@@ -233,17 +220,17 @@
       display: flex; align-items: center; gap: 7px;
     }
     .lp-track-box {
-      background: rgba(5, 12, 24, 0.56); border: 1px solid rgba(148,163,184,0.24);
+      background: rgba(5, 12, 24, 0.58); border: 1px solid rgba(148, 163, 184, 0.24);
       border-radius: 13px; padding: 12px;
     }
     .lp-track-label {
-      font-size: 0.74rem; font-weight: 700; color: #fdba74; margin-bottom: 8px;
       display: flex; align-items: center; gap: 5px;
+      font-size: 0.75rem; font-weight: 700; color: #fdba74; margin-bottom: 8px;
     }
     .lp-track-form { display: flex; gap: 7px; }
     .lp-track-form input {
       flex: 1; min-width: 0; height: 40px; padding: 0 12px; border-radius: 10px;
-      border: 1px solid rgba(148,163,184,0.34); background: rgba(15,23,42,0.88);
+      border: 1px solid rgba(148, 163, 184, 0.34); background: rgba(15, 23, 42, 0.88);
       color: #ffffff; font-family: inherit; font-size: 0.85rem; font-weight: 600; outline: none;
     }
     .lp-track-form input::placeholder { color: #94a3b8; font-weight: 400; }
@@ -256,19 +243,19 @@
     .lp-quick-contacts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .lp-qc-item {
       display: flex; align-items: center; gap: 8px; padding: 10px;
-      border-radius: 12px; background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(148,163,184,0.18); text-decoration: none; color: #f8fafc;
+      border-radius: 12px; background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(148, 163, 184, 0.18); text-decoration: none; color: #f8fafc;
       transition: background 0.16s, transform 0.14s;
     }
-    .lp-qc-item:hover { background: rgba(255,255,255,0.13); transform: translateY(-1px); }
+    .lp-qc-item:hover { background: rgba(255, 255, 255, 0.13); transform: translateY(-1px); }
     .lp-qc-ico { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .lp-qc-lbl { font-size: 0.66rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
     .lp-qc-val { font-size: 0.8rem; font-weight: 800; color: #ffffff; line-height: 1.2; }
 
     /* ==========================================
-       3. SECTIONS, FILTER & BENTO INFOGRAFIS
+       3. SECTIONS, FILTER & KPI BENTO
        ========================================== */
-    .lp-section { padding: 28px 0; }
+    .lp-section { padding: 28px 0 36px; }
     .lp-sec-head {
       display: flex; align-items: flex-end; justify-content: space-between;
       gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
@@ -288,7 +275,6 @@
       color: #047857; font-size: 0.74rem; font-weight: 700; white-space: nowrap;
     }
 
-    /* Sticky Compact Filter Bar */
     .lp-filter-bar {
       background: var(--lp-surface); border: 1px solid var(--lp-border);
       border-radius: var(--lp-radius); padding: 12px 14px; margin-bottom: 16px;
@@ -344,20 +330,19 @@
     }
     .lp-kpi-ico .material-icons { font-size: 18px; }
     .lp-kpi-val {
-      font-size: clamp(1.38rem, 2.4vw, 1.82rem); font-weight: 900; color: var(--lp-text);
+      font-size: clamp(1.36rem, 2.4vw, 1.8rem); font-weight: 900; color: var(--lp-text);
       line-height: 1.12; font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
     }
     .lp-kpi-sub { margin-top: 6px; font-size: 0.74rem; color: var(--lp-muted); line-height: 1.38; }
     .lp-delta-pill {
       display: inline-flex; align-items: center; gap: 2px;
-      padding: 1.5px 6px; border-radius: 999px; font-size: 0.69rem; font-weight: 800;
+      padding: 1.5px 6px; border-radius: 999px; font-size: 0.68rem; font-weight: 800;
       margin-left: 4px; vertical-align: middle;
     }
     .lp-delta-pill.up { background: #fef2f2; color: #dc2626; }
     .lp-delta-pill.down { background: #ecfdf5; color: #059669; }
     .lp-delta-pill.flat { background: #f1f5f9; color: #475569; }
 
-    /* Shared Card */
     .lp-card {
       background: var(--lp-surface); border: 1px solid var(--lp-border);
       border-radius: var(--lp-radius); padding: 17px 18px;
@@ -375,7 +360,7 @@
     .lp-card-title .material-icons { color: var(--lp-orange); font-size: 19px; }
 
     /* ==========================================
-       4. TREN ANTAR KEJADIAN — ANTAR WAKTU (INTERACTIVE SVG MULTI-LINE)
+       4. GRAFIK PER KEJADIAN PER BULAN (ANIMATIF & JELAS)
        ========================================== */
     .lp-mode-tabs {
       display: inline-flex; padding: 3px; border-radius: 10px;
@@ -386,44 +371,108 @@
       color: #475569; font-family: inherit; font-size: 0.75rem; font-weight: 700;
       cursor: pointer; transition: all 0.16s ease;
     }
-    .lp-mode-tab.active { background: #ffffff; color: var(--lp-orange-dark); box-shadow: 0 2px 6px rgba(15,23,42,0.08); }
+    .lp-mode-tab.active { background: #ffffff; color: var(--lp-orange-dark); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
 
-    .lp-series-pills {
-      display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px;
+    .lp-incident-chips {
+      display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 8px;
+      margin-bottom: 10px; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
     }
-    .lp-series-pill {
+    .lp-inc-chip {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 5px 11px; border-radius: 999px;
-      border: 1.5px solid var(--ser-col, #ea580c);
-      background: #ffffff; color: #1e293b;
-      font-family: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer;
-      transition: opacity 0.16s, transform 0.14s, background 0.16s;
+      padding: 6px 12px; border-radius: 999px; flex-shrink: 0;
+      border: 1.5px solid #cbd5e1; background: #ffffff; color: #334155;
+      font-family: inherit; font-size: 0.77rem; font-weight: 700; cursor: pointer;
+      transition: all 0.16s var(--lp-ease);
     }
-    .lp-series-pill.inactive { opacity: 0.36; border-style: dashed; }
-    .lp-series-pill:active { transform: scale(0.96); }
-    .lp-series-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ser-col, #ea580c); flex-shrink: 0; }
+    .lp-inc-chip:hover { border-color: var(--chip-col, #ea580c); color: #0f172a; }
+    .lp-inc-chip.active {
+      background: var(--chip-col, #ea580c); border-color: var(--chip-col, #ea580c);
+      color: #ffffff; box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+    }
+    .lp-inc-chip-cnt {
+      padding: 1px 6px; border-radius: 999px; font-size: 0.69rem; font-weight: 800;
+      background: rgba(15, 23, 42, 0.08); font-variant-numeric: tabular-nums;
+    }
+    .lp-inc-chip.active .lp-inc-chip-cnt { background: rgba(255, 255, 255, 0.24); color: #ffffff; }
+
+    /* Mini Ringkasan Khusus Kejadian Terpilih */
+    .lp-inc-summary-strip {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px; margin-bottom: 12px;
+    }
+    @media (max-width: 720px) { .lp-inc-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .lp-inc-stat {
+      padding: 9px 11px; border-radius: 11px; background: var(--lp-subtle);
+      border: 1px solid #e2e8f0;
+    }
+    .lp-inc-stat-lbl { font-size: 0.68rem; font-weight: 700; color: var(--lp-muted); text-transform: uppercase; }
+    .lp-inc-stat-val { font-size: 0.98rem; font-weight: 900; color: var(--lp-text); margin-top: 2px; font-variant-numeric: tabular-nums; }
 
     .lp-trend-tooltip {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-      padding: 8px 12px; margin-bottom: 10px; border-radius: 10px;
-      background: var(--lp-subtle); border: 1px solid #e2e8f0;
-      font-size: 0.77rem; color: #334155;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 8px 12px; margin-bottom: 12px; border-radius: 10px;
+      background: #fff7ed; border: 1px solid #fed7aa;
+      font-size: 0.78rem; color: #7c2d12;
     }
-    .lp-svg-chart-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    .lp-svg-trend { width: 100%; min-width: 520px; height: auto; display: block; }
-    .lp-trend-path {
-      fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round;
-      stroke-dasharray: 1600; stroke-dashoffset: 1600;
-      animation: lpDrawLine 1.05s var(--lp-ease) forwards;
+
+    /* Animated 12-Month Bar Chart per Kejadian */
+    .lp-bar-chart-wrap {
+      position: relative;
+      padding-top: 10px;
     }
-    @keyframes lpDrawLine { to { stroke-dashoffset: 0; } }
-    .lp-trend-area { opacity: 0; animation: lpAreaFade 0.8s ease 0.25s forwards; }
-    @keyframes lpAreaFade { to { opacity: 0.14; } }
-    .lp-trend-hit { cursor: pointer; }
-    .lp-trend-dot { transition: r 0.16s ease; }
+    .lp-avg-line {
+      position: absolute; left: 0; right: 0;
+      border-top: 1.5px dashed rgba(100, 116, 139, 0.55);
+      pointer-events: none; z-index: 1;
+    }
+    .lp-avg-tag {
+      position: absolute; right: 2px; top: -18px;
+      font-size: 0.66rem; font-weight: 700; color: #475569;
+      background: rgba(255, 255, 255, 0.9); padding: 1px 6px; border-radius: 999px;
+      border: 1px solid #e2e8f0;
+    }
+    .lp-bar-grid {
+      position: relative; z-index: 2;
+      display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 6px; align-items: end; height: 196px; padding-bottom: 2px;
+    }
+    .lp-bar-grid.yearly-grid {
+      grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+      max-width: 680px; margin: 0 auto; gap: 14px;
+    }
+    .lp-b-col {
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      height: 100%; gap: 5px; border: none; background: transparent; padding: 3px 1px;
+      border-radius: 10px; cursor: pointer; font-family: inherit;
+      transition: background 0.16s ease, transform 0.16s ease;
+    }
+    .lp-b-col:hover { background: rgba(249, 115, 22, 0.07); }
+    .lp-b-col.selected { background: rgba(249, 115, 22, 0.13); }
+    .lp-b-num {
+      font-size: 0.72rem; font-weight: 800; color: #334155;
+      font-variant-numeric: tabular-nums; min-height: 15px; line-height: 1;
+    }
+    .lp-b-col.selected .lp-b-num { color: var(--bar-col, #ea580c); transform: scale(1.1); }
+    .lp-b-track {
+      width: 100%; max-width: 30px; flex: 1;
+      display: flex; align-items: flex-end; justify-content: center;
+      background: #eef2f6; border-radius: 8px 8px 4px 4px; overflow: hidden;
+    }
+    .lp-b-fill {
+      width: 100%; border-radius: 8px 8px 3px 3px;
+      background: linear-gradient(180deg, var(--bar-col-light, #fb923c), var(--bar-col, #ea580c));
+      transform-origin: bottom center;
+      animation: lpGrowBar 0.65s var(--lp-ease) both;
+    }
+    @keyframes lpGrowBar {
+      from { transform: scaleY(0.05); opacity: 0.3; }
+      to { transform: scaleY(1); opacity: 1; }
+    }
+    .lp-b-lbl { font-size: 0.69rem; font-weight: 700; color: var(--lp-muted); }
+    .lp-b-col.selected .lp-b-lbl { color: var(--bar-col, #ea580c); font-weight: 800; }
 
     /* ==========================================
-       5. PANEL DAMPAK FISIK & MANUSIA TERVALIDASI
+       5. PANEL DAMPAK FISIK & DAMPAK MANUSIA
        ========================================== */
     .lp-impact-grid {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -436,9 +485,7 @@
       background: #eef2f6; margin: 10px 0 12px; gap: 2px;
     }
     .lp-house-seg { height: 100%; transition: width 0.7s var(--lp-ease); }
-    .lp-impact-stats4 {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
-    }
+    .lp-impact-stats4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
     @media (max-width: 500px) { .lp-impact-stats4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .lp-imp-tile {
       padding: 10px 9px; border-radius: 11px; background: var(--lp-subtle);
@@ -447,9 +494,7 @@
     .lp-imp-val { font-size: 1.15rem; font-weight: 900; color: var(--lp-text); line-height: 1.15; font-variant-numeric: tabular-nums; }
     .lp-imp-lbl { font-size: 0.69rem; font-weight: 700; color: var(--lp-muted); margin-top: 3px; }
 
-    .lp-sector-pills {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px;
-    }
+    .lp-sector-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
     @media (max-width: 500px) { .lp-sector-pills { grid-template-columns: 1fr; } }
     .lp-sector-pill {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
@@ -458,7 +503,7 @@
     }
     .lp-sector-pill strong { font-size: 0.92rem; color: var(--lp-text); font-variant-numeric: tabular-nums; }
 
-    /* Donut + Top Charts */
+    /* 3 Kolom Bawah */
     .lp-charts-3col {
       display: grid; grid-template-columns: minmax(250px, 0.9fr) minmax(0, 1fr) minmax(0, 1fr);
       gap: 14px;
@@ -500,32 +545,15 @@
     .lp-hbar-track { height: 8px; border-radius: 999px; background: #eef2f6; overflow: hidden; }
     .lp-hbar-fill { height: 100%; border-radius: 999px; transition: width 0.65s var(--lp-ease); }
 
-    /* Kesiapsiagaan 5 Unsur */
-    .lp-unsur-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 11px; }
-    @media (max-width: 960px) { .lp-unsur-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 480px) { .lp-unsur-grid { grid-template-columns: 1fr; } }
-    .lp-unsur-card {
-      background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 14px;
-      padding: 14px; display: flex; flex-direction: column; gap: 6px;
-      box-shadow: var(--lp-shadow-sm); transition: transform 0.2s var(--lp-ease);
-    }
-    .lp-unsur-card:hover { transform: translateY(-2px); }
-    .lp-unsur-name { font-size: 0.85rem; font-weight: 800; color: var(--lp-text); }
-    .lp-unsur-stat { font-size: 0.76rem; color: var(--lp-muted); }
-    .lp-unsur-stat strong { color: #059669; }
-
-    /* Footer Bersih */
+    /* Footer */
     .lp-footer {
       background: var(--lp-navy-950); color: #94a3b8;
-      padding: 24px 0 calc(26px + env(safe-area-inset-bottom, 0px));
-      margin-top: 8px; font-size: 0.8rem;
+      padding: 24px 0 calc(26px + env(safe-area-inset-bottom, 0px)); font-size: 0.8rem;
     }
-    .lp-footer-inner {
-      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-    }
+    .lp-footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 
     /* ==========================================
-       6. FITUR INKLUSIF (1 FAB TUNGGAL + PANEL AKSESIBILITAS)
+       6. FITUR INKLUSIF (1 FAB TUNGGAL + PANEL)
        ========================================== */
     .a11y-fab {
       position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px));
@@ -553,14 +581,11 @@
     @media (min-width: 640px) { .a11y-drawer-backdrop { align-items: center; padding: 18px; } }
     .a11y-panel {
       width: 100%; max-width: 400px; max-height: 86dvh; background: #ffffff; color: #0f172a;
-      border-radius: 20px 20px 0 0; box-shadow: 0 24px 54px rgba(0,0,0,0.36);
+      border-radius: 20px 20px 0 0; box-shadow: 0 24px 54px rgba(0, 0, 0, 0.36);
       display: flex; flex-direction: column; overflow: hidden;
     }
     @media (min-width: 640px) { .a11y-panel { border-radius: 18px; } }
-    .a11y-head {
-      padding: 14px 16px; background: var(--lp-navy-900); color: #ffffff;
-      display: flex; align-items: center; justify-content: space-between;
-    }
+    .a11y-head { padding: 14px 16px; background: var(--lp-navy-900); color: #ffffff; display: flex; align-items: center; justify-content: space-between; }
     .a11y-head h3 { margin: 0; font-size: 0.96rem; font-weight: 800; display: flex; align-items: center; gap: 7px; }
     .a11y-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; }
     .a11y-group-lbl { font-size: 0.71rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; margin-bottom: 5px; }
@@ -580,42 +605,33 @@
     .a11y-toggle-left { display: flex; align-items: center; gap: 9px; }
     .a11y-pill-state { padding: 2px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 800; background: #e2e8f0; color: #475569; }
     .a11y-toggle-row.active .a11y-pill-state { background: #2563eb; color: #ffffff; }
-    .a11y-tts-box {
-      padding: 12px; border-radius: 12px; background: #f0f9ff; border: 1.5px solid #bae6fd;
-      display: flex; flex-direction: column; gap: 8px;
-    }
+    .a11y-tts-box { padding: 12px; border-radius: 12px; background: #f0f9ff; border: 1.5px solid #bae6fd; display: flex; flex-direction: column; gap: 8px; }
     .a11y-tts-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-    .a11y-foot {
-      padding: 11px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-      border-top: 1px solid #e2e8f0; background: #f8fafc; display: flex; gap: 8px;
-    }
+    .a11y-foot { padding: 11px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #e2e8f0; background: #f8fafc; display: flex; gap: 8px; }
 
     /* Mode Inklusif Aktif */
     body.a11y-dyslexia, body.a11y-dyslexia * { letter-spacing: 0.045em !important; word-spacing: 0.14em !important; line-height: 1.7 !important; }
     body.a11y-reduce-motion *, body.a11y-reduce-motion *::before, body.a11y-reduce-motion *::after { animation: none !important; transition: none !important; }
     body.a11y-reduce-motion .lp-reveal { opacity: 1 !important; transform: none !important; }
-    body.a11y-reduce-motion .lp-trend-path { stroke-dashoffset: 0 !important; }
-    body.a11y-reduce-motion .lp-trend-area { opacity: 0.14 !important; }
-    body.a11y-highlight-links a, body.a11y-highlight-links button { text-decoration: underline !important; outline: 2px solid rgba(249,115,22,0.55) !important; outline-offset: 2px !important; }
+    body.a11y-highlight-links a, body.a11y-highlight-links button { text-decoration: underline !important; outline: 2px solid rgba(249, 115, 22, 0.55) !important; outline-offset: 2px !important; }
 
     body.a11y-high-contrast { background: #000000 !important; color: #ffffff !important; }
     body.a11y-high-contrast .lp-nav, body.a11y-high-contrast .lp-hero, body.a11y-high-contrast .lp-footer,
     body.a11y-high-contrast .lp-card, body.a11y-high-contrast .lp-kpi-card, body.a11y-high-contrast .lp-filter-bar,
-    body.a11y-high-contrast .lp-unsur-card, body.a11y-high-contrast .lp-citizen-panel, body.a11y-high-contrast .lp-imp-tile,
+    body.a11y-high-contrast .lp-citizen-panel, body.a11y-high-contrast .lp-imp-tile, body.a11y-high-contrast .lp-inc-stat,
     body.a11y-high-contrast .lp-sector-pill, body.a11y-high-contrast .lp-dleg-row, body.a11y-high-contrast .lp-trend-tooltip,
     body.a11y-high-contrast .a11y-panel, body.a11y-high-contrast .lp-modal {
       background: #000000 !important; color: #ffffff !important; border: 2px solid #facc15 !important; box-shadow: none !important;
     }
     body.a11y-high-contrast .lp-hero-title span, body.a11y-high-contrast .lp-kpi-val, body.a11y-high-contrast .lp-imp-val,
-    body.a11y-high-contrast .lp-donut-center-val, body.a11y-high-contrast .lp-sec-eyebrow, body.a11y-high-contrast .lp-unsur-stat strong {
+    body.a11y-high-contrast .lp-inc-stat-val, body.a11y-high-contrast .lp-donut-center-val, body.a11y-high-contrast .lp-sec-eyebrow {
       color: #facc15 !important; -webkit-text-fill-color: #facc15 !important;
     }
     body.a11y-high-contrast .lp-sec-title, body.a11y-high-contrast .lp-card-title, body.a11y-high-contrast .lp-kpi-lbl,
     body.a11y-high-contrast .lp-kpi-sub, body.a11y-high-contrast .lp-hbar-name, body.a11y-high-contrast .lp-hbar-val,
     body.a11y-high-contrast .lp-dleg-left, body.a11y-high-contrast .lp-dleg-val, body.a11y-high-contrast .lp-imp-lbl,
-    body.a11y-high-contrast .lp-unsur-name, body.a11y-high-contrast .lp-unsur-stat, body.a11y-high-contrast .a11y-toggle-row {
-      color: #ffffff !important; background: #000000 !important;
-    }
+    body.a11y-high-contrast .lp-inc-stat-lbl, body.a11y-high-contrast .lp-b-num, body.a11y-high-contrast .lp-b-lbl,
+    body.a11y-high-contrast .a11y-toggle-row { color: #ffffff !important; background: #000000 !important; }
     body.a11y-high-contrast select, body.a11y-high-contrast input, body.a11y-high-contrast textarea {
       background: #111111 !important; color: #facc15 !important; border: 2px solid #facc15 !important;
     }
@@ -635,21 +651,21 @@
     .lp-modal {
       width: 100%; max-width: 540px; max-height: 90dvh; background: #ffffff;
       border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;
-      box-shadow: 0 24px 56px rgba(0,0,0,0.42);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.42);
     }
     .lp-modal.login-modal-dark {
       max-width: 420px; background: linear-gradient(180deg, #132847 0%, #0a1628 100%);
-      border: 1px solid rgba(148,163,184,0.28); color: #ffffff;
+      border: 1px solid rgba(148, 163, 184, 0.28); color: #ffffff;
     }
     .lp-modal-head {
       padding: 14px 16px; background: var(--lp-navy-900); color: #ffffff;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      border-bottom: 1px solid rgba(148,163,184,0.16);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
     }
     .lp-modal-head h3 { margin: 0; font-size: 0.98rem; font-weight: 800; display: flex; align-items: center; gap: 7px; }
     .lp-modal-close {
       width: 34px; height: 34px; border-radius: 9px; border: none;
-      background: rgba(255,255,255,0.14); color: #ffffff; cursor: pointer;
+      background: rgba(255, 255, 255, 0.14); color: #ffffff; cursor: pointer;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .lp-modal-body { padding: 18px; overflow-y: auto; flex: 1; }
@@ -660,11 +676,11 @@
     .lp-input-wrap .lp-ico-l { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 18px; color: #94a3b8; pointer-events: none; }
     .lp-input-dark {
       width: 100%; height: 43px; padding: 0 38px; border-radius: 10px;
-      border: 1.5px solid rgba(148,163,184,0.3); background: rgba(5,12,24,0.75);
+      border: 1.5px solid rgba(148, 163, 184, 0.3); background: rgba(5, 12, 24, 0.75);
       color: #ffffff; font-family: inherit; font-size: 0.88rem; outline: none;
     }
     .lp-input-dark::placeholder { color: #64748b; }
-    .lp-input-dark:focus { border-color: #f97316; box-shadow: 0 0 0 3px rgba(249,115,22,0.2); }
+    .lp-input-dark:focus { border-color: #f97316; box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2); }
     .lp-pwd-toggle {
       position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
       width: 32px; height: 32px; border: none; background: transparent; color: #94a3b8;
@@ -679,12 +695,12 @@
       background: linear-gradient(135deg, #f97316, #ea580c); color: #ffffff;
       font-family: inherit; font-size: 0.9rem; font-weight: 800; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-      box-shadow: 0 8px 20px rgba(234,88,12,0.35);
+      box-shadow: 0 8px 20px rgba(234, 88, 12, 0.35);
     }
-    .lp-login-divider { margin-top: 14px; padding-top: 13px; border-top: 1px solid rgba(148,163,184,0.18); display: flex; flex-direction: column; gap: 9px; }
+    .lp-login-divider { margin-top: 14px; padding-top: 13px; border-top: 1px solid rgba(148, 163, 184, 0.18); display: flex; flex-direction: column; gap: 9px; }
     .lp-btn-register {
       width: 100%; height: 40px; border-radius: 10px;
-      border: 1px solid rgba(148,163,184,0.32); background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(148, 163, 184, 0.32); background: rgba(255, 255, 255, 0.07);
       color: #e2e8f0; font-family: inherit; font-size: 0.82rem; font-weight: 700;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
@@ -693,7 +709,7 @@
 
     .lp-reg-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; background: #f1f5f9; border-radius: 11px; margin-bottom: 14px; }
     .lp-reg-tab { height: 38px; border-radius: 8px; border: none; background: transparent; color: #475569; font-family: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
-    .lp-reg-tab.active { background: #ffffff; color: var(--lp-orange-dark); box-shadow: 0 2px 6px rgba(15,23,42,0.08); }
+    .lp-reg-tab.active { background: #ffffff; color: var(--lp-orange-dark); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
     .lp-reg-pane { display: none; }
     .lp-reg-pane.active { display: block; }
     .lp-form-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -715,7 +731,7 @@
     .lembaga-dropdown {
       display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px);
       max-height: 210px; overflow-y: auto; background: #ffffff;
-      border: 1px solid #cbd5e1; border-radius: 10px; z-index: 40; box-shadow: 0 12px 26px rgba(15,23,42,0.16);
+      border: 1px solid #cbd5e1; border-radius: 10px; z-index: 40; box-shadow: 0 12px 26px rgba(15, 23, 42, 0.16);
     }
     .lembaga-dropdown.open { display: block; }
     .lembaga-dropdown-item { padding: 9px 11px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
@@ -736,15 +752,127 @@
       background-size: 200% 100%; animation: lpSkel 1.2s infinite;
     }
     @keyframes lpSkel { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* ==========================================
+       v6: CROSS-FILTERING + DROPDOWN JENIS KEJADIAN RAPI
+       ========================================== */
+    .lp-filter-bar {
+      grid-template-columns: repeat(5, minmax(0, 1fr)) auto !important;
+    }
+    @media (max-width: 980px) {
+      .lp-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .lp-filter-reset { grid-column: 1 / -1; }
+    }
+
+    /* Bar Filter Aktif Saling Berkaitan */
+    .lp-active-filters {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: -6px 0 14px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      font-size: 0.77rem;
+    }
+    .lp-active-filters.has-items { display: flex; }
+    .lp-af-label { font-weight: 800; color: #9a3412; margin-right: 2px; }
+    .lp-af-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #fb923c;
+      color: #9a3412;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s;
+    }
+    .lp-af-chip:hover { background: #ea580c; color: #ffffff; border-color: #ea580c; }
+    .lp-af-clear-all {
+      margin-left: auto;
+      border: none;
+      background: transparent;
+      color: #c2410c;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* Kontrol Grafik Kejadian (Dropdown Jenis + Mode Bulanan/Tahunan) */
+    .lp-trend-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .lp-trend-select {
+      height: 36px;
+      min-width: 190px;
+      max-width: 260px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+    }
+    .lp-trend-select:focus { border-color: var(--lp-orange); background: #ffffff; }
+    @media (max-width: 600px) {
+      .lp-trend-controls { width: 100%; }
+      .lp-trend-select { flex: 1 1 100%; max-width: none; }
+    }
+
+    /* Baris Interaktif (Donut, Jenis Terbanyak, Sebaran Kapanewon) */
+    .lp-dleg-row.is-clickable,
+    .lp-hbar-row.is-clickable {
+      cursor: pointer;
+      padding: 6px 8px;
+      margin: 0 -8px;
+      border-radius: 10px;
+      border: 1.5px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+    .lp-dleg-row.is-clickable { margin: 0; padding: 7px 10px; border-color: #eef2f6; }
+    .lp-dleg-row.is-clickable:hover,
+    .lp-hbar-row.is-clickable:hover { background: #fff7ed; border-color: #fed7aa; }
+    .lp-dleg-row.is-active,
+    .lp-hbar-row.is-active { background: #fff7ed; border-color: #f97316; }
+    .lp-dleg-row.is-dim,
+    .lp-hbar-row.is-dim { opacity: 0.48; }
+
+    body.a11y-high-contrast .lp-active-filters,
+    body.a11y-high-contrast .lp-af-chip {
+      background: #000000 !important;
+      color: #facc15 !important;
+      border-color: #facc15 !important;
+    }
+    body.a11y-high-contrast .lp-dleg-row.is-active,
+    body.a11y-high-contrast .lp-hbar-row.is-active {
+      border: 2px solid #facc15 !important;
+      background: #111111 !important;
+    }
   </style>
 </head>
 <body>
-  <a href="#mainContent" class="skip-link">Lewati ke Konten Utama</a>
+  <button type="button" class="skip-link" onclick="scrollToSection('mainContent')">Lewati ke Konten Utama</button>
 
-  <!-- NAVBAR BERSIH (1 TOMBOL LOGIN PETUGAS — TANPA DUPLIKAT) -->
+  <!-- NAVBAR BERSIH (SEMUA PAKAI BUTTON SMOOTH SCROLL — AMAN DARI <base target="_top">) -->
   <header class="lp-nav" role="banner">
     <div class="lp-container lp-nav-inner">
-      <a href="#top" class="lp-brand" aria-label="Beranda MRANTASI BPBD Kabupaten Bantul">
+      <button type="button" class="lp-brand" onclick="scrollToSection('top')" aria-label="Kembali ke atas halaman MRANTASI">
         <div class="lp-brand-logo" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none">
             <path d="M12 2L3 7V12C3 17.55 6.84 22.74 12 24C17.16 22.74 21 17.55 21 12V7L12 2Z" fill="white" opacity="0.96"/>
@@ -755,13 +883,12 @@
           <div class="lp-brand-name">MRANTASI</div>
           <div class="lp-brand-sub">BPBD Kabupaten Bantul</div>
         </div>
-      </a>
+      </button>
 
       <nav class="lp-nav-links" aria-label="Navigasi Bagian">
-        <a href="#infografis">Ringkasan</a>
-        <a href="#trenSection">Tren Kejadian</a>
-        <a href="#dampakSection">Dampak</a>
-        <a href="#kesiapsiagaan">Kesiapsiagaan</a>
+        <button type="button" class="lp-nav-link-btn" onclick="scrollToSection('infografis')">Ringkasan</button>
+        <button type="button" class="lp-nav-link-btn" onclick="scrollToSection('trenSection')">Grafik Kejadian</button>
+        <button type="button" class="lp-nav-link-btn" onclick="scrollToSection('dampakSection')">Dampak</button>
       </nav>
 
       <button type="button" class="lp-nav-login-btn" id="openLoginNavBtn" onclick="openLoginModal()" aria-label="Masuk Khusus Petugas dan Relawan">
@@ -776,16 +903,16 @@
     <section class="lp-hero" id="top" aria-label="Layanan Darurat Masyarakat">
       <div class="lp-container lp-hero-grid">
         <div>
-          <div class="lp-live-pill" aria-live="polite">
+          <div class="lp-live-pill">
             <span class="lp-live-dot" aria-hidden="true"></span>
-            <span id="heroReadyText">PUSDALOPS-PB BPBD Bantul • Siaga 24 Jam</span>
+            <span>PUSDALOPS-PB BPBD Kabupaten Bantul • Layanan Siaga 24 Jam</span>
           </div>
 
           <h1 class="lp-hero-title">
             Layanan Darurat &amp; <span>Infografis Kebencanaan Tervalidasi</span>
           </h1>
           <p class="lp-hero-desc">
-            Sampaikan laporan darurat tanpa login, lacak perkembangan penanganan tiket Anda secara langsung, dan pantau tren serta dampak kejadian resmi hasil Kaji Cepat tervalidasi PUSDALOPS-PB BPBD Kabupaten Bantul.
+            Sampaikan laporan darurat tanpa login, lacak perkembangan penanganan tiket Anda secara langsung, dan pantau grafik kejadian serta dampak resmi hasil Kaji Cepat tervalidasi PUSDALOPS-PB BPBD Kabupaten Bantul.
           </p>
 
           <div class="lp-hero-cta-row">
@@ -807,7 +934,7 @@
           </div>
         </div>
 
-        <!-- PANEL PELACAK TIKET & HOTLINE DARURAT -->
+        <!-- PANEL PELACAK TIKET & HOTLINE DARURAT (LABEL RAPI DI DALAM KOTAK) -->
         <div class="lp-citizen-panel">
           <h2 class="lp-citizen-title">
             <span class="material-icons" style="color:#fb923c;" aria-hidden="true">support_agent</span>
@@ -815,12 +942,11 @@
           </h2>
 
           <div class="lp-track-box">
-            <div class="lp-track-label">
+            <label for="quickTicketInput" class="lp-track-label">
               <span class="material-icons" style="font-size:16px;" aria-hidden="true">confirmation_number</span>
-              <span>Cek status penanganan laporan Anda:</span>
-            </div>
+              <span>Kode Tiket Laporan (Cek Status Penanganan)</span>
+            </label>
             <form id="quickTrackForm" class="lp-track-form">
-              <label for="quickTicketInput" class="skip-link">Kode Tiket Laporan</label>
               <input type="text" id="quickTicketInput" placeholder="Contoh: LP-20261227-001" autocomplete="off">
               <button type="submit" id="quickTrackBtn">
                 <span class="material-icons" style="font-size:17px;" aria-hidden="true">search</span>
@@ -867,7 +993,7 @@
           </span>
         </div>
 
-        <!-- Filter Bar -->
+        <!-- Filter Bar (5 Filter Saling Berkaitan) -->
         <div class="lp-filter-bar lp-reveal" role="region" aria-label="Filter Data Infografis">
           <div class="lp-flt-group">
             <label for="pubFilterYear">Tahun</label>
@@ -886,7 +1012,7 @@
           <div class="lp-flt-group">
             <label for="pubFilterRumpun">Kategori</label>
             <select id="pubFilterRumpun" class="lp-flt-select">
-              <option value="all">Semua Tervalidasi</option>
+              <option value="all">Semua Kategori</option>
               <option value="BK">Bencana &amp; Kebakaran</option>
               <option value="B">Khusus Bencana</option>
               <option value="K">Khusus Kebakaran</option>
@@ -894,7 +1020,13 @@
             </select>
           </div>
           <div class="lp-flt-group">
-            <label for="pubFilterKap">Wilayah Kapanewon</label>
+            <label for="pubFilterJenis">Jenis Kejadian</label>
+            <select id="pubFilterJenis" class="lp-flt-select">
+              <option value="all">Semua Jenis Kejadian</option>
+            </select>
+          </div>
+          <div class="lp-flt-group">
+            <label for="pubFilterKap">Kapanewon</label>
             <select id="pubFilterKap" class="lp-flt-select"><option value="all">Semua 17 Kapanewon</option></select>
           </div>
           <button type="button" id="pubFilterResetBtn" class="lp-filter-reset">
@@ -902,6 +1034,9 @@
             <span>Reset</span>
           </button>
         </div>
+
+        <!-- Penanda Filter Aktif Saling Berkaitan -->
+        <div class="lp-active-filters" id="pubActiveFiltersBar" aria-live="polite"></div>
 
         <!-- 4 Kartu KPI Utama -->
         <div class="lp-kpi-grid lp-reveal" aria-live="polite">
@@ -942,33 +1077,38 @@
           </div>
         </div>
 
-        <!-- GRAFIK TREN ANTAR KEJADIAN & ANTAR WAKTU (INTERACTIVE SVG MULTI-LINE) -->
+        <!-- GRAFIK PER KEJADIAN PER BULAN (+ ANTAR TAHUN) -->
         <div class="lp-card lp-reveal" id="trenSection">
           <div class="lp-card-head">
-            <div>
-              <h3 class="lp-card-title">
-                <span class="material-icons" aria-hidden="true">show_chart</span>
-                <span id="pubTrendMainTitle">Tren Antar Jenis Kejadian &amp; Antar Waktu</span>
-              </h3>
-            </div>
-            <div class="lp-mode-tabs" role="tablist" aria-label="Mode Grafik Tren">
-              <button type="button" class="lp-mode-tab active" id="btnTrendModeBulan" onclick="setTrendViewMode('bulanan')">Per Bulan (Jan–Des)</button>
-              <button type="button" class="lp-mode-tab" id="btnTrendModeTahun" onclick="setTrendViewMode('tahunan')">Antar Tahun</button>
+            <h3 class="lp-card-title">
+              <span class="material-icons" aria-hidden="true">bar_chart</span>
+              <span id="pubTrendMainTitle">Grafik per Kejadian per Bulan</span>
+            </h3>
+            <div class="lp-trend-controls">
+              <select id="pubTrendJenisSelect" class="lp-trend-select" aria-label="Pilih jenis kejadian pada grafik">
+                <option value="all">Semua Jenis Kejadian</option>
+              </select>
+              <div class="lp-mode-tabs" role="tablist" aria-label="Mode Grafik Kejadian">
+                <button type="button" class="lp-mode-tab active" id="btnTrendModeBulan" onclick="setTrendViewMode('bulanan')">Per Bulan</button>
+                <button type="button" class="lp-mode-tab" id="btnTrendModeTahun" onclick="setTrendViewMode('tahunan')">Antar Tahun</button>
+              </div>
             </div>
           </div>
 
-          <div class="lp-series-pills" id="pubTrendSeriesPills" aria-label="Pilih garis jenis kejadian"></div>
+          <!-- Ringkasan Cepat Khusus Kejadian Terpilih -->
+          <div class="lp-inc-summary-strip" id="pubIncSummaryStrip"></div>
+
+          <!-- Tooltip Interaktif -->
           <div class="lp-trend-tooltip" id="pubTrendTooltip">
-            <span>Ketuk titik atau kolom waktu pada grafik untuk membandingkan angka antar kejadian.</span>
+            <span>Ketuk salah satu batang bulan/tahun untuk memfilter seluruh bagian infografis (ketuk lagi untuk menampilkan semua).</span>
           </div>
-          <div class="lp-svg-chart-wrap" id="pubMultiTrendChart">
-            <div class="lp-skeleton"></div>
-          </div>
+
+          <!-- Grafik Batang Animatif -->
+          <div id="pubPerIncidentChart"><div class="lp-skeleton"></div></div>
         </div>
 
         <!-- PANEL DAMPAK FISIK & DAMPAK MANUSIA TERVALIDASI -->
         <div class="lp-impact-grid lp-reveal" id="dampakSection">
-          <!-- Dampak Fisik & Sektor -->
           <div class="lp-card" style="margin-bottom:0;">
             <div class="lp-card-head">
               <h3 class="lp-card-title"><span class="material-icons" style="color:#2563eb;" aria-hidden="true">domain_disabled</span>Rincian Dampak Fisik &amp; Rumah</h3>
@@ -977,7 +1117,6 @@
             <div id="pubPhysicalImpactBox"><div class="lp-skeleton"></div></div>
           </div>
 
-          <!-- Dampak Manusia & Pengungsian -->
           <div class="lp-card" style="margin-bottom:0;">
             <div class="lp-card-head">
               <h3 class="lp-card-title"><span class="material-icons" style="color:#7c3aed;" aria-hidden="true">personal_injury</span>Rincian Dampak Manusia (Non-PII)</h3>
@@ -987,7 +1126,7 @@
           </div>
         </div>
 
-        <!-- 3 KOLOM: DONUT PROPORSI + TOP JENIS + TOP 17 KAPANEWON -->
+        <!-- 3 KOLOM: DONUT PROPORSI + TOP JENIS + SEBARAN KAPANEWON -->
         <div class="lp-charts-3col lp-reveal">
           <div class="lp-card" style="margin-bottom:0;">
             <div class="lp-card-head">
@@ -1015,25 +1154,9 @@
         </div>
       </div>
     </section>
-
-    <!-- SECTION 3: KESIAPSIAGAAN 5 UNSUR -->
-    <section class="lp-section" id="kesiapsiagaan" style="padding-top:4px;" aria-labelledby="readyHeading">
-      <div class="lp-container">
-        <div class="lp-sec-head lp-reveal">
-          <div>
-            <div class="lp-sec-eyebrow">Jejaring Tanggap Darurat Bantul</div>
-            <h2 class="lp-sec-title" id="readyHeading">Kesiapsiagaan 5 Unsur Relawan</h2>
-          </div>
-          <span style="font-size:0.82rem;font-weight:800;color:#059669;" id="readySummaryText">Memuat kesiapan unsur...</span>
-        </div>
-        <div class="lp-unsur-grid lp-reveal" id="pubUnsurGrid">
-          <div class="lp-skeleton" style="grid-column:1/-1;height:88px;"></div>
-        </div>
-      </div>
-    </section>
   </main>
 
-  <!-- FOOTER RESMI BERSIH -->
+  <!-- FOOTER RESMI -->
   <footer class="lp-footer" role="contentinfo">
     <div class="lp-container lp-footer-inner">
       <div>
@@ -1044,7 +1167,7 @@
     </div>
   </footer>
 
-  <!-- 1 TOMBOL MELAYANG FITUR INKLUSIF (TANPA DUPLIKAT) -->
+  <!-- 1 TOMBOL MELAYANG FITUR INKLUSIF -->
   <button type="button" id="a11yFab" class="a11y-fab" onclick="toggleA11yPanel(true)" aria-label="Buka Pengaturan Inklusif dan Pembaca Suara">
     <span class="material-icons" aria-hidden="true">accessibility_new</span>
     <span class="a11y-fab-lbl">Inklusif</span>
@@ -1255,10 +1378,10 @@
   <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite"><div class="loading-spinner"></div><div class="loading-text">Memproses...</div></div>
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <!-- === TEMPEL BAGIAN 2 DARI 2 LOGIN.HTML v4 TEPAT DI BAWAH BARIS INI === -->
+  <!-- === TEMPEL BAGIAN 2 DARI 2 LOGIN.HTML v5 TEPAT DI BAWAH BARIS INI === -->
   <script>
     var WEB_APP_URL = '<?= webAppUrl ?>';
-    var PUB_CACHE_KEY = 'mrantasi_pub_infografis_v4';
+    var PUB_CACHE_KEY = 'mrantasi_pub_infografis_v5';
     var PUB_CACHE_TTL_MS = 5 * 60 * 1000;
     var A11Y_STORAGE_KEY = 'mrantasi_a11y_v1';
 
@@ -1274,13 +1397,23 @@
     var lastRenderedSummary = null;
     var isTtsSpeaking = false;
 
-    // State Grafik Tren Multi-Garis Antar Kejadian & Antar Waktu
+    // State Grafik per Kejadian per Bulan / Antar Tahun
     var trendViewMode = 'bulanan'; // 'bulanan' | 'tahunan'
-    var trendHiddenSeries = {};
-    var trendFocusIdx = -1;
-    var lastTrendModel = null;
+    var selectedIncidentKey = 'ALL'; // 'ALL' atau nama jenis kejadian
+    var selectedBarIdx = -1;
+    var lastIncidentChartModel = null;
 
-    var TREND_PALETTE = ['#ea580c', '#2563eb', '#059669', '#7c3aed', '#dc2626'];
+    var INC_PALETTE = [
+      { main: '#ea580c', light: '#fb923c' },
+      { main: '#2563eb', light: '#60a5fa' },
+      { main: '#059669', light: '#34d399' },
+      { main: '#7c3aed', light: '#a78bfa' },
+      { main: '#dc2626', light: '#f87171' },
+      { main: '#0284c7', light: '#38bdf8' },
+      { main: '#d97706', light: '#fbbf24' },
+      { main: '#0d9488', light: '#2dd4bf' }
+    ];
+
     var BULAN_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     var BULAN_FULL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
@@ -1325,8 +1458,22 @@
     }
 
     // ============================================
-    // 1. SCROLL REVEAL & ANIMASI ANGKA RINGAN
+    // 1. SMOOTH SCROLL AMAN (BEBAS BUG <base target="_top"> DI GAS)
     // ============================================
+    function scrollToSection(sectionId) {
+      var target = document.getElementById(sectionId);
+      if (!target) return;
+      var behavior = a11yState.reduceMotion ? 'auto' : 'smooth';
+      if (sectionId === 'top') {
+        window.scrollTo({ top: 0, behavior: behavior });
+        return;
+      }
+      var nav = document.querySelector('.lp-nav');
+      var offset = (nav ? nav.offsetHeight : 60) + 12;
+      var topPos = target.getBoundingClientRect().top + window.pageYOffset - offset;
+      window.scrollTo({ top: Math.max(0, topPos), behavior: behavior });
+    }
+
     function initScrollReveal() {
       var nodes = document.querySelectorAll('.lp-reveal');
       if (!nodes.length) return;
@@ -1341,13 +1488,12 @@
             obs.unobserve(entry.target);
           }
         });
-      }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+      }, { threshold: 0.06, rootMargin: '0px 0px -20px 0px' });
 
       nodes.forEach(function(n) { obs.observe(n); });
-      // Fallback aman agar semua blok tetap tampak jika layar sangat pendek
       setTimeout(function() {
         nodes.forEach(function(n) { n.classList.add('is-visible'); });
-      }, 900);
+      }, 850);
     }
 
     function animateCount(elId, targetNum, formatter) {
@@ -1366,7 +1512,7 @@
         el.textContent = fmt(target);
         return;
       }
-      var duration = 480;
+      var duration = 460;
       var t0 = performance.now();
       var step = function(now) {
         var p = Math.min(1, (now - t0) / duration);
@@ -1523,7 +1669,7 @@
         'Panduan layanan inklusif MRANTASI BPBD Kabupaten Bantul. ' +
         'Tekan tombol oranye Lapor Kejadian Darurat untuk melapor cepat dengan GPS tanpa login. ' +
         'Bagi teman tuli atau wicara, gunakan tombol hijau Lapor Teks WhatsApp Ramah Tuli. ' +
-        'Gunakan kolom Lacak Tiket untuk memantau perkembangan penanganan laporan Anda.'
+        'Gunakan kolom Kode Tiket Laporan untuk memantau perkembangan penanganan laporan Anda.'
       );
     }
 
@@ -1646,11 +1792,15 @@
       var nikInput = document.getElementById('angNik');
       if (nikInput) nikInput.addEventListener('input', function() { this.value = this.value.replace(/\D/g, '').slice(0, 16); });
 
-      ['pubFilterYear', 'pubFilterMonth', 'pubFilterRumpun', 'pubFilterKap'].forEach(function(id) {
+      ['pubFilterYear', 'pubFilterMonth', 'pubFilterRumpun', 'pubFilterJenis', 'pubFilterKap'].forEach(function(id) {
         var el = document.getElementById(id);
-        if (el) el.addEventListener('change', function() {
-          trendFocusIdx = -1;
-          if (id === 'pubFilterYear') {
+        if (!el) return;
+        el.addEventListener('change', function() {
+          if (id === 'pubFilterJenis') {
+            selectedIncidentKey = this.value || 'all';
+            var ts = document.getElementById('pubTrendJenisSelect');
+            if (ts) ts.value = selectedIncidentKey;
+          } else if (id === 'pubFilterYear') {
             var yv = this.value;
             if (yv === 'all' && pubInfografisData && (pubInfografisData.availableYears || []).length > 1) {
               setTrendViewMode('tahunan', true);
@@ -1662,23 +1812,16 @@
         });
       });
 
+      var trendJenisSel = document.getElementById('pubTrendJenisSelect');
+      if (trendJenisSel) {
+        trendJenisSel.addEventListener('change', function() {
+          setCrossFilter('jenis', this.value || 'all');
+        });
+      }
+
       var resetBtn = document.getElementById('pubFilterResetBtn');
       if (resetBtn) {
-        resetBtn.addEventListener('click', function() {
-          if (pubInfografisData && pubInfografisData.selectedYear) {
-            document.getElementById('pubFilterYear').value = String(pubInfografisData.selectedYear);
-          }
-          document.getElementById('pubFilterMonth').value = 'all';
-          document.getElementById('pubFilterRumpun').value = 'all';
-          document.getElementById('pubFilterKap').value = 'all';
-          showAllPubKap = false;
-          trendHiddenSeries = {};
-          trendFocusIdx = -1;
-          setTrendViewMode('bulanan', true);
-          var tBtn = document.getElementById('pubToggleAllKapBtn');
-          if (tBtn) tBtn.textContent = 'Semua';
-          renderPublicInfografis();
-        });
+        resetBtn.addEventListener('click', resetAllPublicFilters);
       }
 
       var toggleKapBtn = document.getElementById('pubToggleAllKapBtn');
@@ -1695,8 +1838,89 @@
     });
 
     // ============================================
-    // 4. ENGINE INFOGRAFIS TERVALIDASI v4 (TREN MULTI-GARIS + DAMPAK LENGKAP)
+    // 4. ENGINE INFOGRAFIS TERVALIDASI v6 (CROSS-FILTERING + PENGGABUNGAN LAIN-LAIN)
     // ============================================
+    function normalizePublicJenisName(rawName) {
+      var s = String(rawName || '').trim();
+      if (!s) return 'Lain-Lain';
+      var low = s.toLowerCase().replace(/\s+/g, ' ');
+
+      var STANDARD_PATTERNS = [
+        [/banjir bandang/, 'Banjir Bandang'],
+        [/banjir/, 'Banjir'],
+        [/gerakan tanah|tanah longsor|^longsor$/, 'Gerakan Tanah'],
+        [/cuaca ekstrem|angin kencang|puting beliung/, 'Cuaca Ekstrem'],
+        [/gempa/, 'Gempa Bumi'],
+        [/tsunami/, 'Tsunami'],
+        [/erupsi|gunung api/, 'Erupsi Gunung Api'],
+        [/likuifaksi|likufaksi/, 'Likuifaksi'],
+        [/gelombang pasang|abrasi/, 'Gelombang Pasang & Abrasi'],
+        [/kekeringan/, 'Kekeringan'],
+        [/karhutla|kebakaran hutan|kebakaran lahan/, 'Kebakaran Hutan & Lahan'],
+        [/kebakaran/, 'Kebakaran Gedung & Pemukiman'],
+        [/epidemi|wabah|klb/, 'Epidemi & Wabah Penyakit'],
+        [/gagal teknologi|kecelakaan industri/, 'Gagal Teknologi'],
+        [/konflik sosial/, 'Konflik Sosial'],
+        [/pohon tumbang/, 'Pohon Tumbang'],
+        [/ular/, 'Evakuasi Ular'],
+        [/tawon/, 'Evakuasi Sarang Tawon'],
+        [/biawak/, 'Evakuasi Biawak'],
+        [/kucing|hewan peliharaan/, 'Evakuasi Kucing / Hewan'],
+        [/cincin/, 'Pelepasan Cincin'],
+        [/terjebak|terkunci/, 'Orang Terjebak / Terkunci'],
+        [/kecelakaan|evakuasi korban/, 'Kecelakaan / Evakuasi Korban'],
+        [/pencarian|\bsar\b/, 'Pencarian & Penyelamatan (SAR)']
+      ];
+
+      for (var i = 0; i < STANDARD_PATTERNS.length; i++) {
+        if (STANDARD_PATTERNS[i][0].test(low)) return STANDARD_PATTERNS[i][1];
+      }
+      return 'Lain-Lain';
+    }
+
+    function resetAllPublicFilters() {
+      if (pubInfografisData && pubInfografisData.selectedYear) {
+        document.getElementById('pubFilterYear').value = String(pubInfografisData.selectedYear);
+      }
+      document.getElementById('pubFilterMonth').value = 'all';
+      document.getElementById('pubFilterRumpun').value = 'all';
+      document.getElementById('pubFilterJenis').value = 'all';
+      document.getElementById('pubFilterKap').value = 'all';
+      var ts = document.getElementById('pubTrendJenisSelect');
+      if (ts) ts.value = 'all';
+      selectedIncidentKey = 'all';
+      showAllPubKap = false;
+      setTrendViewMode('bulanan', true);
+      var tBtn = document.getElementById('pubToggleAllKapBtn');
+      if (tBtn) tBtn.textContent = 'Semua';
+      renderPublicInfografis();
+    }
+
+    // Pengendali terpusat Cross-Filter (toggle jika nilai yang sama diklik ulang)
+    function setCrossFilter(field, val, toggleIfSame) {
+      var mapId = {
+        year: 'pubFilterYear',
+        month: 'pubFilterMonth',
+        rumpun: 'pubFilterRumpun',
+        jenis: 'pubFilterJenis',
+        kap: 'pubFilterKap'
+      };
+      var el = document.getElementById(mapId[field]);
+      if (!el) return;
+
+      var cur = String(el.value || 'all');
+      var nextVal = String(val || 'all');
+      if (toggleIfSame && cur === nextVal) nextVal = 'all';
+
+      el.value = nextVal;
+      if (field === 'jenis') {
+        selectedIncidentKey = nextVal;
+        var ts = document.getElementById('pubTrendJenisSelect');
+        if (ts) ts.value = nextVal;
+      }
+      renderPublicInfografis();
+    }
+
     function loadPublicInfografis() {
       try {
         var raw = sessionStorage.getItem(PUB_CACHE_KEY);
@@ -1756,14 +1980,75 @@
         }
       }
 
+      selectedIncidentKey = 'all';
       renderPublicInfografis();
-      renderPublicKesiapsiagaan(data.live || {});
     }
 
     function passRumpunFilter(rc, rumpunVal) {
       return rumpunVal === 'all' ||
         (rumpunVal === 'BK' && (rc === 'B' || rc === 'K')) ||
         rumpunVal === rc;
+    }
+
+    function makeEmptySlot() {
+      return { kej: 0, obyek: 0, rumah: 0, kk: 0, jiwa: 0, korban: 0, kerugian: 0 };
+    }
+
+    function addRowToSlot(slot, row) {
+      slot.kej += (Number(row[5]) || 0);
+      slot.obyek += (Number(row[7]) || 0);
+      slot.rumah += (Number(row[8]) || 0) + (Number(row[9]) || 0) + (Number(row[10]) || 0) + (Number(row[11]) || 0);
+      slot.kk += (Number(row[15]) || 0);
+      slot.jiwa += (Number(row[16]) || 0);
+      slot.korban += (Number(row[17]) || 0) + (Number(row[18]) || 0) + (Number(row[19]) || 0);
+      slot.kerugian += (Number(row[21]) || 0);
+    }
+
+    function syncJenisDropdownOptions(orderedTypes, totalsByJenis, activeJenisVal) {
+      var optsHtml = '<option value="all">Semua Jenis Kejadian</option>' +
+        orderedTypes.map(function(nm) {
+          return '<option value="' + escapeHtml(nm) + '">' + escapeHtml(nm) + ' (' + fmtInt(totalsByJenis[nm] || 0) + ')</option>';
+        }).join('');
+
+      ['pubFilterJenis', 'pubTrendJenisSelect'].forEach(function(id) {
+        var sel = document.getElementById(id);
+        if (!sel) return;
+        sel.innerHTML = optsHtml;
+        sel.value = (activeJenisVal !== 'all' && orderedTypes.indexOf(activeJenisVal) > -1) ? activeJenisVal : 'all';
+      });
+    }
+
+    function renderActiveFilterChips(yearVal, monthVal, rumpunVal, jenisVal, kapVal) {
+      var bar = document.getElementById('pubActiveFiltersBar');
+      if (!bar) return;
+
+      var rumpunLbl = { BK: 'Bencana & Kebakaran', B: 'Khusus Bencana', K: 'Khusus Kebakaran', R: 'Penyelamatan Non-Bencana' };
+      var chips = [];
+
+      if (monthVal !== 'all') {
+        chips.push('<button type="button" class="lp-af-chip" onclick="setCrossFilter(\'month\',\'all\')">Bulan: ' + escapeHtml(BULAN_FULL[parseInt(monthVal, 10) - 1] || monthVal) + ' ✕</button>');
+      }
+      if (rumpunVal !== 'all') {
+        chips.push('<button type="button" class="lp-af-chip" onclick="setCrossFilter(\'rumpun\',\'all\')">Kategori: ' + escapeHtml(rumpunLbl[rumpunVal] || rumpunVal) + ' ✕</button>');
+      }
+      if (jenisVal !== 'all') {
+        chips.push('<button type="button" class="lp-af-chip" onclick="setCrossFilter(\'jenis\',\'all\')">Jenis: ' + escapeHtml(jenisVal) + ' ✕</button>');
+      }
+      if (kapVal !== 'all') {
+        chips.push('<button type="button" class="lp-af-chip" onclick="setCrossFilter(\'kap\',\'all\')">Kapanewon: ' + escapeHtml(kapVal) + ' ✕</button>');
+      }
+
+      if (chips.length === 0) {
+        bar.classList.remove('has-items');
+        bar.innerHTML = '';
+        return;
+      }
+
+      bar.classList.add('has-items');
+      bar.innerHTML =
+        '<span class="lp-af-label">Filter Aktif:</span>' +
+        chips.join('') +
+        '<button type="button" class="lp-af-clear-all" onclick="resetAllPublicFilters()">Hapus Semua</button>';
     }
 
     function renderPublicInfografis() {
@@ -1774,78 +2059,136 @@
       var monthVal = document.getElementById('pubFilterMonth').value || 'all';
       var rumpunVal = document.getElementById('pubFilterRumpun').value || 'all';
       var kapVal = document.getElementById('pubFilterKap').value || 'all';
+      var jenisVal = (selectedIncidentKey && selectedIncidentKey !== 'ALL') ? selectedIncidentKey : 'all';
 
       var cube = Array.isArray(d.cube) ? d.cube : [];
       var jenisDict = Array.isArray(d.jenisDict) ? d.jenisDict : [];
       var kapDict = Array.isArray(d.kapDict) ? d.kapDict : [];
 
+      // Pass 1: Kumpulkan daftar Jenis Kejadian yang tersedia pada Tahun + Kategori + Kapanewon aktif
+      // (agar dropdown Jenis Kejadian selalu relevan & 'Lain-Lain' digabung jadi 1)
+      var availJenisTotals = {};
+      cube.forEach(function(row) {
+        var y = String(row[0]);
+        var rc = String(row[2] || 'B');
+        var kName = row[4] >= 0 ? (kapDict[row[4]] || '') : '';
+        if (yearVal !== 'all' && y !== yearVal) return;
+        if (!passRumpunFilter(rc, rumpunVal)) return;
+        if (kapVal !== 'all' && kName !== kapVal) return;
+
+        var jNorm = normalizePublicJenisName(jenisDict[row[3]]);
+        availJenisTotals[jNorm] = (availJenisTotals[jNorm] || 0) + (Number(row[5]) || 0);
+      });
+
+      var orderedDropdownTypes = Object.keys(availJenisTotals).sort(function(a, b) {
+        if (a === 'Lain-Lain') return 1;
+        if (b === 'Lain-Lain') return -1;
+        return (availJenisTotals[b] - availJenisTotals[a]) || a.localeCompare(b, 'id');
+      });
+
+      if (jenisVal !== 'all' && orderedDropdownTypes.indexOf(jenisVal) === -1) {
+        jenisVal = 'all';
+        selectedIncidentKey = 'all';
+      }
+      syncJenisDropdownOptions(orderedDropdownTypes, availJenisTotals, jenisVal);
+      renderActiveFilterChips(yearVal, monthVal, rumpunVal, jenisVal, kapVal);
+
+      // Pass 2: Hitung agregasi penuh saling berkaitan (Cross-Filtered)
       var agg = {
         kej: 0, dibi: 0, obyek: 0,
         rb: 0, rs: 0, rr: 0, tr: 0,
         fasum: 0, infra: 0, ekonomi: 0,
-        kk: 0, jiwa: 0, md: 0, hilang: 0, luka: 0, pengungsi: 0, kerugian: 0,
-        segB: 0, segK: 0, segR: 0
+        kk: 0, jiwa: 0, md: 0, hilang: 0, luka: 0, pengungsi: 0, kerugian: 0
       };
-      var prevYearKej = 0;
-      var hasPrevYear = false;
-      var targetPrevYr = (yearVal !== 'all') ? String(parseInt(yearVal, 10) - 1) : '';
-      if (targetPrevYr && Array.isArray(d.availableYears) && d.availableYears.map(String).indexOf(targetPrevYr) > -1) {
-        hasPrevYear = true;
-      }
-
+      var donutSeg = { B: 0, K: 0, R: 0, dibi: 0 };
       var jenisAgg = {};
       var kapAgg = {};
+
+      var prevYearKej = 0;
+      var targetPrevYr = (yearVal !== 'all') ? String(parseInt(yearVal, 10) - 1) : '';
+      var hasPrevYear = !!(targetPrevYr && Array.isArray(d.availableYears) && d.availableYears.map(String).indexOf(targetPrevYr) > -1);
+
+      var yearsAsc = (Array.isArray(d.availableYears) ? d.availableYears.slice() : []).sort(function(a, b) { return Number(a) - Number(b); });
+      if (yearsAsc.length === 0) yearsAsc = [new Date().getFullYear()];
+      var isYearly = (trendViewMode === 'tahunan');
+      var timeLabels = isYearly ? yearsAsc.map(String) : BULAN_SHORT.slice();
+      var timeFullLabels = isYearly ? yearsAsc.map(function(y) { return 'Tahun ' + y; }) : BULAN_FULL.slice();
+      var timeSlots = [];
+      for (var z = 0; z < timeLabels.length; z++) timeSlots.push(makeEmptySlot());
 
       cube.forEach(function(row) {
         var y = String(row[0]);
         var m = Number(row[1]) || 1;
         var rc = String(row[2] || 'B');
-        var jName = jenisDict[row[3]] || 'Lainnya';
+        var jNorm = normalizePublicJenisName(jenisDict[row[3]]);
         var kName = row[4] >= 0 ? (kapDict[row[4]] || '') : '';
+        var kej = Number(row[5]) || 0;
 
-        if (!passRumpunFilter(rc, rumpunVal)) return;
-        if (kapVal !== 'all' && kName !== kapVal) return;
+        var okYear = (yearVal === 'all' || y === yearVal);
+        var okMonth = (monthVal === 'all' || String(m) === monthVal);
+        var okRumpun = passRumpunFilter(rc, rumpunVal);
+        var okJenis = (jenisVal === 'all' || jNorm === jenisVal);
+        var okKap = (kapVal === 'all' || kName === kapVal);
 
-        // Hitung pembanding tahun sebelumnya (YoY) untuk periode bulan yang sama
-        if (hasPrevYear && y === targetPrevYr && (monthVal === 'all' || String(m) === monthVal)) {
-          prevYearKej += (Number(row[5]) || 0);
+        // YoY pembanding tahun sebelumnya (mengikuti filter bulan, kategori, jenis, kapanewon)
+        if (hasPrevYear && y === targetPrevYr && okMonth && okRumpun && okJenis && okKap) {
+          prevYearKej += kej;
         }
 
-        if (yearVal !== 'all' && y !== yearVal) return;
-        if (monthVal !== 'all' && String(m) !== monthVal) return;
+        // Grafik Waktu: ikuti semua filter kecuali dimensi sumbu X sendiri (bulan / tahun)
+        if (okRumpun && okJenis && okKap && (isYearly || okYear)) {
+          var sIdx = isYearly ? timeLabels.indexOf(y) : (m - 1);
+          if (sIdx >= 0 && sIdx < timeSlots.length) addRowToSlot(timeSlots[sIdx], row);
+        }
 
-        var kej = Number(row[5]) || 0;
-        agg.kej += kej;
-        agg.dibi += (Number(row[6]) || 0);
-        agg.obyek += (Number(row[7]) || 0);
-        agg.rb += (Number(row[8]) || 0);
-        agg.rs += (Number(row[9]) || 0);
-        agg.rr += (Number(row[10]) || 0);
-        agg.tr += (Number(row[11]) || 0);
-        agg.fasum += (Number(row[12]) || 0);
-        agg.infra += (Number(row[13]) || 0);
-        agg.ekonomi += (Number(row[14]) || 0);
-        agg.kk += (Number(row[15]) || 0);
-        agg.jiwa += (Number(row[16]) || 0);
-        agg.md += (Number(row[17]) || 0);
-        agg.hilang += (Number(row[18]) || 0);
-        agg.luka += (Number(row[19]) || 0);
-        agg.pengungsi += (Number(row[20]) || 0);
-        agg.kerugian += (Number(row[21]) || 0);
+        // Donut Proporsi: ikuti Tahun + Bulan + Jenis + Kapanewon (tetap tampilkan 3 kategori agar mudah klik)
+        if (okYear && okMonth && okJenis && okKap) {
+          if (rc === 'B') donutSeg.B += kej;
+          else if (rc === 'K') donutSeg.K += kej;
+          else donutSeg.R += kej;
+          donutSeg.dibi += (Number(row[6]) || 0);
+        }
 
-        if (rc === 'B') agg.segB += kej;
-        else if (rc === 'K') agg.segK += kej;
-        else agg.segR += kej;
+        // Daftar Jenis Terbanyak: ikuti Tahun + Bulan + Kategori + Kapanewon
+        if (okYear && okMonth && okRumpun && okKap) {
+          jenisAgg[jNorm] = (jenisAgg[jNorm] || 0) + kej;
+        }
 
-        jenisAgg[jName] = (jenisAgg[jName] || 0) + kej;
-        if (kName) kapAgg[kName] = (kapAgg[kName] || 0) + kej;
+        // Daftar Sebaran Kapanewon: ikuti Tahun + Bulan + Kategori + Jenis
+        if (okYear && okMonth && okRumpun && okJenis && kName) {
+          kapAgg[kName] = (kapAgg[kName] || 0) + kej;
+        }
+
+        // KPI & Panel Dampak: ikuti SEMUA 5 filter sekaligus
+        if (okYear && okMonth && okRumpun && okJenis && okKap) {
+          agg.kej += kej;
+          agg.dibi += (Number(row[6]) || 0);
+          agg.obyek += (Number(row[7]) || 0);
+          agg.rb += (Number(row[8]) || 0);
+          agg.rs += (Number(row[9]) || 0);
+          agg.rr += (Number(row[10]) || 0);
+          agg.tr += (Number(row[11]) || 0);
+          agg.fasum += (Number(row[12]) || 0);
+          agg.infra += (Number(row[13]) || 0);
+          agg.ekonomi += (Number(row[14]) || 0);
+          agg.kk += (Number(row[15]) || 0);
+          agg.jiwa += (Number(row[16]) || 0);
+          agg.md += (Number(row[17]) || 0);
+          agg.hilang += (Number(row[18]) || 0);
+          agg.luka += (Number(row[19]) || 0);
+          agg.pengungsi += (Number(row[20]) || 0);
+          agg.kerugian += (Number(row[21]) || 0);
+        }
       });
 
       var totRumah = agg.rb + agg.rs + agg.rr + agg.tr;
       var totKorban = agg.md + agg.hilang + agg.luka;
-      var periodTxt = (monthVal !== 'all' ? (BULAN_FULL[parseInt(monthVal, 10) - 1] + ' ') : '') +
-        (yearVal === 'all' ? 'Seluruh Tahun' : ('Tahun ' + yearVal)) +
-        (kapVal !== 'all' ? (' • Kap. ' + kapVal) : '');
+      var periodParts = [];
+      if (jenisVal !== 'all') periodParts.push(jenisVal);
+      if (monthVal !== 'all') periodParts.push(BULAN_FULL[parseInt(monthVal, 10) - 1]);
+      periodParts.push(yearVal === 'all' ? 'Semua Tahun' : ('Tahun ' + yearVal));
+      if (kapVal !== 'all') periodParts.push('Kap. ' + kapVal);
+      var periodTxt = periodParts.join(' • ');
 
       // 1. Update 4 KPI Cards + Delta YoY
       animateCount('kpiTotalKejadian', agg.kej, fmtInt);
@@ -1871,34 +2214,51 @@
       document.getElementById('kpiTotalKerugian').textContent = fmtCompactRp(agg.kerugian);
       document.getElementById('kpiKerugianSub').textContent = agg.kerugian > 0 ? ('Rp ' + fmtInt(agg.kerugian)) : 'Belum ada taksiran kerugian tercatat';
 
-      // 2. Grafik Tren Antar Jenis Kejadian & Antar Waktu (Multi-Line SVG)
-      buildAndRenderMultiTrend(cube, jenisDict, kapDict, yearVal, rumpunVal, kapVal, d.availableYears || []);
+      // 2. Render Grafik per Kejadian per Bulan / Antar Tahun (Klik batang = cross-filter!)
+      var typeIdx = orderedDropdownTypes.indexOf(jenisVal);
+      var pal = (jenisVal === 'all') ? INC_PALETTE[0] : INC_PALETTE[(typeIdx + 1) % INC_PALETTE.length];
+      renderPerIncidentChartUI({
+        isYearly: isYearly,
+        yearVal: yearVal,
+        monthVal: monthVal,
+        jenisVal: jenisVal,
+        kapVal: kapVal,
+        labels: timeLabels,
+        fullLabels: timeFullLabels,
+        slots: timeSlots,
+        palette: pal
+      });
 
-      // 3. Panel Rincian Dampak Fisik & Dampak Manusia
+      // 3. Render Panel Dampak Fisik & Manusia
       renderImpactPanels(agg, totRumah, totKorban);
 
-      // 4. Donut Proporsi, Top Jenis, & Top Kapanewon
+      // 4. Render Donut Proporsi (Klik baris = cross-filter Kategori)
       var dibiEl = document.getElementById('segDibiBadge');
       if (dibiEl) dibiEl.textContent = 'DIBI: ' + fmtInt(agg.dibi);
-      renderDonutChart(agg.segB, agg.segK, agg.segR, agg.kej);
+      renderDonutChart(donutSeg.B, donutSeg.K, donutSeg.R, rumpunVal);
 
+      // 5. Render Jenis Terbanyak (Klik baris = cross-filter Jenis Kejadian)
       var jenisList = Object.keys(jenisAgg)
         .map(function(k) { return { name: k, val: jenisAgg[k] }; })
-        .sort(function(a, b) { return b.val - a.val; });
-      document.getElementById('pubJenisSubLbl').textContent = jenisList.length + ' jenis';
-      renderHBarList('pubTopJenisChart', jenisList.slice(0, 7), 'linear-gradient(90deg,#fb923c,#ea580c)', 'Belum ada kejadian tervalidasi.');
+        .sort(function(a, b) {
+          if (a.name === 'Lain-Lain') return 1;
+          if (b.name === 'Lain-Lain') return -1;
+          return (b.val - a.val) || a.name.localeCompare(b.name, 'id');
+        });
+      document.getElementById('pubJenisSubLbl').textContent = jenisList.length + ' jenis • ketuk untuk filter';
+      renderHBarList('pubTopJenisChart', jenisList.slice(0, 8), 'linear-gradient(90deg,#fb923c,#ea580c)', 'Belum ada kejadian tervalidasi.', 'jenis', jenisVal);
 
+      // 6. Render Sebaran Kapanewon (Klik baris = cross-filter Kapanewon)
       var kapList = Object.keys(kapAgg)
         .map(function(k) { return { name: k, val: kapAgg[k] }; })
-        .sort(function(a, b) { return b.val - a.val; });
+        .sort(function(a, b) { return (b.val - a.val) || a.name.localeCompare(b.name, 'id'); });
       var toggleBtn = document.getElementById('pubToggleAllKapBtn');
-      if (toggleBtn) toggleBtn.style.display = kapList.length > 7 ? 'inline-block' : 'none';
-      renderHBarList('pubTopKapChart', showAllPubKap ? kapList : kapList.slice(0, 7), 'linear-gradient(90deg,#3b82f6,#1d4ed8)', 'Belum ada sebaran wilayah.');
+      if (toggleBtn) toggleBtn.style.display = kapList.length > 8 ? 'inline-block' : 'none';
+      renderHBarList('pubTopKapChart', showAllPubKap ? kapList : kapList.slice(0, 8), 'linear-gradient(90deg,#3b82f6,#1d4ed8)', 'Belum ada sebaran wilayah.', 'kap', kapVal);
 
-      // 5. Ringkasan untuk Pembaca Suara (TTS)
       lastRenderedSummary = {
         periodTxt: periodTxt,
-        totKej: agg.kej, segB: agg.segB, segK: agg.segK, segR: agg.segR,
+        totKej: agg.kej, segB: donutSeg.B, segK: donutSeg.K, segR: donutSeg.R,
         totObyek: agg.obyek, totRumah: totRumah,
         totKk: agg.kk, totJiwa: agg.jiwa, totKorban: totKorban, totPengungsi: agg.pengungsi,
         topJenis: jenisList[0] ? jenisList[0].name : '',
@@ -1906,10 +2266,8 @@
       };
     }
 
-    // --- GRAFIK KURVA MULTI-GARIS ANTAR KEJADIAN & ANTAR WAKTU ---
     function setTrendViewMode(mode, skipRender) {
       trendViewMode = (mode === 'tahunan') ? 'tahunan' : 'bulanan';
-      trendFocusIdx = -1;
       var bBul = document.getElementById('btnTrendModeBulan');
       var bThn = document.getElementById('btnTrendModeTahun');
       if (bBul) bBul.classList.toggle('active', trendViewMode === 'bulanan');
@@ -1917,220 +2275,106 @@
       if (!skipRender) renderPublicInfografis();
     }
 
-    function toggleTrendSeries(seriesName) {
-      trendHiddenSeries[seriesName] = !trendHiddenSeries[seriesName];
-      if (lastTrendModel) renderMultiTrendSvg(lastTrendModel);
+    function onClickTrendBar(idx) {
+      if (!lastIncidentChartModel) return;
+      if (lastIncidentChartModel.isYearly) {
+        var yrStr = lastIncidentChartModel.labels[idx];
+        if (yrStr) setCrossFilter('year', yrStr, true);
+      } else {
+        setCrossFilter('month', String(idx + 1), true);
+      }
     }
 
-    function selectTrendTimeIdx(idx) {
-      trendFocusIdx = idx;
-      if (lastTrendModel) renderMultiTrendSvg(lastTrendModel);
-    }
-
-    function buildAndRenderMultiTrend(cube, jenisDict, kapDict, yearVal, rumpunVal, kapVal, availableYears) {
+    function renderPerIncidentChartUI(m) {
+      lastIncidentChartModel = m;
       var titleEl = document.getElementById('pubTrendMainTitle');
-      var yearsAsc = (Array.isArray(availableYears) ? availableYears.slice() : []).sort(function(a, b) { return Number(a) - Number(b); });
-      if (yearsAsc.length === 0) yearsAsc = [new Date().getFullYear()];
-
-      var isYearly = (trendViewMode === 'tahunan');
-      var labels = isYearly ? yearsAsc.map(String) : BULAN_SHORT.slice();
-      var fullLabels = isYearly ? yearsAsc.map(function(y) { return 'Tahun ' + y; }) : BULAN_FULL.slice();
-      var slotCount = labels.length;
-
-      if (titleEl) {
-        titleEl.textContent = isYearly
-          ? 'Tren Antar Jenis Kejadian Lintas Tahun (' + yearsAsc[0] + '–' + yearsAsc[yearsAsc.length - 1] + ')'
-          : ('Tren Antar Jenis Kejadian per Bulan (' + (yearVal === 'all' ? 'Gabungan Semua Tahun' : ('Tahun ' + yearVal)) + ')');
-      }
-
-      // Hitung total tiap jenis untuk memilih Top 5 jenis kejadian
-      var totalsByJenis = {};
-      var matrixByJenis = {};
-
-      cube.forEach(function(row) {
-        var y = String(row[0]);
-        var m = Number(row[1]) || 1;
-        var rc = String(row[2] || 'B');
-        var jName = jenisDict[row[3]] || 'Lainnya';
-        var kName = row[4] >= 0 ? (kapDict[row[4]] || '') : '';
-        var kej = Number(row[5]) || 0;
-
-        if (!passRumpunFilter(rc, rumpunVal)) return;
-        if (kapVal !== 'all' && kName !== kapVal) return;
-        if (!isYearly && yearVal !== 'all' && y !== yearVal) return;
-
-        var slotIdx = isYearly ? labels.indexOf(y) : (m - 1);
-        if (slotIdx < 0 || slotIdx >= slotCount) return;
-
-        totalsByJenis[jName] = (totalsByJenis[jName] || 0) + kej;
-        if (!matrixByJenis[jName]) {
-          matrixByJenis[jName] = [];
-          for (var z = 0; z < slotCount; z++) matrixByJenis[jName].push(0);
-        }
-        matrixByJenis[jName][slotIdx] += kej;
-      });
-
-      var topJenisNames = Object.keys(totalsByJenis)
-        .sort(function(a, b) { return totalsByJenis[b] - totalsByJenis[a]; })
-        .slice(0, 5);
-
-      var series = topJenisNames.map(function(nm, i) {
-        return {
-          name: nm,
-          total: totalsByJenis[nm],
-          color: TREND_PALETTE[i % TREND_PALETTE.length],
-          values: matrixByJenis[nm] || []
-        };
-      });
-
-      lastTrendModel = { labels: labels, fullLabels: fullLabels, series: series, isYearly: isYearly };
-      renderMultiTrendSvg(lastTrendModel);
-    }
-
-    function buildSmoothSvgPath(pts, baselineY) {
-      if (!pts.length) return '';
-      if (pts.length === 1) return 'M ' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
-      var d = 'M ' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
-      for (var i = 0; i < pts.length - 1; i++) {
-        var p0 = pts[Math.max(0, i - 1)];
-        var p1 = pts[i];
-        var p2 = pts[i + 1];
-        var p3 = pts[Math.min(pts.length - 1, i + 2)];
-        var cp1x = p1.x + (p2.x - p0.x) / 6;
-        var cp1y = Math.min(baselineY, Math.max(12, p1.y + (p2.y - p0.y) / 6));
-        var cp2x = p2.x - (p3.x - p1.x) / 6;
-        var cp2y = Math.min(baselineY, Math.max(12, p2.y - (p3.y - p1.y) / 6));
-        d += ' C ' + cp1x.toFixed(1) + ' ' + cp1y.toFixed(1) + ', ' + cp2x.toFixed(1) + ' ' + cp2y.toFixed(1) + ', ' + p2.x.toFixed(1) + ' ' + p2.y.toFixed(1);
-      }
-      return d;
-    }
-
-    function renderMultiTrendSvg(model) {
-      var pillsEl = document.getElementById('pubTrendSeriesPills');
-      var chartEl = document.getElementById('pubMultiTrendChart');
+      var stripEl = document.getElementById('pubIncSummaryStrip');
       var tipEl = document.getElementById('pubTrendTooltip');
+      var chartEl = document.getElementById('pubPerIncidentChart');
       if (!chartEl) return;
 
-      var allSeries = model.series || [];
-      if (allSeries.length === 0) {
-        if (pillsEl) pillsEl.innerHTML = '';
-        if (tipEl) tipEl.innerHTML = '<span>Belum ada data kejadian tervalidasi untuk menampilkan grafik tren.</span>';
-        chartEl.innerHTML = '<div style="text-align:center;padding:28px 12px;color:#64748b;font-size:0.84rem;">Belum ada data tren pada filter ini.</div>';
+      var activeLabel = (m.jenisVal === 'all') ? 'Semua Kejadian' : m.jenisVal;
+      var periodSuffix = m.isYearly
+        ? ('Antar Tahun (' + m.labels[0] + '–' + m.labels[m.labels.length - 1] + ')')
+        : ('per Bulan — ' + (m.yearVal === 'all' ? 'Semua Tahun' : ('Tahun ' + m.yearVal)));
+      if (titleEl) {
+        titleEl.textContent = 'Grafik ' + activeLabel + ' ' + periodSuffix + (m.kapVal !== 'all' ? (' • Kap. ' + m.kapVal) : '');
+      }
+
+      var slots = m.slots;
+      var n = slots.length;
+      var sumKej = 0, sumObyek = 0, sumRumah = 0, sumKk = 0, sumLoss = 0;
+      var maxVal = 0, peakIdx = 0;
+
+      slots.forEach(function(s, idx) {
+        sumKej += s.kej;
+        sumObyek += s.obyek;
+        sumRumah += s.rumah;
+        sumKk += s.kk;
+        sumLoss += s.kerugian;
+        if (s.kej > maxVal) { maxVal = s.kej; peakIdx = idx; }
+      });
+
+      if (sumKej === 0) {
+        if (stripEl) stripEl.innerHTML = '';
+        if (tipEl) tipEl.innerHTML = '<span>Belum ada kejadian tervalidasi pada kombinasi filter ini.</span>';
+        chartEl.innerHTML = '<div style="text-align:center;padding:30px 12px;color:#64748b;font-size:0.84rem;">Belum ada data grafik pada filter terpilih.</div>';
         return;
       }
 
-      if (pillsEl) {
-        pillsEl.innerHTML = allSeries.map(function(s) {
-          var isOff = !!trendHiddenSeries[s.name];
-          return (
-            '<button type="button" class="lp-series-pill' + (isOff ? ' inactive' : '') + '" style="--ser-col:' + s.color + ';" onclick="toggleTrendSeries(\'' + escapeJs(s.name) + '\')">' +
-              '<span class="lp-series-dot"></span>' +
-              '<span>' + escapeHtml(s.name) + ' (' + fmtInt(s.total) + ')</span>' +
-            '</button>'
-          );
-        }).join('');
+      var pal = m.palette;
+      var avgVal = n > 0 ? (sumKej / n) : 0;
+
+      // Indeks batang yang sedang aktif terfilter (atau puncak jika semua bulan/tahun)
+      var activeSlotIdx = -1;
+      if (m.isYearly && m.yearVal !== 'all') activeSlotIdx = m.labels.indexOf(String(m.yearVal));
+      else if (!m.isYearly && m.monthVal !== 'all') activeSlotIdx = parseInt(m.monthVal, 10) - 1;
+      var focusIdx = (activeSlotIdx >= 0 && activeSlotIdx < n) ? activeSlotIdx : peakIdx;
+
+      if (stripEl) {
+        stripEl.innerHTML =
+          '<div class="lp-inc-stat"><div class="lp-inc-stat-lbl">Total ' + escapeHtml(activeLabel) + '</div><div class="lp-inc-stat-val" style="color:' + pal.main + ';">' + fmtInt(sumKej) + ' kejadian</div></div>' +
+          '<div class="lp-inc-stat"><div class="lp-inc-stat-lbl">Puncak Tertinggi</div><div class="lp-inc-stat-val">' + escapeHtml(m.fullLabels[peakIdx] || '-') + ' (' + fmtInt(maxVal) + ')</div></div>' +
+          '<div class="lp-inc-stat"><div class="lp-inc-stat-lbl">Dampak Fisik</div><div class="lp-inc-stat-val">' + fmtInt(sumRumah) + ' rumah / ' + fmtInt(sumObyek) + ' obyek</div></div>' +
+          '<div class="lp-inc-stat"><div class="lp-inc-stat-lbl">Warga &amp; Kerugian</div><div class="lp-inc-stat-val">' + fmtInt(sumKk) + ' KK • ' + fmtCompactRp(sumLoss) + '</div></div>';
       }
 
-      var activeSeries = allSeries.filter(function(s) { return !trendHiddenSeries[s.name]; });
-      if (activeSeries.length === 0) activeSeries = [allSeries[0]];
-
-      var labels = model.labels;
-      var n = labels.length;
-      var maxVal = 0;
-      var peakColIdx = 0;
-      var peakColSum = -1;
-
-      for (var ci = 0; ci < n; ci++) {
-        var colSum = 0;
-        activeSeries.forEach(function(s) {
-          var v = Number(s.values[ci]) || 0;
-          if (v > maxVal) maxVal = v;
-          colSum += v;
-        });
-        if (colSum > peakColSum) { peakColSum = colSum; peakColIdx = ci; }
-      }
-      if (maxVal <= 0) maxVal = 1;
-      var yMax = Math.ceil(maxVal * 1.15);
-      if (yMax < 4) yMax = 4;
-
-      var focusIdx = (trendFocusIdx >= 0 && trendFocusIdx < n) ? trendFocusIdx : peakColIdx;
-
-      // Update Tooltip Rincian Antar Kejadian
-      if (tipEl) {
-        var breakdownHtml = activeSeries.map(function(s) {
-          var v = Number(s.values[focusIdx]) || 0;
-          return '<span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:50%;background:' + s.color + ';"></span>' + escapeHtml(s.name) + ': <strong>' + fmtInt(v) + '</strong></span>';
-        }).join(' &nbsp;•&nbsp; ');
+      if (tipEl && slots[focusIdx]) {
+        var fs = slots[focusIdx];
+        var filterHint = (activeSlotIdx >= 0)
+          ? ' (terfilter — ketuk lagi untuk tampilkan semua)'
+          : ' (ketuk batang untuk memfilter seluruh infografis)';
         tipEl.innerHTML =
-          '<span><strong>' + escapeHtml(model.fullLabels[focusIdx] || labels[focusIdx]) + ':</strong></span>' +
-          '<span style="display:flex;flex-wrap:wrap;gap:4px 8px;">' + breakdownHtml + '</span>';
+          '<span><strong>' + escapeHtml(activeLabel) + ' — ' + escapeHtml(m.fullLabels[focusIdx]) + ':</strong> <strong>' + fmtInt(fs.kej) + '</strong> kejadian' + filterHint + '</span>' +
+          '<span>Rumah: <strong>' + fmtInt(fs.rumah) + '</strong> • Obyek: <strong>' + fmtInt(fs.obyek) + '</strong> • Warga: <strong>' + fmtInt(fs.kk) + ' KK</strong> • Kerugian: <strong>' + fmtCompactRp(fs.kerugian) + '</strong></span>';
       }
 
-      // Dimensi SVG Responsif
-      var W = 720, H = 228, padL = 38, padR = 18, padT = 16, padB = 30;
-      var plotW = W - padL - padR;
-      var plotH = H - padT - padB;
-      var baseY = padT + plotH;
+      var safeMax = maxVal > 0 ? maxVal : 1;
+      var trackPx = 148;
+      var avgBottomPx = 26 + Math.round((avgVal / safeMax) * trackPx);
+      var avgLabel = (avgVal >= 10 ? Math.round(avgVal) : avgVal.toFixed(1).replace('.', ',')) + (m.isYearly ? ' / thn' : ' / bln');
 
-      var getX = function(idx) {
-        if (n <= 1) return padL + plotW / 2;
-        return padL + (idx / (n - 1)) * plotW;
-      };
-      var getY = function(val) {
-        return baseY - ((Number(val) || 0) / yMax) * plotH;
-      };
-
-      // Grid horizontal & label sumbu Y
-      var gridSvg = '';
-      var steps = 4;
-      for (var g = 0; g <= steps; g++) {
-        var gv = Math.round((yMax / steps) * g);
-        var gy = getY(gv);
-        gridSvg += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="#e2e8f0" stroke-dasharray="' + (g === 0 ? '' : '4 4') + '" stroke-width="1"></line>';
-        gridSvg += '<text x="' + (padL - 8) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="10.5" font-weight="700" fill="#64748b">' + gv + '</text>';
-      }
-
-      // Garis penanda vertikal pada kolom terpilih
-      var fx = getX(focusIdx);
-      var focusLineSvg = '<line x1="' + fx.toFixed(1) + '" y1="' + padT + '" x2="' + fx.toFixed(1) + '" y2="' + baseY + '" stroke="#f97316" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7"></line>';
-
-      // Area halus seri utama + semua garis kurva seri aktif
-      var pathsSvg = '';
-      var dotsSvg = '';
-      activeSeries.forEach(function(s, sIdx) {
-        var pts = [];
-        for (var i = 0; i < n; i++) pts.push({ x: getX(i), y: getY(s.values[i] || 0), v: s.values[i] || 0 });
-        var pathD = buildSmoothSvgPath(pts, baseY);
-
-        if (sIdx === 0 && pts.length > 1) {
-          var areaD = pathD + ' L ' + pts[pts.length - 1].x.toFixed(1) + ' ' + baseY + ' L ' + pts[0].x.toFixed(1) + ' ' + baseY + ' Z';
-          pathsSvg += '<path class="lp-trend-area" d="' + areaD + '" fill="' + s.color + '"></path>';
-        }
-        pathsSvg += '<path class="lp-trend-path" d="' + pathD + '" stroke="' + s.color + '" style="animation-delay:' + (sIdx * 0.08) + 's;"></path>';
-
-        pts.forEach(function(pt, pi) {
-          var isF = (pi === focusIdx);
-          if (pt.v > 0 || isF) {
-            dotsSvg += '<circle class="lp-trend-dot" cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="' + (isF ? 5.5 : 3.4) + '" fill="' + (isF ? '#ffffff' : s.color) + '" stroke="' + s.color + '" stroke-width="' + (isF ? 2.8 : 1.5) + '"></circle>';
-          }
-        });
-      });
-
-      // Label sumbu X & area klik per kolom waktu
-      var xLabelsSvg = '';
-      var hitSvg = '';
-      var hitW = n > 1 ? (plotW / (n - 1)) : plotW;
-      labels.forEach(function(lbl, idx) {
-        var lx = getX(idx);
-        var isF = (idx === focusIdx);
-        xLabelsSvg += '<text x="' + lx.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" font-weight="' + (isF ? '800' : '600') + '" fill="' + (isF ? '#ea580c' : '#64748b') + '">' + escapeHtml(lbl) + '</text>';
-        hitSvg += '<rect class="lp-trend-hit" x="' + Math.max(0, lx - hitW / 2).toFixed(1) + '" y="' + padT + '" width="' + hitW.toFixed(1) + '" height="' + (plotH + padB) + '" fill="transparent" onclick="selectTrendTimeIdx(' + idx + ')"><title>' + escapeHtml(model.fullLabels[idx] || lbl) + '</title></rect>';
-      });
+      var barsHtml = slots.map(function(s, idx) {
+        var pct = s.kej > 0 ? Math.max(5, Math.round((s.kej / safeMax) * 100)) : 0;
+        var isSel = (idx === activeSlotIdx);
+        var isDim = (activeSlotIdx >= 0 && idx !== activeSlotIdx);
+        var delayMs = Math.min(340, idx * 28);
+        return (
+          '<button type="button" class="lp-b-col' + (isSel ? ' selected' : '') + '" style="--bar-col:' + pal.main + ';--bar-col-light:' + pal.light + ';' + (isDim ? 'opacity:0.38;' : '') + '" onclick="onClickTrendBar(' + idx + ')" aria-pressed="' + (isSel ? 'true' : 'false') + '" aria-label="' + escapeHtml(m.fullLabels[idx]) + ': ' + s.kej + ' kejadian">' +
+            '<span class="lp-b-num">' + (s.kej > 0 ? fmtInt(s.kej) : '') + '</span>' +
+            '<span class="lp-b-track" style="height:' + trackPx + 'px;">' +
+              (pct > 0 ? '<span class="lp-b-fill" style="height:' + pct + '%;animation-delay:' + delayMs + 'ms;"></span>' : '') +
+            '</span>' +
+            '<span class="lp-b-lbl">' + escapeHtml(m.labels[idx]) + '</span>' +
+          '</button>'
+        );
+      }).join('');
 
       chartEl.innerHTML =
-        '<svg class="lp-svg-trend" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grafik tren antar jenis kejadian dari waktu ke waktu">' +
-          gridSvg + focusLineSvg + pathsSvg + dotsSvg + xLabelsSvg + hitSvg +
-        '</svg>';
+        '<div class="lp-bar-chart-wrap">' +
+          (avgVal > 0 ? '<div class="lp-avg-line" style="bottom:' + avgBottomPx + 'px;"><span class="lp-avg-tag">Rata-rata: ' + avgLabel + '</span></div>' : '') +
+          '<div class="lp-bar-grid' + (m.isYearly ? ' yearly-grid' : '') + '">' + barsHtml + '</div>' +
+        '</div>';
     }
 
     // --- PANEL RINCIAN DAMPAK FISIK & DAMPAK MANUSIA ---
@@ -2176,7 +2420,7 @@
       if (humBox) {
         humBox.innerHTML =
           '<div style="font-size:0.76rem;color:#475569;margin-bottom:10px;">' +
-            'Rekapitulasi dampak terhadap warga yang telah tervalidasi (tanpa identitas pribadi / Non-PII).' +
+            'Rekapitulasi dampak terhadap warga yang telah tervalidasi (bebas informasi pribadi / Non-PII).' +
           '</div>' +
           '<div class="lp-impact-stats4">' +
             '<div class="lp-imp-tile" style="--imp-col:#b91c1c;"><div class="lp-imp-val">' + fmtInt(agg.md) + '</div><div class="lp-imp-lbl">Meninggal</div></div>' +
@@ -2191,14 +2435,22 @@
       }
     }
 
-    function renderDonutChart(segB, segK, segR, total) {
+    function renderDonutChart(segB, segK, segR, activeRumpun) {
       var box = document.getElementById('pubDonutContainer');
       if (!box) return;
+      var total = segB + segK + segR;
       var r = 56, circ = 2 * Math.PI * r, safeTot = total > 0 ? total : 1;
       var lB = (total > 0 ? segB / safeTot : 0) * circ;
       var lK = (total > 0 ? segK / safeTot : 0) * circ;
       var lR = (total > 0 ? segR / safeTot : 0) * circ;
       var pct = function(n) { return total > 0 ? Math.round((n / total) * 100) + '%' : '0%'; };
+
+      var rowCls = function(code) {
+        var c = 'lp-dleg-row is-clickable';
+        if (activeRumpun === code) c += ' is-active';
+        else if (activeRumpun !== 'all' && !(activeRumpun === 'BK' && (code === 'B' || code === 'K'))) c += ' is-dim';
+        return c;
+      };
 
       box.innerHTML =
         '<div class="lp-donut-wrap">' +
@@ -2215,14 +2467,14 @@
             '</div>' +
           '</div>' +
           '<div class="lp-donut-legend">' +
-            '<div class="lp-dleg-row"><span class="lp-dleg-left"><span class="lp-dleg-dot" style="background:#f97316;"></span>Bencana</span><span class="lp-dleg-val">' + fmtInt(segB) + ' (' + pct(segB) + ')</span></div>' +
-            '<div class="lp-dleg-row"><span class="lp-dleg-left"><span class="lp-dleg-dot" style="background:#dc2626;"></span>Kebakaran</span><span class="lp-dleg-val">' + fmtInt(segK) + ' (' + pct(segK) + ')</span></div>' +
-            '<div class="lp-dleg-row"><span class="lp-dleg-left"><span class="lp-dleg-dot" style="background:#0d9488;"></span>Penyelamatan</span><span class="lp-dleg-val">' + fmtInt(segR) + ' (' + pct(segR) + ')</span></div>' +
+            '<button type="button" class="' + rowCls('B') + '" onclick="setCrossFilter(\'rumpun\',\'B\',true)"><span class="lp-dleg-left"><span class="lp-dleg-dot" style="background:#f97316;"></span>Bencana</span><span class="lp-dleg-val">' + fmtInt(segB) + ' (' + pct(segB) + ')</span></button>' +
+            '<button type="button" class="' + rowCls('K') + '" onclick="setCrossFilter(\'rumpun\',\'K\',true)"><span class="lp-dleg-left"><span class="lp-dleg-dot" style="background:#dc2626;"></span>Kebakaran</span><span class="lp-dleg-val">' + fmtInt(segK) + ' (' + pct(segK) + ')</span></button>' +
+            '<button type="button" class="' + rowCls('R') + '" onclick="setCrossFilter(\'rumpun\',\'R\',true)"><span class="lp-dleg-left"><span class="lp-dleg-dot" style="background:#0d9488;"></span>Penyelamatan</span><span class="lp-dleg-val">' + fmtInt(segR) + ' (' + pct(segR) + ')</span></button>' +
           '</div>' +
         '</div>';
     }
 
-    function renderHBarList(containerId, items, bgCss, emptyMsg) {
+    function renderHBarList(containerId, items, bgCss, emptyMsg, filterField, activeVal) {
       var box = document.getElementById(containerId);
       if (!box) return;
       if (!items || items.length === 0) {
@@ -2232,14 +2484,17 @@
       var maxV = items[0].val || 1;
       box.innerHTML = '<div class="lp-hbar-list">' + items.map(function(it, idx) {
         var pct = Math.max(5, Math.round((it.val / maxV) * 100));
+        var isAct = (activeVal && activeVal !== 'all' && activeVal === it.name);
+        var isDim = (activeVal && activeVal !== 'all' && activeVal !== it.name);
+        var cls = 'lp-hbar-row is-clickable' + (isAct ? ' is-active' : (isDim ? ' is-dim' : ''));
         return (
-          '<div class="lp-hbar-row">' +
+          '<div class="' + cls + '" role="button" tabindex="0" aria-pressed="' + (isAct ? 'true' : 'false') + '" onclick="setCrossFilter(\'' + filterField + '\',\'' + escapeJs(it.name) + '\',true)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();setCrossFilter(\'' + filterField + '\',\'' + escapeJs(it.name) + '\',true);}" title="Ketuk untuk memfilter seluruh infografis: ' + escapeHtml(it.name) + '">' +
             '<div class="lp-hbar-meta">' +
               '<span class="lp-hbar-left">' +
                 '<span class="lp-rank-dot' + (idx < 3 ? ' top3' : '') + '">' + (idx + 1) + '</span>' +
-                '<span class="lp-hbar-name" title="' + escapeHtml(it.name) + '">' + escapeHtml(it.name) + '</span>' +
+                '<span class="lp-hbar-name">' + escapeHtml(it.name) + '</span>' +
               '</span>' +
-              '<span class="lp-hbar-val">' + fmtInt(it.val) + '</span>' +
+              '<span class="lp-hbar-val">' + fmtInt(it.val) + (isAct ? ' ✓' : '') + '</span>' +
             '</div>' +
             '<div class="lp-hbar-track"><div class="lp-hbar-fill" style="width:' + pct + '%;background:' + bgCss + ';"></div></div>' +
           '</div>'
@@ -2247,43 +2502,8 @@
       }).join('') + '</div>';
     }
 
-    function renderPublicKesiapsiagaan(live) {
-      var grid = document.getElementById('pubUnsurGrid');
-      var sumEl = document.getElementById('readySummaryText');
-      var heroTxt = document.getElementById('heroReadyText');
-      if (!grid) return;
-
-      var lSiaga = Number(live.lembagaSiaga) || 0;
-      var lTot = Number(live.lembagaTotal) || 0;
-      var pSiaga = Number(live.personelSiaga) || 0;
-
-      if (sumEl) sumEl.textContent = lSiaga + ' / ' + lTot + ' Unsur Siaga • ' + fmtInt(pSiaga) + ' Personel';
-      if (heroTxt) heroTxt.textContent = 'PUSDALOPS-PB BPBD Bantul • ' + lSiaga + ' Unsur & ' + fmtInt(pSiaga) + ' Personel Siaga';
-
-      var unsur = Array.isArray(live.unsurSiaga) ? live.unsurSiaga : [];
-      var colorMap = { 'Damkarmat': '#dc2626', 'TRC BPBD': '#ea580c', 'Mitra BPBD': '#2563eb', 'FPRB Kalurahan': '#059669', 'Komrel-PB': '#7c3aed' };
-
-      if (unsur.length === 0) {
-        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#64748b;font-size:0.84rem;padding:14px;">Data kesiapsiagaan belum tersedia.</div>';
-        return;
-      }
-
-      grid.innerHTML = unsur.map(function(u) {
-        var col = colorMap[u.nama] || '#334155';
-        var pct = u.totalLembaga > 0 ? Math.round((u.lembagaSiaga / u.totalLembaga) * 100) : 0;
-        return (
-          '<div class="lp-unsur-card" style="border-top:3px solid ' + col + ';">' +
-            '<div class="lp-unsur-name">' + escapeHtml(u.nama) + '</div>' +
-            '<div class="lp-unsur-stat"><strong>' + fmtInt(u.lembagaSiaga) + '</strong> / ' + fmtInt(u.totalLembaga) + ' lembaga siaga</div>' +
-            '<div class="lp-unsur-stat">Personel siaga: <strong>' + fmtInt(u.anggotaSiaga) + '</strong> org</div>' +
-            '<div class="lp-hbar-track" style="margin-top:2px;"><div class="lp-hbar-fill" style="width:' + pct + '%;background:' + col + ';"></div></div>' +
-          '</div>'
-        );
-      }).join('');
-    }
-
     function showInfografisEmptyState(msg) {
-      ['pubMultiTrendChart', 'pubPhysicalImpactBox', 'pubHumanImpactBox', 'pubDonutContainer', 'pubTopJenisChart', 'pubTopKapChart'].forEach(function(id) {
+      ['pubPerIncidentChart', 'pubPhysicalImpactBox', 'pubHumanImpactBox', 'pubDonutContainer', 'pubTopJenisChart', 'pubTopKapChart'].forEach(function(id) {
         var el = document.getElementById(id);
         if (el) el.innerHTML = '<div style="text-align:center;padding:24px 10px;color:#64748b;font-size:0.82rem;">' + escapeHtml(msg) + '</div>';
       });
