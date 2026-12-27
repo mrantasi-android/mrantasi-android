@@ -1306,4 +1306,350 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
   })();
+
+// ============================================
+  // PEMILIH SUMBER FOTO ASSESSMENT (KAMERA LANGSUNG NATIVE vs GALERI)
+  // Otomatis aktif untuk seluruh foto di AssessmentModal (Kerusakan, Pos, & Pasca)
+  // ============================================
+  (function initMrantasiAssessmentCameraPicker() {
+    if (window.__MR_ASM_CAMERA_PICKER_V1__) return;
+    window.__MR_ASM_CAMERA_PICKER_V1__ = true;
+
+    var origInputClick = HTMLInputElement.prototype.click;
+    var activeFileInput = null;
+
+    function injectCameraSheetStyles() {
+      if (document.getElementById('mrAsmCamSheetStyle')) return;
+      var st = document.createElement('style');
+      st.id = 'mrAsmCamSheetStyle';
+      st.textContent = `
+        .mr-cam-backdrop {
+          display: none;
+          position: fixed;
+          inset: 0;
+          z-index: 200050 !important;
+          background: rgba(9, 19, 34, 0.68);
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+          align-items: flex-end;
+          justify-content: center;
+          padding: 0;
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        .mr-cam-backdrop.open { display: flex; }
+        @media (min-width: 600px) {
+          .mr-cam-backdrop { align-items: center; padding: 16px; }
+        }
+        .mr-cam-sheet {
+          width: 100%;
+          max-width: 420px;
+          background: #ffffff;
+          border-radius: 22px 22px 0 0;
+          box-shadow: 0 -14px 38px rgba(15, 23, 42, 0.35);
+          overflow: hidden;
+          padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        }
+        @media (min-width: 600px) {
+          .mr-cam-sheet { border-radius: 18px; padding-bottom: 14px; }
+        }
+        .mr-cam-handle {
+          width: 40px;
+          height: 4px;
+          border-radius: 999px;
+          background: #cbd5e1;
+          margin: 10px auto 4px;
+        }
+        @media (min-width: 600px) { .mr-cam-handle { display: none; } }
+        .mr-cam-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 10px 16px 12px;
+          border-bottom: 1px solid #f1f5f9;
+        }
+        .mr-cam-title {
+          margin: 0;
+          font-size: 15px;
+          font-weight: 800;
+          color: #0f172a;
+          display: flex;
+          align-items: center;
+          gap: 7px;
+        }
+        .mr-cam-close {
+          width: 32px;
+          height: 32px;
+          border-radius: 9px;
+          border: none;
+          background: #f1f5f9;
+          color: #475569;
+          font-size: 17px;
+          font-weight: 700;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .mr-cam-body {
+          padding: 14px 16px 4px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .mr-cam-option {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 13px 14px;
+          border-radius: 14px;
+          border: 1.5px solid #e2e8f0;
+          background: #f8fafc;
+          color: #0f172a;
+          font-family: inherit;
+          text-align: left;
+          cursor: pointer;
+          transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+        }
+        .mr-cam-option:active { transform: scale(0.98); }
+        .mr-cam-option.primary {
+          background: #fff7ed;
+          border-color: #fdba74;
+        }
+        .mr-cam-ico {
+          width: 44px;
+          height: 44px;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .mr-cam-ico.cam {
+          background: linear-gradient(135deg, #f97316, #ea580c);
+          color: #ffffff;
+          box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
+        }
+        .mr-cam-ico.gal {
+          background: #eff6ff;
+          color: #2563eb;
+          border: 1px solid #bfdbfe;
+        }
+        .mr-cam-ico .material-icons { font-size: 23px; }
+        .mr-cam-opt-title {
+          font-size: 14px;
+          font-weight: 800;
+          color: #0f172a;
+          line-height: 1.25;
+        }
+        .mr-cam-opt-sub {
+          font-size: 12px;
+          color: #64748b;
+          margin-top: 2px;
+          line-height: 1.3;
+        }
+        .mr-cam-cancel {
+          width: 100%;
+          height: 40px;
+          margin-top: 2px;
+          border-radius: 11px;
+          border: 1px solid #e2e8f0;
+          background: #ffffff;
+          color: #475569;
+          font-family: inherit;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+      `;
+      document.head.appendChild(st);
+    }
+
+    function isAssessmentImageInput(el) {
+      if (!el || el.tagName !== 'INPUT' || String(el.type || '').toLowerCase() !== 'file') return false;
+      var acc = String(el.getAttribute('accept') || '').toLowerCase();
+      if (acc && acc.indexOf('image') === -1 && acc.indexOf('.jpg') === -1 && acc.indexOf('.jpeg') === -1 && acc.indexOf('.png') === -1) {
+        return false;
+      }
+      return !!(el.closest && el.closest('#assessmentModalBackdrop, #assessmentModal, .asm-modal-overlay, [id*="assessmentModal" i], [id*="asmModal" i]'));
+    }
+
+    function ensureCameraSheet() {
+      var bd = document.getElementById('mrAsmCamBackdrop');
+      if (bd) return bd;
+      bd = document.createElement('div');
+      bd.id = 'mrAsmCamBackdrop';
+      bd.className = 'mr-cam-backdrop modal-overlay';
+      bd.innerHTML =
+        '<div class="mr-cam-sheet" onclick="event.stopPropagation()">' +
+          '<div class="mr-cam-handle"></div>' +
+          '<div class="mr-cam-head">' +
+            '<h4 class="mr-cam-title"><span class="material-icons" style="font-size:20px;color:#ea580c;">add_a_photo</span><span>Tambah Foto Kaji Cepat</span></h4>' +
+            '<button type="button" class="mr-cam-close" id="mrAsmCamClose" aria-label="Tutup">✕</button>' +
+          '</div>' +
+          '<div class="mr-cam-body">' +
+            '<button type="button" class="mr-cam-option primary" id="mrAsmOptCamera">' +
+              '<span class="mr-cam-ico cam"><span class="material-icons">photo_camera</span></span>' +
+              '<div>' +
+                '<div class="mr-cam-opt-title">Ambil Foto Langsung (Kamera)</div>' +
+                '<div class="mr-cam-opt-sub">Potret kondisi kejadian/kerusakan langsung di lokasi</div>' +
+              '</div>' +
+            '</button>' +
+            '<button type="button" class="mr-cam-option" id="mrAsmOptGallery">' +
+              '<span class="mr-cam-ico gal"><span class="material-icons">photo_library</span></span>' +
+              '<div>' +
+                '<div class="mr-cam-opt-title">Pilih dari Galeri HP</div>' +
+                '<div class="mr-cam-opt-sub">Ambil satu atau beberapa foto yang sudah tersimpan</div>' +
+              '</div>' +
+            '</button>' +
+            '<button type="button" class="mr-cam-cancel" id="mrAsmCamCancel">Batal</button>' +
+          '</div>' +
+        '</div>';
+
+      bd.addEventListener('click', closePhotoSourceSheet);
+      document.body.appendChild(bd);
+
+      document.getElementById('mrAsmCamClose').addEventListener('click', closePhotoSourceSheet);
+      document.getElementById('mrAsmCamCancel').addEventListener('click', closePhotoSourceSheet);
+      document.getElementById('mrAsmOptCamera').addEventListener('click', handlePickFromCamera);
+      document.getElementById('mrAsmOptGallery').addEventListener('click', handlePickFromGallery);
+      document.addEventListener('keydown', function(ev) {
+        if (ev.key === 'Escape' && bd.classList.contains('open')) closePhotoSourceSheet();
+      });
+      return bd;
+    }
+
+    function openPhotoSourceSheet(inputEl) {
+      activeFileInput = inputEl;
+      var bd = ensureCameraSheet();
+      bd.classList.add('open');
+    }
+
+    function closePhotoSourceSheet() {
+      var bd = document.getElementById('mrAsmCamBackdrop');
+      if (bd) bd.classList.remove('open');
+    }
+
+    function triggerInputBypass(inputEl, useCameraCapture) {
+      if (!inputEl) return;
+      var hadCapture = inputEl.hasAttribute('capture');
+      var prevCapture = inputEl.getAttribute('capture');
+
+      if (useCameraCapture) inputEl.setAttribute('capture', 'environment');
+      else inputEl.removeAttribute('capture');
+
+      inputEl._mrBypassCamSheet = true;
+      try {
+        origInputClick.call(inputEl);
+      } finally {
+        setTimeout(function() {
+          inputEl._mrBypassCamSheet = false;
+          if (hadCapture && prevCapture !== null) inputEl.setAttribute('capture', prevCapture);
+          else inputEl.removeAttribute('capture');
+        }, 450);
+      }
+    }
+
+    function base64ToImageFile(base64Str, format) {
+      var fmt = String(format || 'jpeg').toLowerCase();
+      var mime = fmt === 'png' ? 'image/png' : (fmt === 'webp' ? 'image/webp' : 'image/jpeg');
+      var ext = fmt === 'png' ? 'png' : (fmt === 'webp' ? 'webp' : 'jpg');
+      var binStr = atob(base64Str);
+      var bytes = new Uint8Array(binStr.length);
+      for (var i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+      var blob = new Blob([bytes], { type: mime });
+      return new File([blob], 'kamera_kaji_' + Date.now() + '.' + ext, {
+        type: mime,
+        lastModified: Date.now()
+      });
+    }
+
+    function injectFileIntoInput(inputEl, fileObj) {
+      if (!inputEl || !fileObj) return;
+      var dt = new DataTransfer();
+      dt.items.add(fileObj);
+      inputEl.files = dt.files;
+      inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function handlePickFromCamera() {
+      var target = activeFileInput;
+      closePhotoSourceSheet();
+      if (!target) return;
+
+      var cap = window.Capacitor;
+      var camPlugin = cap && cap.Plugins && cap.Plugins.Camera;
+      var isNative = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+
+      if (isNative && camPlugin && typeof camPlugin.getPhoto === 'function') {
+        camPlugin.getPhoto({
+          quality: 82,
+          width: 1280,
+          allowEditing: false,
+          resultType: 'base64',
+          source: 'CAMERA',
+          correctOrientation: true,
+          saveToGallery: false
+        }).then(function(photo) {
+          if (photo && photo.base64String) {
+            var imgFile = base64ToImageFile(photo.base64String, photo.format);
+            injectFileIntoInput(target, imgFile);
+          }
+        }).catch(function(err) {
+          var msg = String((err && err.message) || err || '');
+          if (/cancel/i.test(msg)) return;
+          if (/permission|denied/i.test(msg)) {
+            if (typeof window.showToast === 'function') {
+              window.showToast('Izin kamera ditolak. Aktifkan izin Kamera di Pengaturan Aplikasi MRANTASI.', 'warning');
+            }
+            return;
+          }
+          // Fallback ke input capture bila plugin gagal
+          triggerInputBypass(target, true);
+        });
+        return;
+      }
+
+      // Jalur Browser HP (Web)
+      triggerInputBypass(target, true);
+    }
+
+    function handlePickFromGallery() {
+      var target = activeFileInput;
+      closePhotoSourceSheet();
+      if (!target) return;
+      triggerInputBypass(target, false);
+    }
+
+    // 1. Tangkap pemanggilan programatik input.click() dari tombol di AssessmentModal
+    HTMLInputElement.prototype.click = function() {
+      if (!this._mrBypassCamSheet && isAssessmentImageInput(this)) {
+        openPhotoSourceSheet(this);
+        return;
+      }
+      return origInputClick.apply(this, arguments);
+    };
+
+    // 2. Tangkap klik langsung pada <input type="file"> atau <label> pembungkusnya
+    document.addEventListener('click', function(ev) {
+      var el = ev.target;
+      if (!el) return;
+      var fileInp = null;
+      if (isAssessmentImageInput(el)) {
+        fileInp = el;
+      } else if (el.closest) {
+        var lbl = el.closest('label');
+        if (lbl && lbl.control && isAssessmentImageInput(lbl.control)) {
+          fileInp = lbl.control;
+        }
+      }
+      if (fileInp && !fileInp._mrBypassCamSheet) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openPhotoSourceSheet(fileInp);
+      }
+    }, true);
+
+    injectCameraSheetStyles();
+  })();
 })(window);
