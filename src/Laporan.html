@@ -925,6 +925,178 @@ html.a11y-large .triage-screen {
 .toast-message { font-size: 0.78rem; color: var(--text-secondary); }
 .toast-close { background: none; border: none; color: var(--text-tertiary); cursor: pointer; }
 .hidden { display: none !important; }
+
+/* ============================================
+   5. PICKER JENIS KEJADIAN RAMAH WARGA (4 KLASIFIKASI A-Z + PENCARIAN SINONIM)
+   ============================================ */
+.jenis-native-sr {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  padding: 0 !important; margin: -1px !important; overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important;
+}
+.jenis-trigger-btn {
+  width: 100%; min-height: 48px; padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-md); background: var(--bg-surface);
+  border: 1.5px solid var(--border-light); color: var(--text-primary);
+  font-family: inherit; cursor: pointer; text-align: left;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.7rem;
+  transition: all 0.2s var(--ease-out);
+}
+.jenis-trigger-btn:hover { border-color: var(--brand-400); background: var(--bg-elevated); }
+.jenis-trigger-left { display: flex; align-items: center; gap: 0.65rem; min-width: 0; flex: 1; }
+.jenis-trigger-ico { font-size: 1.25rem; line-height: 1; flex-shrink: 0; }
+.jenis-trigger-text-wrap { min-width: 0; flex: 1; }
+.jenis-trigger-main {
+  font-size: 0.92rem; font-weight: 700; color: var(--text-primary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25;
+}
+.jenis-trigger-main.placeholder { color: var(--text-tertiary); font-weight: 500; font-style: italic; }
+.jenis-trigger-sub {
+  font-size: 0.71rem; color: var(--brand-300); margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.jenis-trigger-chev { color: var(--text-tertiary); font-size: 21px; flex-shrink: 0; }
+
+.subspec-box {
+  margin-top: 0.65rem; padding: 0.8rem 0.9rem; border-radius: 12px;
+  background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(96, 165, 250, 0.28);
+}
+.subspec-title {
+  font-size: 0.72rem; font-weight: 800; color: #93C5FD;
+  margin-bottom: 0.5rem; display: flex; align-items: center; gap: 5px;
+}
+
+/* Modal Bottom-Sheet Pemilih Jenis Kejadian */
+.jp-modal {
+  position: fixed; inset: 0; z-index: 10040;
+  background: rgba(5, 10, 22, 0.82); backdrop-filter: blur(6px);
+  display: none; align-items: flex-end; justify-content: center; padding: 0;
+}
+@media (min-width: 600px) { .jp-modal { align-items: center; padding: 1rem; } }
+.jp-modal.active { display: flex; animation: fadeIn 0.18s ease; }
+.jp-sheet {
+  width: 100%; max-width: 520px; max-height: 86dvh;
+  background: var(--bg-surface); border: 1.5px solid var(--border-medium);
+  border-radius: 22px 22px 0 0; box-shadow: var(--shadow-xl);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+@media (min-width: 600px) { .jp-sheet { border-radius: 20px; max-height: 82vh; } }
+.jp-handle {
+  width: 40px; height: 4px; border-radius: 999px; background: var(--border-medium);
+  margin: 10px auto 2px; flex-shrink: 0;
+}
+@media (min-width: 600px) { .jp-handle { display: none; } }
+.jp-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+  padding: 0.7rem 1rem 0.65rem; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.jp-title {
+  font-size: 0.96rem; font-weight: 800; color: var(--text-primary);
+  display: flex; align-items: center; gap: 7px;
+}
+.jp-title .material-icons-round { color: var(--brand-400); font-size: 20px; }
+.jp-search-wrap {
+  padding: 0.65rem 1rem; border-bottom: 1px solid var(--border-subtle);
+  background: rgba(11, 20, 38, 0.55); flex-shrink: 0;
+}
+.jp-search-box { position: relative; }
+.jp-search-box .material-icons-round {
+  position: absolute; left: 0.8rem; top: 50%; transform: translateY(-50%);
+  font-size: 19px; color: var(--text-tertiary); pointer-events: none;
+}
+.jp-search-box input {
+  width: 100%; height: 42px; padding: 0 2.2rem 0 2.5rem;
+  border-radius: 11px; border: 1.5px solid var(--border-light);
+  background: var(--bg-elevated); color: var(--text-primary);
+  font-family: inherit; font-size: 0.88rem; outline: none;
+}
+.jp-search-box input:focus { border-color: var(--brand-500); }
+.jp-search-clear {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 28px; height: 28px; border-radius: 8px; border: none;
+  background: transparent; color: var(--text-tertiary); cursor: pointer;
+  display: none; align-items: center; justify-content: center;
+}
+.jp-search-clear.show { display: inline-flex; }
+.jp-body {
+  padding: 0.8rem 1rem calc(1.1rem + env(safe-area-inset-bottom));
+  overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1;
+}
+
+/* Pintasan Kejadian Populer Bahasa Warga */
+.jp-quick-section {
+  margin-bottom: 0.95rem; padding-bottom: 0.85rem;
+  border-bottom: 1.5px dashed var(--border-light);
+}
+.jp-quick-label {
+  font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--brand-300); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 5px;
+}
+.jp-quick-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem;
+}
+.jp-quick-btn {
+  display: flex; align-items: center; gap: 6px; padding: 0.58rem 0.7rem;
+  border-radius: 11px; background: rgba(249, 115, 22, 0.11);
+  border: 1.5px solid rgba(251, 146, 60, 0.34); color: var(--text-primary);
+  font-family: inherit; font-size: 0.76rem; font-weight: 700; text-align: left;
+  cursor: pointer; transition: all 0.16s ease;
+}
+.jp-quick-btn:hover { background: rgba(249, 115, 22, 0.22); border-color: var(--brand-400); }
+.jp-quick-ico { font-size: 1rem; line-height: 1; flex-shrink: 0; }
+.jp-quick-txt { min-width: 0; line-height: 1.2; }
+
+/* Grup 4 Klasifikasi A-Z */
+.jp-group {
+  margin-top: 0.85rem; padding-top: 0.85rem; border-top: 1.5px solid var(--border-light);
+}
+.jp-group:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+.jp-group-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 0.45rem 0.7rem; margin-bottom: 0.45rem; border-radius: 10px;
+  background: var(--grp-bg, rgba(59, 130, 246, 0.14));
+  border: 1px solid var(--grp-border, rgba(96, 165, 250, 0.34));
+  color: var(--grp-fg, #BAE6FD);
+  font-size: 0.72rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+}
+.jp-group-cnt {
+  padding: 1px 7px; border-radius: 999px; font-size: 0.66rem; font-weight: 800;
+  background: rgba(255, 255, 255, 0.14);
+}
+.jp-opt-list { display: flex; flex-direction: column; gap: 0.38rem; }
+.jp-opt-btn {
+  width: 100%; padding: 0.65rem 0.78rem; border-radius: 11px;
+  background: var(--bg-elevated); border: 1.5px solid var(--border-subtle);
+  color: var(--text-primary); font-family: inherit; text-align: left;
+  display: flex; align-items: center; gap: 0.65rem; cursor: pointer; transition: all 0.15s ease;
+}
+.jp-opt-btn:hover { border-color: var(--brand-400); background: rgba(249, 115, 22, 0.1); }
+.jp-opt-btn.selected { border-color: var(--brand-500); background: rgba(249, 115, 22, 0.2); }
+.jp-opt-ico { width: 26px; text-align: center; font-size: 1.15rem; line-height: 1; flex-shrink: 0; }
+.jp-opt-info { flex: 1; min-width: 0; }
+.jp-opt-name {
+  font-size: 0.86rem; font-weight: 700; color: var(--text-primary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25;
+}
+.jp-opt-hint {
+  font-size: 0.71rem; color: var(--text-secondary); margin-top: 2px; line-height: 1.3;
+}
+.jp-opt-chk { color: var(--brand-400); font-size: 19px; flex-shrink: 0; }
+.jp-empty { text-align: center; padding: 1.5rem 0.75rem; color: var(--text-secondary); font-size: 0.82rem; }
+
+/* Dukungan Mode Kontras Tinggi (Aksesibilitas) */
+html.a11y-contrast .jp-sheet,
+html.a11y-contrast .jp-opt-btn,
+html.a11y-contrast .jp-quick-btn,
+html.a11y-contrast .jenis-trigger-btn,
+html.a11y-contrast .subspec-box {
+  background: #000000 !important;
+  border: 2px solid #FACC15 !important;
+  color: #FFFFFF !important;
+}
+html.a11y-contrast .jp-opt-btn.selected { background: #FACC15 !important; color: #000000 !important; }
+html.a11y-contrast .jp-opt-btn.selected .jp-opt-name,
+html.a11y-contrast .jp-opt-btn.selected .jp-opt-hint { color: #000000 !important; }
 </style>
 </head>
 <body>
@@ -1155,16 +1327,35 @@ html.a11y-large .triage-screen {
           </button>
         </div>
 
-        <!-- A. Dropdown Jenis Kejadian -->
+        <!-- A. Pemilih Jenis Kejadian (Terkelompok per Klasifikasi A-Z + Pencarian Bahasa Warga) -->
         <div class="form-group" id="groupJenisSelect">
-          <label class="form-label" for="jenisBencana">
+          <label class="form-label" for="jenisPickerTrigger">
             <span class="material-icons-round">category</span>
             <span id="lblJenisSelect">Jenis Kejadian</span> <span class="required">*</span>
           </label>
           <div class="input-field">
-            <select id="jenisBencana" onchange="onJenisSelectChange()">
+            <select id="jenisBencana" class="jenis-native-sr" tabindex="-1" aria-hidden="true" onchange="onJenisSelectChange()">
               <option value="" disabled selected>Pilih jenis kejadian</option>
             </select>
+            <button type="button" id="jenisPickerTrigger" class="jenis-trigger-btn" onclick="openJenisPickerModal()" aria-haspopup="dialog" aria-expanded="false">
+              <span class="jenis-trigger-left">
+                <span class="jenis-trigger-ico" id="jenisTriggerIco">📋</span>
+                <span class="jenis-trigger-text-wrap">
+                  <span class="jenis-trigger-main placeholder" id="jenisTriggerMain">Pilih jenis bencana (atau cari: pohon tumbang, angin, longsor...)</span>
+                  <span class="jenis-trigger-sub hidden" id="jenisTriggerSub"></span>
+                </span>
+              </span>
+              <span class="material-icons-round jenis-trigger-chev">expand_more</span>
+            </button>
+          </div>
+
+          <!-- Pilihan Kejadian Spesifik Otomatis (mis. Pohon Tumbang / Angin Kencang / Talud Ambrol) -->
+          <div class="subspec-box hidden" id="bencanaSubSpecGroup">
+            <div class="subspec-title">
+              <span class="material-icons-round" style="font-size:15px;">tune</span>
+              <span id="bencanaSubSpecTitle">Kejadian Spesifik (Opsional — Memudahkan Petugas):</span>
+            </div>
+            <div class="choice-pills" id="bencanaSubSpecPills"></div>
           </div>
         </div>
 
@@ -1572,6 +1763,36 @@ html.a11y-large .triage-screen {
 </div>
 
 <!-- ============================================
+     MODAL PEMILIH JENIS KEJADIAN (4 KLASIFIKASI A-Z + PENCARIAN SINONIM WARGA)
+     ============================================ -->
+<div class="jp-modal" id="jenisPickerModal" role="dialog" aria-modal="true" aria-label="Pilih Jenis Kejadian" onclick="if(event.target===this) closeJenisPickerModal()">
+  <div class="jp-sheet">
+    <div class="jp-handle"></div>
+    <div class="jp-head">
+      <div class="jp-title">
+        <span class="material-icons-round">category</span>
+        <span id="jpModalTitle">Pilih Jenis Bencana</span>
+      </div>
+      <button type="button" class="qr-close" onclick="closeJenisPickerModal()" aria-label="Tutup daftar jenis kejadian">
+        <span class="material-icons-round">close</span>
+      </button>
+    </div>
+
+    <div class="jp-search-wrap">
+      <div class="jp-search-box">
+        <span class="material-icons-round">search</span>
+        <input type="search" id="jpSearchInput" placeholder="Cari kejadian (mis. pohon tumbang, angin, longsor, banjir)..." autocomplete="off" oninput="onJenisPickerSearch()" />
+        <button type="button" class="jp-search-clear" id="jpSearchClearBtn" onclick="clearJenisPickerSearch()" aria-label="Hapus pencarian">
+          <span class="material-icons-round" style="font-size:18px;">close</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="jp-body" id="jpModalBody"></div>
+  </div>
+</div>
+
+<!-- ============================================
      MODAL AKSESIBILITAS INKLUSIF (KELOMPOK DISABILITAS)
      ============================================ -->
 <div class="a11y-modal" id="a11yModal" role="dialog" aria-modal="true" aria-label="Pengaturan Aksesibilitas dan Panduan Suara" onclick="if(event.target===this) closeA11yModal()">
@@ -1696,6 +1917,8 @@ var selectedAnimalType = '';
 var selectedTawonHeight = '';
 var selectedAksesTruk = '';
 var selectedAdaKorban = 'Tidak';
+var selectedBencanaSubSpec = '';
+var currentJenisCatalog = [];
 var selectedQrAkses = '';
 var inclusiveFlags = { evakuasi: false, teksWa: false };
 
@@ -2145,7 +2368,8 @@ window.addEventListener('DOMContentLoaded', function() {
 
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {
-      if (document.getElementById('a11yModal').classList.contains('active')) closeA11yModal();
+      if (document.getElementById('jenisPickerModal').classList.contains('active')) closeJenisPickerModal();
+      else if (document.getElementById('a11yModal').classList.contains('active')) closeA11yModal();
       else if (document.getElementById('mapModal').classList.contains('active')) closeMapModal();
     }
   });
@@ -2176,7 +2400,7 @@ function loadMasterData() {
   };
 
   var cached = window.MrantasiAPI ? MrantasiAPI.getMasterCache() : null;
-  var hasV6Rumpun = cached && Array.isArray(cached.jenisBencana) && cached.jenisBencana.some(function(j) { return !!j.rumpun; });
+  var hasV6Rumpun = cached && Array.isArray(cached.jenisBencana) && cached.jenisBencana.some(function(j) { return !!j.rumpun && !!j.klasifikasi_bencana; });
   if (hasV6Rumpun && cached.alamat) {
     applyMaster(cached);
     return;
@@ -2241,39 +2465,475 @@ function switchFormRumpun(rumpun) {
   updateProgressDots();
 }
 
+var LAP_KLASIFIKASI_META = {
+  'Bencana Alam':     { order: 1, icon: '🌋', bg: 'rgba(59,130,246,0.14)',  border: 'rgba(96,165,250,0.35)',  fg: '#93C5FD' },
+  'Bencana Non Alam': { order: 2, icon: '🔥', bg: 'rgba(249,115,22,0.15)',  border: 'rgba(251,146,60,0.38)',  fg: '#FDBA74' },
+  'Bencana Sosial':   { order: 3, icon: '👥', bg: 'rgba(168,85,247,0.15)',  border: 'rgba(192,132,252,0.38)', fg: '#E9D5FF' },
+  'Non Bencana':      { order: 4, icon: '🌳', bg: 'rgba(16,185,129,0.14)',  border: 'rgba(52,211,153,0.35)',  fg: '#6EE7B7' },
+  'Human Rescue':     { order: 1, icon: '🛟', bg: 'rgba(168,85,247,0.15)',  border: 'rgba(192,132,252,0.38)', fg: '#E9D5FF' }
+};
+
+// Panduan bahasa warga, sinonim pencarian, & opsi kejadian spesifik
+var LAP_JENIS_ENRICH = [
+  {
+    match: /cuaca ekstrem|angin kencang|puting beliung/i,
+    icon: '🌪️',
+    hint: 'Angin kencang, puting beliung, hujan es, pohon tumbang akibat angin',
+    aliases: 'angin kencang puting beliung pohon tumbang dahan patah atap terbang genteng beterbangan hujan es badai petir',
+    specs: ['Pohon Tumbang (Angin Kencang)', 'Angin Kencang / Puting Beliung', 'Atap / Bangunan Rusak', 'Hujan Es']
+  },
+  {
+    match: /gerakan tanah|tanah longsor/i,
+    icon: '⛰️',
+    hint: 'Tanah longsor, tebing / talud ambrol, tanah ambles, erosi',
+    aliases: 'tanah longsor tebing talud ambrol longsoran tanah ambles erosi retakan tanah',
+    specs: ['Tanah Longsor', 'Talud / Tebing Ambrol', 'Tanah Ambles', 'Erosi']
+  },
+  {
+    match: /banjir/i,
+    icon: '🌊',
+    hint: 'Genangan permukiman/jalan, luapan sungai, tanggul jebol, banjir rob',
+    aliases: 'genangan air masuk rumah luapan sungai tanggul jebol banjir bandang banjir rob selokan meluap',
+    specs: ['Banjir / Genangan Permukiman', 'Luapan Sungai / Drainase', 'Tanggul Jebol', 'Banjir Bandang / Rob']
+  },
+  {
+    match: /kejadian lainnya|pohon tumbang/i,
+    icon: '🌳',
+    hint: 'Pohon tumbang mandiri (bukan angin), dahan patah, atap/tembok ambrol',
+    aliases: 'pohon tumbang dahan patah ranting patah atap ambrol tembok roboh kejadian lain',
+    specs: ['Pohon Tumbang', 'Dahan Patah Menutup Jalan/Rumah', 'Atap / Tembok Ambrol']
+  },
+  {
+    match: /gempa/i,
+    icon: '🌎',
+    hint: 'Guncangan gempa bumi, rumah retak / roboh akibat gempa',
+    aliases: 'gempa bumi lindu guncangan bangunan retak roboh',
+    specs: ['Gempa Bumi (Bangunan Rusak)', 'Gempa Bumi (Guncangan Terasa)']
+  },
+  {
+    match: /kebakaran hutan|karhutla/i,
+    icon: '🔥',
+    hint: 'Kebakaran hutan, lahan kosong, ilalang, semak, atau kebun',
+    aliases: 'karhutla kebakaran lahan kosong ilalang kebun rumput hutan api',
+    specs: ['Kebakaran Lahan / Ilalang', 'Kebakaran Kebun / Hutan']
+  },
+  {
+    match: /kebakaran/i,
+    icon: '🚒',
+    hint: 'Kebakaran rumah, bangunan, toko, gudang, atau kendaraan',
+    aliases: 'api rumah terbakar bangunan gedung korsleting kompor tabung gas kendaraan terbakar',
+    specs: ['Kebakaran Rumah / Bangunan', 'Kebakaran Tempat Usaha / Gudang', 'Kebakaran Kendaraan / Panel Listrik']
+  },
+  {
+    match: /gelombang pasang|abrasi/i,
+    icon: '🌊',
+    hint: 'Ombak tinggi pesisir pantai selatan, pengikisan / abrasi pantai',
+    aliases: 'ombak tinggi gelombang laut abrasi pantai selatan parangtritis samas depok',
+    specs: ['Gelombang Pasang', 'Abrasi Pantai']
+  },
+  {
+    match: /kekeringan/i,
+    icon: '☀️',
+    hint: 'Krisis air bersih, sumur warga mengering, permintaan droping air',
+    aliases: 'krisis air bersih sumur kering droping air tangki air kekeringan',
+    specs: ['Krisis Air Bersih (Permohonan Droping)', 'Kekeringan Lahan Pertanian']
+  },
+  {
+    match: /erupsi|gunung api/i,
+    icon: '🌋',
+    hint: 'Hujan abu vulkanik, banjir lahar hujan, dampak erupsi',
+    aliases: 'hujan abu vulkanik merapi lahar letusan gunung',
+    specs: ['Hujan Abu Vulkanik', 'Banjir Lahar']
+  },
+  {
+    match: /tsunami/i,
+    icon: '🌊',
+    hint: 'Gelombang air laut naik drastis pascagempa',
+    aliases: 'air laut surut gelombang besar pascagempa pesisir',
+    specs: []
+  },
+  {
+    match: /likuifaksi|likufaksi/i,
+    icon: '🪨',
+    hint: 'Tanah melunak / amblas pascagempa bumi',
+    aliases: 'tanah mencair amblas lumpur gempa',
+    specs: []
+  },
+  {
+    match: /epidemi|wabah/i,
+    icon: '🦠',
+    hint: 'Kejadian luar biasa wabah penyakit atau keracunan massal',
+    aliases: 'wabah penyakit klb keracunan massal',
+    specs: ['Wabah Penyakit / KLB', 'Keracunan Massal']
+  },
+  {
+    match: /gagal teknologi|industri/i,
+    icon: '⚙️',
+    hint: 'Kecelakaan industri, kebocoran gas/bahan berbahaya, trafo meledak',
+    aliases: 'kebocoran gas kimia pabrik trafo listrik meledak kecelakaan industri',
+    specs: []
+  },
+  {
+    match: /konflik sosial/i,
+    icon: '👥',
+    hint: 'Konflik, kerusuhan, atau gangguan ketertiban sosial',
+    aliases: 'kerusuhan konflik tawuran gangguan sosial',
+    specs: []
+  },
+  {
+    match: /cincin/i,
+    icon: '💍',
+    hint: 'Evakuasi pelepasan cincin terjepit pada jari',
+    aliases: 'lepas cincin jari bengkak terjepit',
+    specs: []
+  },
+  {
+    match: /terjebak|terkunci/i,
+    icon: '🚪',
+    hint: 'Orang terjebak di sumur, ruangan terkunci, lift, atau ketinggian',
+    aliases: 'terkunci pintu sumur lift terjebak atap ketinggian',
+    specs: []
+  },
+  {
+    match: /kecelakaan/i,
+    icon: '🚑',
+    hint: 'Pertolongan dan evakuasi korban kecelakaan lalu lintas/kerja',
+    aliases: 'laka lantas tabrakan jatuh korban luka evakuasi',
+    specs: []
+  },
+  {
+    match: /pencarian|\bsar\b/i,
+    icon: '🧭',
+    hint: 'Pencarian orang hilang, hanyut di sungai, atau tenggelam di pantai',
+    aliases: 'orang hilang hanyut sungai tenggelam pantai sar',
+    specs: []
+  }
+];
+
+// Pintasan cepat bahasa sehari-hari untuk form Bencana
+var LAP_POPULAR_SHORTCUTS = [
+  { icon: '🌳', label: 'Pohon Tumbang (Angin)',       targetMatch: /cuaca ekstrem|angin kencang/i, spec: 'Pohon Tumbang (Angin Kencang)' },
+  { icon: '🌪️', label: 'Angin Kencang / Puting Beliung', targetMatch: /cuaca ekstrem|angin kencang/i, spec: 'Angin Kencang / Puting Beliung' },
+  { icon: '⛰️', label: 'Tanah Longsor / Talud',       targetMatch: /gerakan tanah|tanah longsor/i, spec: 'Tanah Longsor / Talud Ambrol' },
+  { icon: '🌊', label: 'Banjir / Genangan',           targetMatch: /banjir/i,                      spec: 'Banjir / Genangan Permukiman' },
+  { icon: '🌳', label: 'Pohon Tumbang (Bukan Angin)', targetMatch: /kejadian lainnya|pohon tumbang/i, spec: 'Pohon Tumbang' },
+  { icon: '🌎', label: 'Gempa Bumi',                  targetMatch: /gempa/i,                       spec: '' }
+];
+
+function getLapJenisEnrich(nama) {
+  var s = String(nama || '');
+  for (var i = 0; i < LAP_JENIS_ENRICH.length; i++) {
+    if (LAP_JENIS_ENRICH[i].match.test(s)) return LAP_JENIS_ENRICH[i];
+  }
+  return { icon: '📌', hint: '', aliases: '', specs: [] };
+}
+
+function normalizeLapKlasifikasi(rawKlas, nama, rumpun) {
+  if (rumpun === 'human_rescue') return 'Human Rescue';
+  var s = String(rawKlas || '').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+  if (s) {
+    if (s.indexOf('non bencana') > -1 || s.indexOf('nonbencana') > -1) return 'Non Bencana';
+    if (s.indexOf('non alam') > -1 || s.indexOf('nonalam') > -1) return 'Bencana Non Alam';
+    if (s.indexOf('sosial') > -1) return 'Bencana Sosial';
+    if (s.indexOf('alam') > -1) return 'Bencana Alam';
+  }
+  var n = String(nama || '').toLowerCase();
+  if (/kejadian lain|pohon tumbang|non[\s\-]?bencana/.test(n)) return 'Non Bencana';
+  if (/konflik sosial/.test(n)) return 'Bencana Sosial';
+  if (/kebakaran\s+(gedung|pemukiman|permukiman)|^kebakaran$|epidemi|wabah|gagal teknologi/.test(n)) return 'Bencana Non Alam';
+  return 'Bencana Alam';
+}
+
 function populateJenisByRumpun(rumpun) {
   var select = document.getElementById('jenisBencana');
   if (!select) return;
   var cfg = RUMPUN_UI_CONFIG[rumpun] || RUMPUN_UI_CONFIG.bencana;
-  select.innerHTML = '<option value="" disabled selected>Pilih ' + cfg.jenisLabel.toLowerCase() + '</option>';
+  selectedBencanaSubSpec = '';
 
-  var list = (masterData.jenisBencana || []).filter(function(item) {
+  var rawList = (masterData.jenisBencana || []).filter(function(item) {
     var r = inferClientRumpun(item);
     if (rumpun === 'bencana') return r === 'bencana' || r === 'kebakaran';
     return r === rumpun;
   });
 
-  if (list.length === 0 && rumpun === 'human_rescue') {
-    list = [
-      { id: '', nama: 'Pelepasan Cincin' },
-      { id: '', nama: 'Orang Terjebak / Terkunci' },
-      { id: '', nama: 'Kecelakaan / Evakuasi Korban' },
-      { id: '', nama: 'Pencarian & Penyelamatan (SAR)' }
+  if (rawList.length === 0 && rumpun === 'human_rescue') {
+    rawList = [
+      { id: '', nama: 'Kecelakaan / Evakuasi Korban', rumpun: 'human_rescue' },
+      { id: '', nama: 'Orang Terjebak / Terkunci', rumpun: 'human_rescue' },
+      { id: '', nama: 'Pelepasan Cincin', rumpun: 'human_rescue' },
+      { id: '', nama: 'Pencarian & Penyelamatan (SAR)', rumpun: 'human_rescue' }
     ];
   }
 
-  list.forEach(function(item) {
-    var opt = document.createElement('option');
-    opt.value = item.id || ('SUB:' + item.nama);
-    opt.textContent = item.nama;
-    opt.setAttribute('data-nama', item.nama);
-    select.appendChild(opt);
+  // Perkaya metadata, kelompokkan per klasifikasi, dan urutkan A-Z
+  currentJenisCatalog = rawList.map(function(item) {
+    var nama = String(item.nama || '').trim();
+    var itemRumpun = inferClientRumpun(item);
+    var klas = normalizeLapKlasifikasi(item.klasifikasi_bencana, nama, rumpun);
+    var enr = getLapJenisEnrich(nama);
+    var specs = (Array.isArray(enr.specs) && enr.specs.length > 0)
+      ? enr.specs.slice()
+      : (Array.isArray(item.nama_kejadian_list) && item.nama_kejadian_list.length > 1 ? item.nama_kejadian_list.slice(0, 5) : []);
+
+    return {
+      value: item.id || ('SUB:' + nama),
+      id: item.id || '',
+      nama: nama,
+      rumpun: itemRumpun,
+      klasifikasi: klas,
+      icon: enr.icon,
+      hint: enr.hint || String(item.deskripsi || ''),
+      aliases: (nama + ' ' + enr.hint + ' ' + enr.aliases + ' ' + (item.nama_kejadian || '') + ' ' + klas).toLowerCase(),
+      specs: specs
+    };
+  }).sort(function(a, b) {
+    var oa = (LAP_KLASIFIKASI_META[a.klasifikasi] && LAP_KLASIFIKASI_META[a.klasifikasi].order) || 99;
+    var ob = (LAP_KLASIFIKASI_META[b.klasifikasi] && LAP_KLASIFIKASI_META[b.klasifikasi].order) || 99;
+    if (oa !== ob) return oa - ob;
+    return a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' });
   });
+
+  // Sinkronkan juga ke <select> native dengan <optgroup> terurut A-Z
+  select.innerHTML = '<option value="" disabled selected>Pilih ' + cfg.jenisLabel.toLowerCase() + '</option>';
+  var groupsMap = {};
+  currentJenisCatalog.forEach(function(it) {
+    if (!groupsMap[it.klasifikasi]) groupsMap[it.klasifikasi] = [];
+    groupsMap[it.klasifikasi].push(it);
+  });
+
+  Object.keys(groupsMap).forEach(function(gName) {
+    var og = document.createElement('optgroup');
+    var gMeta = LAP_KLASIFIKASI_META[gName] || { icon: '📌' };
+    og.label = gMeta.icon + ' ' + gName;
+    groupsMap[gName].forEach(function(it) {
+      var opt = document.createElement('option');
+      opt.value = it.value;
+      opt.textContent = it.nama;
+      opt.setAttribute('data-nama', it.nama);
+      opt.setAttribute('data-rumpun', it.rumpun);
+      og.appendChild(opt);
+    });
+    select.appendChild(og);
+  });
+
   updateSelectState(select);
+  syncJenisTriggerUI();
+  renderBencanaSubSpecPills();
+}
+
+function getSelectedJenisCatalogItem() {
+  var sel = document.getElementById('jenisBencana');
+  var val = sel ? sel.value : '';
+  if (!val) return null;
+  return currentJenisCatalog.find(function(it) { return String(it.value) === String(val); }) || null;
+}
+
+function syncJenisTriggerUI() {
+  var icoEl = document.getElementById('jenisTriggerIco');
+  var mainEl = document.getElementById('jenisTriggerMain');
+  var subEl = document.getElementById('jenisTriggerSub');
+  if (!mainEl) return;
+
+  var item = getSelectedJenisCatalogItem();
+  if (!item) {
+    if (icoEl) icoEl.textContent = currentRumpun === 'human_rescue' ? '🛟' : '📋';
+    mainEl.textContent = currentRumpun === 'human_rescue'
+      ? 'Pilih jenis penyelamatan (urut A–Z)'
+      : 'Pilih jenis bencana (atau cari: pohon tumbang, angin, longsor...)';
+    mainEl.classList.add('placeholder');
+    if (subEl) { subEl.textContent = ''; subEl.classList.add('hidden'); }
+    return;
+  }
+
+  if (icoEl) icoEl.textContent = item.icon;
+  mainEl.textContent = item.nama + (selectedBencanaSubSpec ? (' — ' + selectedBencanaSubSpec) : '');
+  mainEl.classList.remove('placeholder');
+  if (subEl) {
+    subEl.textContent = item.klasifikasi + (item.hint ? (' • ' + item.hint) : '');
+    subEl.classList.remove('hidden');
+  }
+}
+
+function renderBencanaSubSpecPills() {
+  var box = document.getElementById('bencanaSubSpecGroup');
+  var pillsWrap = document.getElementById('bencanaSubSpecPills');
+  var titleEl = document.getElementById('bencanaSubSpecTitle');
+  if (!box || !pillsWrap) return;
+
+  var item = getSelectedJenisCatalogItem();
+  if (currentRumpun !== 'bencana' || !item || !item.specs || item.specs.length === 0) {
+    box.classList.add('hidden');
+    pillsWrap.innerHTML = '';
+    selectedBencanaSubSpec = '';
+    return;
+  }
+
+  if (titleEl) titleEl.textContent = 'Kejadian Spesifik untuk ' + item.nama + ' (Opsional):';
+  pillsWrap.innerHTML = item.specs.map(function(sp) {
+    var isAct = (selectedBencanaSubSpec === sp);
+    return '<button type="button" class="choice-pill' + (isAct ? ' active info' : '') + '" onclick="toggleBencanaSubSpec(\'' + escapeJsAttr(sp) + '\')">' + escapeHtml(sp) + '</button>';
+  }).join('');
+  box.classList.remove('hidden');
+}
+
+function toggleBencanaSubSpec(specLabel) {
+  selectedBencanaSubSpec = (selectedBencanaSubSpec === specLabel) ? '' : specLabel;
+  renderBencanaSubSpecPills();
+  syncJenisTriggerUI();
+  updateProgressDots();
+}
+
+function openJenisPickerModal() {
+  if (currentJenisCatalog.length === 0) populateJenisByRumpun(currentRumpun);
+  var modal = document.getElementById('jenisPickerModal');
+  var titleEl = document.getElementById('jpModalTitle');
+  var inp = document.getElementById('jpSearchInput');
+  var trigger = document.getElementById('jenisPickerTrigger');
+
+  if (titleEl) titleEl.textContent = currentRumpun === 'human_rescue' ? 'Pilih Jenis Penyelamatan (A–Z)' : 'Pilih Jenis Kejadian (A–Z)';
+  if (inp) {
+    inp.value = '';
+    inp.placeholder = currentRumpun === 'human_rescue'
+      ? 'Cari penyelamatan (mis. cincin, terjebak, kecelakaan)...'
+      : 'Cari kejadian (mis. pohon tumbang, angin, longsor, banjir)...';
+  }
+  var clr = document.getElementById('jpSearchClearBtn');
+  if (clr) clr.classList.remove('show');
+
+  renderJenisPickerBody('');
+  if (modal) modal.classList.add('active');
+  if (trigger) trigger.setAttribute('aria-expanded', 'true');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeJenisPickerModal() {
+  var modal = document.getElementById('jenisPickerModal');
+  var trigger = document.getElementById('jenisPickerTrigger');
+  if (modal) modal.classList.remove('active');
+  if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  document.body.style.overflow = '';
+}
+
+function onJenisPickerSearch() {
+  var inp = document.getElementById('jpSearchInput');
+  var clr = document.getElementById('jpSearchClearBtn');
+  var q = inp ? inp.value : '';
+  if (clr) clr.classList.toggle('show', q.trim().length > 0);
+  renderJenisPickerBody(q);
+}
+
+function clearJenisPickerSearch() {
+  var inp = document.getElementById('jpSearchInput');
+  if (inp) { inp.value = ''; inp.focus(); }
+  onJenisPickerSearch();
+}
+
+function renderJenisPickerBody(keyword) {
+  var body = document.getElementById('jpModalBody');
+  if (!body) return;
+  var q = String(keyword || '').trim().toLowerCase();
+  var selectedVal = document.getElementById('jenisBencana') ? document.getElementById('jenisBencana').value : '';
+  var html = '';
+
+  // 1. Pintasan Kejadian Populer Bahasa Warga (tampil saat form Bencana & belum mencari)
+  if (currentRumpun === 'bencana' && !q) {
+    var quickBtns = LAP_POPULAR_SHORTCUTS.map(function(sc, idx) {
+      var found = currentJenisCatalog.find(function(it) { return sc.targetMatch.test(it.nama); });
+      if (!found) return '';
+      return (
+        '<button type="button" class="jp-quick-btn" onclick="pickPopularShortcut(' + idx + ')">' +
+          '<span class="jp-quick-ico">' + sc.icon + '</span>' +
+          '<span class="jp-quick-txt">' + escapeHtml(sc.label) + '</span>' +
+        '</button>'
+      );
+    }).filter(Boolean).join('');
+
+    if (quickBtns) {
+      html +=
+        '<div class="jp-quick-section">' +
+          '<div class="jp-quick-label"><span class="material-icons-round" style="font-size:15px;">bolt</span>Sering Dilaporkan Warga (Pilih Cepat)</div>' +
+          '<div class="jp-quick-grid">' + quickBtns + '</div>' +
+        '</div>';
+    }
+  }
+
+  // 2. Daftar Lengkap Terkelompok per Klasifikasi & Urut Abjad A-Z
+  var filtered = currentJenisCatalog.filter(function(it) {
+    if (!q) return true;
+    return it.aliases.indexOf(q) > -1;
+  });
+
+  if (filtered.length === 0) {
+    html += '<div class="jp-empty">Tidak ditemukan untuk "<strong>' + escapeHtml(keyword) + '</strong>".<br>Coba kata lain seperti <em>pohon tumbang, angin, longsor, banjir</em>, atau pilih tab <strong>Lain-Lain</strong>.</div>';
+    body.innerHTML = html;
+    return;
+  }
+
+  var grouped = {};
+  var groupOrder = [];
+  filtered.forEach(function(it) {
+    if (!grouped[it.klasifikasi]) {
+      grouped[it.klasifikasi] = [];
+      groupOrder.push(it.klasifikasi);
+    }
+    grouped[it.klasifikasi].push(it);
+  });
+
+  groupOrder.forEach(function(gName) {
+    var meta = LAP_KLASIFIKASI_META[gName] || { icon: '📌', bg: 'rgba(148,163,184,0.14)', border: 'rgba(148,163,184,0.3)', fg: '#E2E8F0' };
+    var items = grouped[gName];
+    html +=
+      '<div class="jp-group">' +
+        '<div class="jp-group-head" style="--grp-bg:' + meta.bg + ';--grp-border:' + meta.border + ';--grp-fg:' + meta.fg + ';">' +
+          '<span>' + meta.icon + ' ' + escapeHtml(gName) + ' (A–Z)</span>' +
+          '<span class="jp-group-cnt">' + items.length + '</span>' +
+        '</div>' +
+        '<div class="jp-opt-list">' +
+          items.map(function(it) {
+            var isSel = (String(it.value) === String(selectedVal));
+            return (
+              '<button type="button" class="jp-opt-btn' + (isSel ? ' selected' : '') + '" onclick="chooseJenisFromPicker(\'' + escapeJsAttr(it.value) + '\', \'\')">' +
+                '<span class="jp-opt-ico">' + it.icon + '</span>' +
+                '<span class="jp-opt-info">' +
+                  '<div class="jp-opt-name">' + escapeHtml(it.nama) + '</div>' +
+                  (it.hint ? '<div class="jp-opt-hint">' + escapeHtml(it.hint) + '</div>' : '') +
+                '</span>' +
+                (isSel ? '<span class="material-icons-round jp-opt-chk">check_circle</span>' : '') +
+              '</button>'
+            );
+          }).join('') +
+        '</div>' +
+      '</div>';
+  });
+
+  body.innerHTML = html;
+}
+
+function pickPopularShortcut(idx) {
+  var sc = LAP_POPULAR_SHORTCUTS[idx];
+  if (!sc) return;
+  var found = currentJenisCatalog.find(function(it) { return sc.targetMatch.test(it.nama); });
+  if (!found) return;
+  chooseJenisFromPicker(found.value, sc.spec || '');
+}
+
+function chooseJenisFromPicker(val, presetSpec) {
+  var sel = document.getElementById('jenisBencana');
+  if (sel) sel.value = val;
+  selectedBencanaSubSpec = presetSpec || '';
+  closeJenisPickerModal();
+  onJenisSelectChange();
+
+  var chosen = getSelectedJenisCatalogItem();
+  if (chosen && a11yState.autoVoice) {
+    speakTextId('Dipilih: ' + chosen.nama + (selectedBencanaSubSpec ? (', ' + selectedBencanaSubSpec) : ''), false);
+  }
 }
 
 function onJenisSelectChange() {
   updateSelectState(document.getElementById('jenisBencana'));
+  syncJenisTriggerUI();
+  renderBencanaSubSpecPills();
   updateProgressDots();
 }
 
@@ -2903,8 +3563,20 @@ function resolveJenisPayload() {
   var sel = document.getElementById('jenisBencana');
   var val = sel.value || '';
   var opt = sel.options[sel.selectedIndex];
-  var label = opt ? (opt.getAttribute('data-nama') || opt.textContent) : '';
-  return { jenisBencanaId: val.indexOf('SUB:') === 0 ? '' : val, subJenis: label, jenisHewan: '' };
+  var baseLabel = opt ? (opt.getAttribute('data-nama') || opt.textContent) : '';
+  var optRumpun = opt ? (opt.getAttribute('data-rumpun') || '') : '';
+  var finalSub = baseLabel;
+  if (currentRumpun === 'bencana' && selectedBencanaSubSpec) {
+    if (/kejadian lainnya/i.test(baseLabel)) {
+      finalSub = selectedBencanaSubSpec;
+    } else if (baseLabel && selectedBencanaSubSpec.toLowerCase().indexOf(baseLabel.toLowerCase()) === -1) {
+      finalSub = baseLabel + ' — ' + selectedBencanaSubSpec;
+    } else {
+      finalSub = selectedBencanaSubSpec;
+    }
+  }
+  var effRumpun = (currentRumpun === 'bencana' && optRumpun === 'kebakaran') ? 'kebakaran' : currentRumpun;
+  return { jenisBencanaId: val.indexOf('SUB:') === 0 ? '' : val, subJenis: finalSub, jenisHewan: '', effectiveRumpun: effRumpun };
 }
 
 function validateForm() {
@@ -2961,7 +3633,7 @@ function handleSubmit() {
   }
 
   var payload = {
-    rumpunLayanan: currentRumpun,
+    rumpunLayanan: resolved.effectiveRumpun || currentRumpun,
     jenisBencanaId: resolved.jenisBencanaId,
     subJenis: resolved.subJenis,
     jenisHewan: resolved.jenisHewan,
@@ -3031,6 +3703,7 @@ function resetForm() {
   selectedTawonHeight = '';
   selectedAksesTruk = '';
   selectedAdaKorban = 'Tidak';
+  selectedBencanaSubSpec = '';
   inclusiveFlags = { evakuasi: false, teksWa: !!a11yState.deafMode };
   document.querySelectorAll('.choice-pill').forEach(function(b) { b.classList.remove('active', 'teal', 'danger', 'info'); });
   var noKorbanBtn = document.querySelector('#korbanPills .choice-pill[data-val="Tidak"]');
