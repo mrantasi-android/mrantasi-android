@@ -125,7 +125,12 @@ function patchAndroidManifest() {
   if (appInject) {
     xml = xml.replace('</application>', appInject + '    </application>');
   }
-
+  if (!xml.includes('android.hardware.camera')) {
+    xml = xml.replace(
+      '<application',
+      '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application'
+    );
+  }
   fs.writeFileSync(manifestPath, xml, 'utf8');
   console.log('[NATIVE OK] AndroidManifest.xml diperbarui (MrantasiMessagingService + Channel v2 + Location + Biometric)');
 }
