@@ -65,7 +65,6 @@
       input, select, textarea { font-size: 16px !important; }
     }
 
-    /* Pengaman agar Material Icons tidak pernah melebar menjadi teks mentah */
     .material-icons {
       width: 1.15em;
       overflow: hidden;
@@ -94,7 +93,7 @@
       margin: 0 auto;
       padding: 0 14px;
     }
-    #top, #infografis, #trenSection, #dampakSection { scroll-margin-top: 76px; }
+    #top, #infografis, #trenSection, #dampakSection, #sebaranSection { scroll-margin-top: 76px; }
 
     .lp-reveal {
       opacity: 0; transform: translateY(16px);
@@ -103,7 +102,7 @@
     .lp-reveal.is-visible { opacity: 1; transform: translateY(0); }
 
     /* ==========================================
-       1. TOP NAVBAR (BERSIH & PAS LAYAR HP)
+       1. TOP NAVBAR
        ========================================== */
     .lp-nav {
       position: sticky; top: 0; z-index: 900;
@@ -141,11 +140,11 @@
     .lp-nav-link-btn {
       background: transparent; border: none; color: #cbd5e1;
       font-family: inherit; font-size: 0.82rem; font-weight: 600;
-      padding: 7px 12px; border-radius: 9px; cursor: pointer;
+      padding: 7px 11px; border-radius: 9px; cursor: pointer;
       transition: background 0.16s, color 0.16s;
     }
     .lp-nav-link-btn:hover { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
-    @media (max-width: 780px) { .lp-nav-links { display: none; } }
+    @media (max-width: 820px) { .lp-nav-links { display: none; } }
 
     .lp-nav-login-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -159,7 +158,7 @@
     .lp-nav-login-btn .material-icons { font-size: 17px; color: #fb923c; }
 
     /* ==========================================
-       2. HERO SECTION (100% RESPONSIF ANTI-TERPOTONG DI HP)
+       2. HERO SECTION (RESPONSIF ANTI-TERPOTONG)
        ========================================== */
     .lp-hero {
       position: relative;
@@ -196,12 +195,10 @@
     }
 
     .lp-live-pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      max-width: 100%;
+      display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
       padding: 6px 12px; border-radius: 999px;
       background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(52, 211, 153, 0.36);
-      color: #a7f3d0; font-size: 0.72rem; font-weight: 700; margin-bottom: 12px;
-      line-height: 1.3;
+      color: #a7f3d0; font-size: 0.72rem; font-weight: 700; margin-bottom: 12px; line-height: 1.3;
     }
     .lp-live-dot {
       width: 8px; height: 8px; border-radius: 50%; background: #10b981;
@@ -226,16 +223,12 @@
       max-width: 100%; overflow-wrap: break-word;
     }
 
-    .lp-hero-cta-row {
-      display: flex; flex-wrap: wrap; gap: 10px;
-      width: 100%; max-width: 100%;
-    }
+    .lp-hero-cta-row { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; max-width: 100%; }
     .lp-cta-primary, .lp-cta-inclusive {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       max-width: 100%; min-width: 0;
       padding: 13px 16px; border-radius: 13px;
-      font-family: inherit; font-weight: 800; text-align: center; line-height: 1.25;
-      white-space: normal;
+      font-family: inherit; font-weight: 800; text-align: center; line-height: 1.25; white-space: normal;
     }
     .lp-cta-primary {
       border: none;
@@ -268,23 +261,10 @@
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34);
       display: flex; flex-direction: column; gap: 12px;
     }
-    .lp-citizen-title {
-      margin: 0; font-size: 0.92rem; font-weight: 800; color: #ffffff;
-      display: flex; align-items: center; gap: 7px;
-    }
-    .lp-track-box {
-      width: 100%; max-width: 100%; min-width: 0;
-      background: rgba(5, 12, 24, 0.58); border: 1px solid rgba(148, 163, 184, 0.24);
-      border-radius: 13px; padding: 11px;
-    }
-    .lp-track-label {
-      display: flex; align-items: center; gap: 5px;
-      font-size: 0.74rem; font-weight: 700; color: #fdba74; margin-bottom: 8px;
-      line-height: 1.3;
-    }
-    .lp-track-form {
-      display: flex; gap: 7px; width: 100%; max-width: 100%; min-width: 0;
-    }
+    .lp-citizen-title { margin: 0; font-size: 0.92rem; font-weight: 800; color: #ffffff; display: flex; align-items: center; gap: 7px; }
+    .lp-track-box { width: 100%; max-width: 100%; min-width: 0; background: rgba(5, 12, 24, 0.58); border: 1px solid rgba(148, 163, 184, 0.24); border-radius: 13px; padding: 11px; }
+    .lp-track-label { display: flex; align-items: center; gap: 5px; font-size: 0.74rem; font-weight: 700; color: #fdba74; margin-bottom: 8px; line-height: 1.3; }
+    .lp-track-form { display: flex; gap: 7px; width: 100%; max-width: 100%; min-width: 0; }
     .lp-track-form input {
       flex: 1 1 0; width: 0; min-width: 0;
       height: 40px; padding: 0 10px; border-radius: 10px;
@@ -299,13 +279,8 @@
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
       flex-shrink: 0; white-space: nowrap;
     }
-    .lp-quick-contacts {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px; width: 100%; max-width: 100%;
-    }
-    @media (max-width: 390px) {
-      .lp-quick-contacts { grid-template-columns: minmax(0, 1fr); }
-    }
+    .lp-quick-contacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 100%; }
+    @media (max-width: 390px) { .lp-quick-contacts { grid-template-columns: minmax(0, 1fr); } }
     .lp-qc-item {
       display: flex; align-items: center; gap: 8px; padding: 9px 10px;
       min-width: 0; max-width: 100%; overflow: hidden;
@@ -324,41 +299,26 @@
        3. SECTIONS, FILTER & KPI BENTO
        ========================================== */
     .lp-section { padding: 26px 0 36px; width: 100%; max-width: 100%; }
-    .lp-sec-head {
-      display: flex; align-items: flex-end; justify-content: space-between;
-      gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
-    }
-    .lp-sec-eyebrow {
-      font-size: 0.71rem; font-weight: 800; text-transform: uppercase;
-      letter-spacing: 0.08em; color: var(--lp-orange-dark); margin-bottom: 3px;
-    }
-    .lp-sec-title {
-      margin: 0; font-size: clamp(1.15rem, 2.2vw, 1.52rem);
-      font-weight: 900; color: var(--lp-text); letter-spacing: -0.02em;
-    }
+    .lp-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .lp-sec-eyebrow { font-size: 0.71rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--lp-orange-dark); margin-bottom: 3px; }
+    .lp-sec-title { margin: 0; font-size: clamp(1.15rem, 2.2vw, 1.52rem); font-weight: 900; color: var(--lp-text); letter-spacing: -0.02em; }
     .lp-updated-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 5px 11px; border-radius: 999px; max-width: 100%;
-      background: #ecfdf5; border: 1px solid #a7f3d0;
-      color: #047857; font-size: 0.73rem; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+      max-width: 100%; background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; font-size: 0.73rem; font-weight: 700;
     }
 
     .lp-filter-bar {
       background: var(--lp-surface); border: 1px solid var(--lp-border);
       border-radius: var(--lp-radius); padding: 12px 14px; margin-bottom: 14px;
       display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
-      gap: 10px; align-items: end; box-shadow: var(--lp-shadow-sm);
-      width: 100%; max-width: 100%;
+      gap: 10px; align-items: end; box-shadow: var(--lp-shadow-sm); width: 100%; max-width: 100%;
     }
     @media (max-width: 980px) {
       .lp-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .lp-filter-reset { grid-column: 1 / -1; }
     }
     .lp-flt-group { min-width: 0; }
-    .lp-flt-group label {
-      display: block; font-size: 0.68rem; font-weight: 800; color: var(--lp-muted);
-      text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;
-    }
+    .lp-flt-group label { display: block; font-size: 0.68rem; font-weight: 800; color: var(--lp-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
     .lp-flt-select {
       width: 100%; height: 39px; padding: 0 10px; border-radius: 10px;
       border: 1.5px solid #cbd5e1; background: var(--lp-subtle); color: var(--lp-text);
@@ -373,7 +333,6 @@
     }
     .lp-filter-reset:hover { border-color: var(--lp-orange); color: var(--lp-orange-dark); }
 
-    /* Bar Filter Aktif Saling Berkaitan */
     .lp-active-filters {
       display: none; align-items: center; flex-wrap: wrap; gap: 7px;
       margin: -4px 0 14px; padding: 9px 12px; border-radius: 12px;
@@ -384,8 +343,7 @@
     .lp-af-chip {
       display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px;
       border-radius: 999px; background: #ffffff; border: 1px solid #fb923c;
-      color: #9a3412; font-family: inherit; font-size: 0.74rem; font-weight: 700;
-      cursor: pointer; transition: background 0.14s, color 0.14s;
+      color: #9a3412; font-family: inherit; font-size: 0.74rem; font-weight: 700; cursor: pointer;
     }
     .lp-af-chip:hover { background: #ea580c; color: #ffffff; border-color: #ea580c; }
     .lp-af-clear-all {
@@ -393,11 +351,7 @@
       font-family: inherit; font-size: 0.74rem; font-weight: 800; text-decoration: underline; cursor: pointer;
     }
 
-    /* 4 KPI Cards */
-    .lp-kpi-grid {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px; margin-bottom: 16px; width: 100%;
-    }
+    .lp-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; width: 100%; }
     @media (max-width: 900px) { .lp-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 440px) { .lp-kpi-grid { gap: 9px; } }
     .lp-kpi-card {
@@ -413,22 +367,11 @@
     .lp-kpi-card:hover { transform: translateY(-3px); box-shadow: var(--lp-shadow-md); }
     .lp-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 7px; }
     .lp-kpi-lbl { font-size: 0.7rem; font-weight: 800; color: var(--lp-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .lp-kpi-ico {
-      width: 31px; height: 31px; border-radius: 9px;
-      background: var(--kpi-bg, #eff6ff); color: var(--kpi-c1, #2563eb);
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
+    .lp-kpi-ico { width: 31px; height: 31px; border-radius: 9px; background: var(--kpi-bg, #eff6ff); color: var(--kpi-c1, #2563eb); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .lp-kpi-ico .material-icons { font-size: 17px; }
-    .lp-kpi-val {
-      font-size: clamp(1.28rem, 2.4vw, 1.78rem); font-weight: 900; color: var(--lp-text);
-      line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
-    }
+    .lp-kpi-val { font-size: clamp(1.28rem, 2.4vw, 1.78rem); font-weight: 900; color: var(--lp-text); line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
     .lp-kpi-sub { margin-top: 5px; font-size: 0.73rem; color: var(--lp-muted); line-height: 1.38; }
-    .lp-delta-pill {
-      display: inline-flex; align-items: center; gap: 2px;
-      padding: 1.5px 6px; border-radius: 999px; font-size: 0.67rem; font-weight: 800;
-      margin-left: 4px; vertical-align: middle;
-    }
+    .lp-delta-pill { display: inline-flex; align-items: center; gap: 2px; padding: 1.5px 6px; border-radius: 999px; font-size: 0.67rem; font-weight: 800; margin-left: 4px; vertical-align: middle; }
     .lp-delta-pill.up { background: #fef2f2; color: #dc2626; }
     .lp-delta-pill.down { background: #ecfdf5; color: #059669; }
     .lp-delta-pill.flat { background: #f1f5f9; color: #475569; }
@@ -443,14 +386,11 @@
       gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 10px;
       border-bottom: 1px solid #f1f5f9;
     }
-    .lp-card-title {
-      margin: 0; font-size: 0.94rem; font-weight: 800; color: var(--lp-text);
-      display: flex; align-items: center; gap: 7px; min-width: 0;
-    }
+    .lp-card-title { margin: 0; font-size: 0.94rem; font-weight: 800; color: var(--lp-text); display: flex; align-items: center; gap: 7px; min-width: 0; }
     .lp-card-title .material-icons { color: var(--lp-orange); font-size: 19px; }
 
     /* ==========================================
-       4. GRAFIK PER KEJADIAN PER BULAN (+ DROPDOWN RAPI)
+       4. GRAFIK PER KEJADIAN PER BULAN (ANTI-TABRAKAN RATA-RATA)
        ========================================== */
     .lp-trend-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .lp-trend-select {
@@ -463,50 +403,51 @@
       .lp-trend-controls { width: 100%; }
       .lp-trend-select { flex: 1 1 100%; max-width: none; }
     }
-    .lp-mode-tabs {
-      display: inline-flex; padding: 3px; border-radius: 10px;
-      background: #f1f5f9; border: 1px solid #e2e8f0; gap: 3px;
-    }
+    .lp-mode-tabs { display: inline-flex; padding: 3px; border-radius: 10px; background: #f1f5f9; border: 1px solid #e2e8f0; gap: 3px; }
     .lp-mode-tab {
       padding: 5px 11px; border-radius: 7px; border: none; background: transparent;
-      color: #475569; font-family: inherit; font-size: 0.75rem; font-weight: 700;
-      cursor: pointer; transition: all 0.16s ease;
+      color: #475569; font-family: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: all 0.16s ease;
     }
     .lp-mode-tab.active { background: #ffffff; color: var(--lp-orange-dark); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
 
-    .lp-inc-summary-strip {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px; margin-bottom: 12px;
-    }
+    .lp-inc-summary-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
     @media (max-width: 720px) { .lp-inc-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .lp-inc-stat {
-      padding: 9px 11px; border-radius: 11px; background: var(--lp-subtle);
-      border: 1px solid #e2e8f0; min-width: 0;
-    }
+    .lp-inc-stat { padding: 9px 11px; border-radius: 11px; background: var(--lp-subtle); border: 1px solid #e2e8f0; min-width: 0; }
     .lp-inc-stat-lbl { font-size: 0.67rem; font-weight: 700; color: var(--lp-muted); text-transform: uppercase; }
     .lp-inc-stat-val { font-size: 0.94rem; font-weight: 900; color: var(--lp-text); margin-top: 2px; font-variant-numeric: tabular-nums; }
 
     .lp-trend-tooltip {
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-      padding: 8px 12px; margin-bottom: 12px; border-radius: 10px;
-      background: #fff7ed; border: 1px solid #fed7aa;
-      font-size: 0.77rem; color: #7c2d12; line-height: 1.45;
+      padding: 8px 12px; margin-bottom: 10px; border-radius: 10px;
+      background: #fff7ed; border: 1px solid #fed7aa; font-size: 0.77rem; color: #7c2d12; line-height: 1.45;
     }
 
-    .lp-bar-chart-wrap { position: relative; padding-top: 10px; width: 100%; max-width: 100%; }
+    /* Baris Label Rata-Rata Terpisah di Atas Grafik (Zero Collision!) */
+    .lp-chart-meta-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 8px; padding: 0 2px;
+    }
+    .lp-chart-meta-hint { font-size: 0.71rem; color: var(--lp-muted); font-weight: 600; }
+    .lp-chart-avg-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 999px;
+      background: #f8fafc; border: 1px solid #cbd5e1;
+      font-size: 0.72rem; font-weight: 700; color: #334155;
+    }
+    .lp-avg-swatch {
+      width: 18px; height: 0; border-top: 2px dashed #64748b; display: inline-block;
+    }
+
+    .lp-bar-chart-wrap { position: relative; width: 100%; max-width: 100%; }
     .lp-avg-line {
       position: absolute; left: 0; right: 0;
-      border-top: 1.5px dashed rgba(100, 116, 139, 0.55); pointer-events: none; z-index: 1;
-    }
-    .lp-avg-tag {
-      position: absolute; right: 2px; top: -18px;
-      font-size: 0.65rem; font-weight: 700; color: #475569;
-      background: rgba(255, 255, 255, 0.92); padding: 1px 6px; border-radius: 999px; border: 1px solid #e2e8f0;
+      border-top: 1.5px dashed rgba(100, 116, 139, 0.52);
+      pointer-events: none; z-index: 1;
     }
     .lp-bar-grid {
       position: relative; z-index: 2;
       display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: 4px; align-items: end; height: 192px; padding-bottom: 2px; width: 100%;
+      gap: 4px; align-items: end; width: 100%;
     }
     .lp-bar-grid.yearly-grid {
       grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
@@ -514,18 +455,21 @@
     }
     .lp-b-col {
       display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-      height: 100%; gap: 4px; border: none; background: transparent; padding: 2px 0;
+      gap: 4px; border: none; background: transparent; padding: 4px 0;
       border-radius: 8px; cursor: pointer; font-family: inherit; min-width: 0;
       transition: background 0.16s ease;
     }
     .lp-b-col:hover { background: rgba(249, 115, 22, 0.07); }
     .lp-b-col.selected { background: rgba(249, 115, 22, 0.14); }
-    .lp-b-num { font-size: 0.68rem; font-weight: 800; color: #334155; font-variant-numeric: tabular-nums; min-height: 14px; line-height: 1; }
+    .lp-b-num {
+      height: 16px; line-height: 16px;
+      font-size: 0.68rem; font-weight: 800; color: #334155; font-variant-numeric: tabular-nums;
+    }
     .lp-b-col.selected .lp-b-num { color: var(--bar-col, #ea580c); }
     .lp-b-track {
-      width: 100%; max-width: 26px; flex: 1;
+      width: 100%; max-width: 26px; height: 144px; flex: 0 0 144px;
       display: flex; align-items: flex-end; justify-content: center;
-      background: #eef2f6; border-radius: 7px 7px 3px 3px; overflow: hidden;
+      background: rgba(226, 232, 240, 0.55); border-radius: 7px 7px 3px 3px; overflow: hidden;
     }
     .lp-b-fill {
       width: 100%; border-radius: 7px 7px 3px 3px;
@@ -534,93 +478,196 @@
       animation: lpGrowBar 0.62s var(--lp-ease) both;
     }
     @keyframes lpGrowBar { from { transform: scaleY(0.05); opacity: 0.3; } to { transform: scaleY(1); opacity: 1; } }
-    .lp-b-lbl { font-size: 0.65rem; font-weight: 700; color: var(--lp-muted); }
+    .lp-b-lbl { height: 16px; line-height: 16px; font-size: 0.65rem; font-weight: 700; color: var(--lp-muted); }
     .lp-b-col.selected .lp-b-lbl { color: var(--bar-col, #ea580c); font-weight: 800; }
 
     /* ==========================================
-       5. PANEL DAMPAK FISIK & DAMPAK MANUSIA + 3 KOLOM BAWAH
+       5. PANEL DAMPAK, PETA CHOROPLETH BANTUL (GEOJSON SVG), & 2 KOLOM BAWAH
        ========================================== */
-    .lp-impact-grid {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px; margin-bottom: 16px;
-    }
+    .lp-impact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
     @media (max-width: 860px) { .lp-impact-grid { grid-template-columns: minmax(0, 1fr); } }
 
     .lp-house-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: #eef2f6; margin: 10px 0 12px; gap: 2px; }
     .lp-house-seg { height: 100%; transition: width 0.7s var(--lp-ease); }
     .lp-impact-stats4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
     @media (max-width: 500px) { .lp-impact-stats4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .lp-imp-tile {
-      padding: 10px 9px; border-radius: 11px; background: var(--lp-subtle);
-      border: 1px solid #e2e8f0; border-left: 3.5px solid var(--imp-col, #2563eb);
-    }
+    .lp-imp-tile { padding: 10px 9px; border-radius: 11px; background: var(--lp-subtle); border: 1px solid #e2e8f0; border-left: 3.5px solid var(--imp-col, #2563eb); }
     .lp-imp-val { font-size: 1.12rem; font-weight: 900; color: var(--lp-text); line-height: 1.15; font-variant-numeric: tabular-nums; }
     .lp-imp-lbl { font-size: 0.68rem; font-weight: 700; color: var(--lp-muted); margin-top: 3px; }
 
     .lp-sector-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
     @media (max-width: 500px) { .lp-sector-pills { grid-template-columns: minmax(0, 1fr); } }
-    .lp-sector-pill {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 8px 10px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0;
-      font-size: 0.77rem; font-weight: 700; color: #334155;
-    }
+    .lp-sector-pill { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 0.77rem; font-weight: 700; color: #334155; }
     .lp-sector-pill strong { font-size: 0.9rem; color: var(--lp-text); font-variant-numeric: tabular-nums; }
 
-    .lp-charts-3col {
-      display: grid; grid-template-columns: minmax(250px, 0.9fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px;
+    /* Bento Peta Bantul GeoJSON + Peringkat Sebaran Kapanewon */
+    .lp-map-bento {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+      gap: 16px;
+      align-items: start;
     }
-    @media (max-width: 1024px) { .lp-charts-3col { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 720px) { .lp-charts-3col { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 900px) {
+      .lp-map-bento { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    }
+    .lp-bantul-map-panel {
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .lp-map-info-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      font-size: 0.77rem;
+      color: #334155;
+    }
+    .lp-map-svg-stage {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 250px;
+    }
+    .lp-bantul-svg {
+      width: 100%;
+      max-width: 520px;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+    .lp-map-poly {
+      cursor: pointer;
+      transition: fill 0.25s ease, opacity 0.2s ease, stroke-width 0.2s ease;
+    }
+    .lp-map-poly:hover {
+      stroke: #0f172a;
+      stroke-width: 2;
+      filter: brightness(0.95);
+    }
+    .lp-map-poly.is-active {
+      stroke: #0f172a;
+      stroke-width: 2.6;
+    }
+    .lp-map-poly.is-dim { opacity: 0.42; }
+    .lp-map-lbl {
+      pointer-events: none;
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .lp-map-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.7rem;
+      color: #475569;
+      padding-top: 2px;
+    }
+    .lp-map-scale {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 700;
+    }
+    .lp-scale-sw {
+      width: 16px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      display: inline-block;
+    }
+    .lp-map-source-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
 
-    .lp-donut-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    .lp-donut-svg-box { position: relative; width: 150px; height: 150px; }
+    .lp-kap-list-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .lp-kap-list-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--lp-text);
+    }
+
+    /* 2 Kolom Bawah (Donut Proporsi + Jenis Terbanyak) */
+    .lp-charts-2col {
+      display: grid;
+      grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.1fr);
+      gap: 14px;
+    }
+    @media (max-width: 820px) { .lp-charts-2col { grid-template-columns: minmax(0, 1fr); } }
+
+    .lp-donut-wrap { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
+    .lp-donut-svg-box { position: relative; width: 152px; height: 152px; flex-shrink: 0; }
     .lp-donut-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
     .lp-donut-seg { transition: stroke-dasharray 0.75s var(--lp-ease), stroke-dashoffset 0.75s var(--lp-ease); }
-    .lp-donut-center {
-      position: absolute; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; text-align: center; pointer-events: none;
-    }
-    .lp-donut-center-val { font-size: 1.48rem; font-weight: 900; color: var(--lp-text); line-height: 1; font-variant-numeric: tabular-nums; }
+    .lp-donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+    .lp-donut-center-val { font-size: 1.5rem; font-weight: 900; color: var(--lp-text); line-height: 1; font-variant-numeric: tabular-nums; }
     .lp-donut-center-lbl { font-size: 0.66rem; font-weight: 700; color: var(--lp-muted); margin-top: 3px; text-transform: uppercase; }
-    .lp-donut-legend { width: 100%; display: flex; flex-direction: column; gap: 7px; }
+    .lp-donut-legend { flex: 1 1 180px; display: flex; flex-direction: column; gap: 7px; }
     .lp-dleg-row {
       width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 7px 10px; border-radius: 10px; background: var(--lp-subtle);
-      border: 1.5px solid #eef2f6; font-family: inherit; font-size: 0.79rem;
+      padding: 8px 10px; border-radius: 10px; background: var(--lp-subtle);
+      border: 1.5px solid #eef2f6; font-family: inherit; font-size: 0.8rem;
     }
     .lp-dleg-left { display: flex; align-items: center; gap: 7px; font-weight: 700; color: #1e293b; }
     .lp-dleg-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
     .lp-dleg-val { font-weight: 800; color: var(--lp-text); font-variant-numeric: tabular-nums; }
 
-    .lp-hbar-list { display: flex; flex-direction: column; gap: 8px; }
-    .lp-hbar-row { display: flex; flex-direction: column; gap: 5px; }
+    .lp-hbar-list { display: flex; flex-direction: column; gap: 7px; }
+    .lp-hbar-row { display: flex; flex-direction: column; gap: 4px; }
     .lp-hbar-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.8rem; }
     .lp-hbar-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
-    .lp-rank-dot {
-      width: 20px; height: 20px; border-radius: 6px; background: #f1f5f9; color: #475569;
-      font-size: 0.68rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
+    .lp-rank-dot { width: 20px; height: 20px; border-radius: 6px; background: #f1f5f9; color: #475569; font-size: 0.68rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .lp-rank-dot.top3 { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
     .lp-hbar-name { font-weight: 700; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lp-hbar-val { font-weight: 800; color: var(--lp-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .lp-hbar-track { height: 8px; border-radius: 999px; background: #eef2f6; overflow: hidden; }
+    .lp-hbar-track { height: 7px; border-radius: 999px; background: #eef2f6; overflow: hidden; }
     .lp-hbar-fill { height: 100%; border-radius: 999px; transition: width 0.65s var(--lp-ease); }
 
-    /* Baris Cross-Filter Interaktif */
     .lp-dleg-row.is-clickable, .lp-hbar-row.is-clickable {
       cursor: pointer; border-radius: 10px;
       transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
-    .lp-hbar-row.is-clickable { padding: 6px 8px; margin: 0 -8px; border: 1.5px solid transparent; }
+    .lp-hbar-row.is-clickable { padding: 5px 8px; margin: 0 -8px; border: 1.5px solid transparent; }
     .lp-dleg-row.is-clickable:hover, .lp-hbar-row.is-clickable:hover { background: #fff7ed; border-color: #fed7aa; }
     .lp-dleg-row.is-active, .lp-hbar-row.is-active { background: #fff7ed; border-color: #f97316; }
     .lp-dleg-row.is-dim, .lp-hbar-row.is-dim { opacity: 0.48; }
 
     /* Footer */
-    .lp-footer {
-      background: var(--lp-navy-950); color: #94a3b8;
-      padding: 24px 0 calc(26px + env(safe-area-inset-bottom, 0px)); font-size: 0.8rem;
-    }
+    .lp-footer { background: var(--lp-navy-950); color: #94a3b8; padding: 24px 0 calc(26px + env(safe-area-inset-bottom, 0px)); font-size: 0.8rem; }
     .lp-footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 
     /* ==========================================
@@ -633,8 +680,7 @@
       background: linear-gradient(135deg, #0284c7, #1d4ed8); color: #ffffff;
       box-shadow: 0 10px 26px rgba(2, 132, 199, 0.44);
       cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-      font-family: inherit; font-size: 0.8rem; font-weight: 800;
-      transition: transform 0.16s var(--lp-ease);
+      font-family: inherit; font-size: 0.8rem; font-weight: 800; transition: transform 0.16s var(--lp-ease);
     }
     .a11y-fab:hover { transform: translateY(-2px); }
     .a11y-fab .material-icons { font-size: 22px; }
@@ -692,6 +738,7 @@
     body.a11y-high-contrast .lp-citizen-panel, body.a11y-high-contrast .lp-imp-tile, body.a11y-high-contrast .lp-inc-stat,
     body.a11y-high-contrast .lp-sector-pill, body.a11y-high-contrast .lp-dleg-row, body.a11y-high-contrast .lp-trend-tooltip,
     body.a11y-high-contrast .lp-active-filters, body.a11y-high-contrast .lp-af-chip,
+    body.a11y-high-contrast .lp-bantul-map-panel, body.a11y-high-contrast .lp-map-info-bar, body.a11y-high-contrast .lp-chart-avg-pill,
     body.a11y-high-contrast .a11y-panel, body.a11y-high-contrast .lp-modal {
       background: #000000 !important; color: #ffffff !important; border: 2px solid #facc15 !important; box-shadow: none !important;
     }
@@ -702,7 +749,7 @@
     body.a11y-high-contrast .lp-kpi-sub, body.a11y-high-contrast .lp-hbar-name, body.a11y-high-contrast .lp-hbar-val,
     body.a11y-high-contrast .lp-dleg-left, body.a11y-high-contrast .lp-dleg-val, body.a11y-high-contrast .lp-imp-lbl,
     body.a11y-high-contrast .lp-inc-stat-lbl, body.a11y-high-contrast .lp-b-num, body.a11y-high-contrast .lp-b-lbl,
-    body.a11y-high-contrast .a11y-toggle-row { color: #ffffff !important; background: #000000 !important; }
+    body.a11y-high-contrast .lp-kap-list-head, body.a11y-high-contrast .a11y-toggle-row { color: #ffffff !important; background: #000000 !important; }
     body.a11y-high-contrast select, body.a11y-high-contrast input, body.a11y-high-contrast textarea {
       background: #111111 !important; color: #facc15 !important; border: 2px solid #facc15 !important;
     }
@@ -752,11 +799,7 @@
     }
     .lp-input-dark::placeholder { color: #64748b; }
     .lp-input-dark:focus { border-color: #f97316; box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2); }
-    .lp-pwd-toggle {
-      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-      width: 32px; height: 32px; border: none; background: transparent; color: #94a3b8;
-      cursor: pointer; display: flex; align-items: center; justify-content: center;
-    }
+    .lp-pwd-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: none; background: transparent; color: #94a3b8; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .lp-login-opts { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; font-size: 0.79rem; }
     .lp-remember { display: inline-flex; align-items: center; gap: 6px; color: #cbd5e1; cursor: pointer; }
     .lp-remember input { width: 16px; height: 16px; accent-color: #f97316; }
@@ -794,16 +837,8 @@
     .lp-fg input:focus, .lp-fg select:focus, .lp-fg textarea:focus { border-color: var(--lp-orange); background: #ffffff; }
 
     .lembaga-picker-wrap { position: relative; }
-    .lembaga-picker-clear {
-      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-      width: 28px; height: 28px; border: none; background: transparent; color: #64748b;
-      cursor: pointer; display: flex; align-items: center; justify-content: center;
-    }
-    .lembaga-dropdown {
-      display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px);
-      max-height: 210px; overflow-y: auto; background: #ffffff;
-      border: 1px solid #cbd5e1; border-radius: 10px; z-index: 40; box-shadow: 0 12px 26px rgba(15, 23, 42, 0.16);
-    }
+    .lembaga-picker-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border: none; background: transparent; color: #64748b; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .lembaga-dropdown { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); max-height: 210px; overflow-y: auto; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; z-index: 40; box-shadow: 0 12px 26px rgba(15, 23, 42, 0.16); }
     .lembaga-dropdown.open { display: block; }
     .lembaga-dropdown-item { padding: 9px 11px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
     .lembaga-dropdown-item:hover { background: #fff7ed; }
@@ -848,6 +883,7 @@
         <button type="button" class="lp-nav-link-btn" onclick="scrollToSection('infografis')">Ringkasan</button>
         <button type="button" class="lp-nav-link-btn" onclick="scrollToSection('trenSection')">Grafik Kejadian</button>
         <button type="button" class="lp-nav-link-btn" onclick="scrollToSection('dampakSection')">Dampak</button>
+        <button type="button" class="lp-nav-link-btn" onclick="scrollToSection('sebaranSection')">Peta Sebaran</button>
       </nav>
 
       <button type="button" class="lp-nav-login-btn" id="openLoginNavBtn" onclick="openLoginModal()" aria-label="Masuk Khusus Petugas dan Relawan">
@@ -1029,7 +1065,7 @@
           </div>
         </div>
 
-        <!-- GRAFIK PER KEJADIAN PER BULAN (+ ANTAR TAHUN) -->
+        <!-- GRAFIK PER KEJADIAN PER BULAN (+ ANTAR TAHUN, ANTI-TABRAKAN RATA-RATA) -->
         <div class="lp-card lp-reveal" id="trenSection">
           <div class="lp-card-head">
             <h3 class="lp-card-title">
@@ -1050,7 +1086,7 @@
           <div class="lp-inc-summary-strip" id="pubIncSummaryStrip"></div>
 
           <div class="lp-trend-tooltip" id="pubTrendTooltip">
-            <span>Ketuk salah satu batang bulan/tahun untuk memfilter seluruh bagian infografis (ketuk lagi untuk menampilkan semua).</span>
+            <span>Ketuk salah satu batang bulan/tahun untuk memfilter seluruh bagian infografis.</span>
           </div>
 
           <div id="pubPerIncidentChart"><div class="lp-skeleton"></div></div>
@@ -1075,8 +1111,52 @@
           </div>
         </div>
 
-        <!-- 3 KOLOM: DONUT PROPORSI + TOP JENIS + SEBARAN KAPANEWON -->
-        <div class="lp-charts-3col lp-reveal">
+        <!-- PETA SEBARAN 17 KAPANEWON BANTUL (GEOJSON SVG CHOROPLETH) + DAFTAR PERINGKAT -->
+        <div class="lp-card lp-reveal" id="sebaranSection">
+          <div class="lp-card-head">
+            <h3 class="lp-card-title">
+              <span class="material-icons" aria-hidden="true">map</span>
+              <span>Peta &amp; Sebaran 17 Kapanewon Kabupaten Bantul</span>
+            </h3>
+            <span class="lp-map-source-tag" id="pubMapModeTag">Memuat Peta...</span>
+          </div>
+
+          <div class="lp-map-bento">
+            <!-- Kiri: Peta Choropleth Bantul (GeoJSON SVG Murni) -->
+            <div class="lp-bantul-map-panel">
+              <div class="lp-map-info-bar" id="pubMapInfoBar">
+                <span>Ketuk wilayah Kapanewon pada peta untuk memfilter seluruh infografis.</span>
+              </div>
+              <div class="lp-map-svg-stage" id="pubBantulMapStage">
+                <div class="lp-skeleton" style="width:100%;height:240px;"></div>
+              </div>
+              <div class="lp-map-legend">
+                <span class="lp-map-scale">
+                  <span>0</span>
+                  <span class="lp-scale-sw" style="background:#e2e8f0;" title="0 kejadian"></span>
+                  <span class="lp-scale-sw" style="background:#fed7aa;" title="Rendah"></span>
+                  <span class="lp-scale-sw" style="background:#fb923c;" title="Sedang"></span>
+                  <span class="lp-scale-sw" style="background:#ea580c;" title="Tinggi"></span>
+                  <span class="lp-scale-sw" style="background:#b91c1c;" title="Tertinggi"></span>
+                  <span>Tertinggi</span>
+                </span>
+                <span style="font-size:0.69rem;color:#64748b;">Klik wilayah untuk Cross-Filter</span>
+              </div>
+            </div>
+
+            <!-- Kanan: Peringkat Sebaran Kapanewon (Sinkron 2 Arah dengan Peta) -->
+            <div class="lp-kap-list-panel">
+              <div class="lp-kap-list-head">
+                <span id="pubKapListTitle">Peringkat Sebaran per Kapanewon</span>
+                <button type="button" id="pubToggleAllKapBtn" style="border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:7px;padding:3px 9px;font-size:0.72rem;font-weight:700;cursor:pointer;">Lihat Semua</button>
+              </div>
+              <div id="pubTopKapChart"><div class="lp-skeleton"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2 KOLOM BAWAH: DONUT PROPORSI + JENIS KEJADIAN TERBANYAK -->
+        <div class="lp-charts-2col lp-reveal">
           <div class="lp-card" style="margin-bottom:0;">
             <div class="lp-card-head">
               <h3 class="lp-card-title"><span class="material-icons" aria-hidden="true">donut_large</span>Proporsi Kategori</h3>
@@ -1087,18 +1167,10 @@
 
           <div class="lp-card" style="margin-bottom:0;">
             <div class="lp-card-head">
-              <h3 class="lp-card-title"><span class="material-icons" aria-hidden="true">category</span>Jenis Terbanyak</h3>
+              <h3 class="lp-card-title"><span class="material-icons" aria-hidden="true">category</span>Jenis Kejadian Terbanyak</h3>
               <span style="font-size:0.73rem;color:#64748b;" id="pubJenisSubLbl">-</span>
             </div>
             <div id="pubTopJenisChart"><div class="lp-skeleton"></div></div>
-          </div>
-
-          <div class="lp-card" style="margin-bottom:0;">
-            <div class="lp-card-head">
-              <h3 class="lp-card-title"><span class="material-icons" aria-hidden="true">map</span>Sebaran Kapanewon</h3>
-              <button type="button" id="pubToggleAllKapBtn" style="border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:7px;padding:3px 9px;font-size:0.72rem;font-weight:700;cursor:pointer;">Semua</button>
-            </div>
-            <div id="pubTopKapChart"><div class="lp-skeleton"></div></div>
           </div>
         </div>
       </div>
@@ -1327,7 +1399,7 @@
   <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite"><div class="loading-spinner"></div><div class="loading-text">Memproses...</div></div>
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <!-- === TEMPEL BAGIAN 2 DARI 2 LOGIN.HTML v7 TEPAT DI BAWAH BARIS INI === -->
+  <!-- === TEMPEL BAGIAN 2 DARI 2 LOGIN.HTML v8 TEPAT DI BAWAH BARIS INI === -->
   <script>
     var WEB_APP_URL = '<?= webAppUrl ?>';
     var PUB_CACHE_KEY = 'mrantasi_pub_infografis_v5';
@@ -1350,6 +1422,41 @@
     var trendViewMode = 'bulanan'; // 'bulanan' | 'tahunan'
     var selectedIncidentKey = 'all';
     var lastIncidentChartModel = null;
+
+    // State Peta Choropleth Bantul (GeoJSON SVG + Fallback Skematik 17 Kapanewon)
+    var bantulGeoJsonFeatures = null; // Array { name, paths:[], cx, cy }
+    var bantulGeoJsonLoaded = false;
+    var bantulGeoJsonLoading = false;
+    var lastKapAggMap = {};
+    var lastKapActiveVal = 'all';
+    var lastKapTotalKej = 0;
+
+    var BANTUL_17_KAPANEWON = [
+      'Bambanglipuro', 'Banguntapan', 'Bantul', 'Dlingo', 'Imogiri', 'Jetis',
+      'Kasihan', 'Kretek', 'Pajangan', 'Pandak', 'Piyungan', 'Pleret',
+      'Pundong', 'Sanden', 'Sedayu', 'Sewon', 'Srandakan'
+    ];
+
+    // Posisi Geografis 17 Kapanewon Bantul (fallback ringan jika bantul-kapanewon.json belum diunggah)
+    var BANTUL_SCHEMATIC_TILES = [
+      { name: 'Sedayu',        short: 'Sedayu',   col: 0, row: 0 },
+      { name: 'Kasihan',       short: 'Kasihan',  col: 1, row: 0 },
+      { name: 'Sewon',         short: 'Sewon',    col: 2, row: 0 },
+      { name: 'Banguntapan',   short: 'B.tapan',  col: 3, row: 0 },
+      { name: 'Piyungan',      short: 'Piyungan', col: 4, row: 0 },
+      { name: 'Pajangan',      short: 'Pajangan', col: 0, row: 1 },
+      { name: 'Bantul',        short: 'Bantul',   col: 1, row: 1 },
+      { name: 'Jetis',         short: 'Jetis',    col: 2, row: 1 },
+      { name: 'Pleret',        short: 'Pleret',   col: 3, row: 1 },
+      { name: 'Dlingo',        short: 'Dlingo',   col: 4, row: 1 },
+      { name: 'Pandak',        short: 'Pandak',   col: 0, row: 2 },
+      { name: 'Bambanglipuro', short: 'B.lipuro', col: 1, row: 2 },
+      { name: 'Pundong',       short: 'Pundong',  col: 2, row: 2 },
+      { name: 'Imogiri',       short: 'Imogiri',  col: 3, row: 2 },
+      { name: 'Srandakan',     short: 'Srandakan',col: 0, row: 3 },
+      { name: 'Sanden',        short: 'Sanden',   col: 1, row: 3 },
+      { name: 'Kretek',        short: 'Kretek',   col: 2, row: 3 }
+    ];
 
     var INC_PALETTE = [
       { main: '#ea580c', light: '#fb923c' },
@@ -1774,17 +1881,336 @@
       if (toggleKapBtn) {
         toggleKapBtn.addEventListener('click', function() {
           showAllPubKap = !showAllPubKap;
-          this.textContent = showAllPubKap ? 'Ringkas' : 'Semua';
+          this.textContent = showAllPubKap ? 'Ringkas' : 'Lihat Semua';
           renderPublicInfografis();
         });
       }
 
       initAngLembagaSearchPicker();
+      loadBantulGeoJson();
       loadPublicInfografis();
     });
 
     // ============================================
-    // 4. ENGINE INFOGRAFIS TERVALIDASI v7 (CROSS-FILTERING + WHITELIST LAIN-LAIN)
+    // 4. ENGINE PETA CHOROPLETH BANTUL (GEOJSON SVG MURNI + FALLBACK SKEMATIK)
+    // ============================================
+    function normalizeKapName(raw) {
+      var clean = String(raw || '').trim()
+        .replace(/^(kapanewon|kecamatan|kap\.?|kec\.?)\s+/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      var low = clean.toLowerCase();
+      for (var i = 0; i < BANTUL_17_KAPANEWON.length; i++) {
+        if (BANTUL_17_KAPANEWON[i].toLowerCase() === low) return BANTUL_17_KAPANEWON[i];
+      }
+      return clean;
+    }
+
+    function extractKapNameFromProps(props) {
+      if (!props || typeof props !== 'object') return '';
+      var keys = [
+        'kapanewon', 'KAPANEWON', 'kecamatan', 'KECAMATAN',
+        'NAMOBJ', 'namobj', 'WADMKC', 'wadmkc', 'NAME_3', 'name_3',
+        'nama', 'NAMA', 'name', 'NAME', 'district', 'DISTRICT', 'nm_kecamatan'
+      ];
+      for (var i = 0; i < keys.length; i++) {
+        if (props[keys[i]]) return normalizeKapName(props[keys[i]]);
+      }
+      return '';
+    }
+
+    function compileGeoJsonToSvgFeatures(geojson) {
+      if (!geojson || !Array.isArray(geojson.features) || geojson.features.length === 0) return null;
+
+      var minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+      var scanRing = function(ring) {
+        if (!Array.isArray(ring)) return;
+        for (var i = 0; i < ring.length; i++) {
+          var pt = ring[i];
+          if (!Array.isArray(pt) || pt.length < 2) continue;
+          var lon = Number(pt[0]), lat = Number(pt[1]);
+          if (isNaN(lon) || isNaN(lat)) continue;
+          if (lon < minLon) minLon = lon;
+          if (lon > maxLon) maxLon = lon;
+          if (lat < minLat) minLat = lat;
+          if (lat > maxLat) maxLat = lat;
+        }
+      };
+
+      geojson.features.forEach(function(f) {
+        var g = f && f.geometry;
+        if (!g || !g.coordinates) return;
+        if (g.type === 'Polygon') {
+          g.coordinates.forEach(scanRing);
+        } else if (g.type === 'MultiPolygon') {
+          g.coordinates.forEach(function(poly) { if (Array.isArray(poly)) poly.forEach(scanRing); });
+        }
+      });
+
+      if (!isFinite(minLon) || !isFinite(maxLon) || maxLon <= minLon || maxLat <= minLat) return null;
+
+      var W = 520, H = 420, pad = 18;
+      var midLatRad = ((minLat + maxLat) / 2) * (Math.PI / 180);
+      var cosLat = Math.cos(midLatRad) || 1;
+      var geoW = (maxLon - minLon) * cosLat;
+      var geoH = (maxLat - minLat);
+      var scale = Math.min((W - pad * 2) / geoW, (H - pad * 2) / geoH);
+      var offsetX = (W - geoW * scale) / 2;
+      var offsetY = (H - geoH * scale) / 2;
+
+      var projectPt = function(lon, lat) {
+        return [
+          offsetX + (lon - minLon) * cosLat * scale,
+          offsetY + (maxLat - lat) * scale
+        ];
+      };
+
+      var buildRingPath = function(ring) {
+        if (!Array.isArray(ring) || ring.length < 3) return { d: '', area: 0, cx: 0, cy: 0 };
+        var pts = [];
+        var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (var i = 0; i < ring.length; i++) {
+          var c = ring[i];
+          if (!Array.isArray(c) || c.length < 2) continue;
+          var p = projectPt(Number(c[0]), Number(c[1]));
+          pts.push(p);
+          if (p[0] < minX) minX = p[0];
+          if (p[0] > maxX) maxX = p[0];
+          if (p[1] < minY) minY = p[1];
+          if (p[1] > maxY) maxY = p[1];
+        }
+        if (pts.length < 3) return { d: '', area: 0, cx: 0, cy: 0 };
+        var d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
+        for (var k = 1; k < pts.length; k++) {
+          d += 'L' + pts[k][0].toFixed(1) + ',' + pts[k][1].toFixed(1);
+        }
+        d += 'Z';
+        var area = Math.abs((maxX - minX) * (maxY - minY));
+        return { d: d, area: area, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+      };
+
+      var compiledByKap = {};
+      geojson.features.forEach(function(f) {
+        var g = f && f.geometry;
+        if (!g || !g.coordinates) return;
+        var kapName = extractKapNameFromProps(f.properties);
+        if (!kapName) return;
+
+        var rings = [];
+        if (g.type === 'Polygon') {
+          g.coordinates.forEach(function(r) { rings.push(r); });
+        } else if (g.type === 'MultiPolygon') {
+          g.coordinates.forEach(function(poly) {
+            if (Array.isArray(poly)) poly.forEach(function(r) { rings.push(r); });
+          });
+        }
+
+        if (!compiledByKap[kapName]) {
+          compiledByKap[kapName] = { name: kapName, dList: [], bestArea: -1, cx: W / 2, cy: H / 2 };
+        }
+        var rec = compiledByKap[kapName];
+        rings.forEach(function(r) {
+          var res = buildRingPath(r);
+          if (res.d) {
+            rec.dList.push(res.d);
+            if (res.area > rec.bestArea) {
+              rec.bestArea = res.area;
+              rec.cx = res.cx;
+              rec.cy = res.cy;
+            }
+          }
+        });
+      });
+
+      var list = Object.keys(compiledByKap).map(function(k) {
+        return {
+          name: compiledByKap[k].name,
+          d: compiledByKap[k].dList.join(' '),
+          cx: compiledByKap[k].cx,
+          cy: compiledByKap[k].cy
+        };
+      });
+      return list.length > 0 ? { width: W, height: H, features: list } : null;
+    }
+
+    function loadBantulGeoJson() {
+      if (bantulGeoJsonLoaded || bantulGeoJsonLoading) return;
+      if (window.BANTUL_GEOJSON && Array.isArray(window.BANTUL_GEOJSON.features)) {
+        bantulGeoJsonFeatures = compileGeoJsonToSvgFeatures(window.BANTUL_GEOJSON);
+        bantulGeoJsonLoaded = true;
+        renderBantulChoroplethMap(lastKapAggMap, lastKapActiveVal, lastKapTotalKej);
+        return;
+      }
+
+      bantulGeoJsonLoading = true;
+      var pubBase = (window.MRANTASI_CONFIG && window.MRANTASI_CONFIG.PUBLIC_WEB_URL)
+        ? String(window.MRANTASI_CONFIG.PUBLIC_WEB_URL).replace(/\/+$/, '')
+        : 'https://mrantasi.my.id';
+
+      var candidates = [
+        'data/bantul-kapanewon.json',
+        './data/bantul-kapanewon.json',
+        'bantul-kapanewon.json',
+        pubBase + '/data/bantul-kapanewon.json'
+      ];
+
+      var tryNext = function(idx) {
+        if (idx >= candidates.length) {
+          bantulGeoJsonLoading = false;
+          bantulGeoJsonLoaded = true;
+          renderBantulChoroplethMap(lastKapAggMap, lastKapActiveVal, lastKapTotalKej);
+          return;
+        }
+        fetch(candidates[idx], { cache: 'force-cache' })
+          .then(function(r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function(json) {
+            var compiled = compileGeoJsonToSvgFeatures(json);
+            if (!compiled) throw new Error('GeoJSON tidak valid');
+            bantulGeoJsonFeatures = compiled;
+            bantulGeoJsonLoading = false;
+            bantulGeoJsonLoaded = true;
+            renderBantulChoroplethMap(lastKapAggMap, lastKapActiveVal, lastKapTotalKej);
+          })
+          .catch(function() {
+            tryNext(idx + 1);
+          });
+      };
+
+      tryNext(0);
+    }
+
+    function getChoroplethColor(val, maxVal) {
+      if (!val || val <= 0) return { fill: '#e2e8f0', text: '#475569' };
+      var ratio = maxVal > 0 ? (val / maxVal) : 0;
+      if (ratio <= 0.25) return { fill: '#fed7aa', text: '#7c2d12' };
+      if (ratio <= 0.50) return { fill: '#fb923c', text: '#431407' };
+      if (ratio <= 0.75) return { fill: '#ea580c', text: '#ffffff' };
+      return { fill: '#b91c1c', text: '#ffffff' };
+    }
+
+    function updateMapInfoBar(kapName) {
+      var bar = document.getElementById('pubMapInfoBar');
+      if (!bar) return;
+      if (!kapName || kapName === 'all') {
+        var topKap = '';
+        var topVal = 0;
+        Object.keys(lastKapAggMap).forEach(function(k) {
+          if (lastKapAggMap[k] > topVal) { topVal = lastKapAggMap[k]; topKap = k; }
+        });
+        bar.innerHTML = topKap
+          ? '<span>Tertinggi: <strong>Kap. ' + escapeHtml(topKap) + '</strong> (' + fmtInt(topVal) + ' kejadian)</span><span style="color:#64748b;">Ketuk wilayah untuk filter</span>'
+          : '<span>Belum ada kejadian tervalidasi pada filter terpilih.</span>';
+        return;
+      }
+      var cnt = lastKapAggMap[kapName] || 0;
+      var pct = lastKapTotalKej > 0 ? Math.round((cnt / lastKapTotalKej) * 100) : 0;
+      var isSelected = (lastKapActiveVal === kapName);
+      bar.innerHTML =
+        '<span><strong>Kapanewon ' + escapeHtml(kapName) + ':</strong> ' + fmtInt(cnt) + ' kejadian (' + pct + '%)</span>' +
+        '<span style="color:#ea580c;font-weight:700;">' + (isSelected ? 'Sedang terfilter (ketuk lagi untuk reset)' : 'Ketuk untuk filter') + '</span>';
+    }
+
+    function renderBantulChoroplethMap(kapAgg, activeKapVal, totalKej) {
+      lastKapAggMap = kapAgg || {};
+      lastKapActiveVal = activeKapVal || 'all';
+      lastKapTotalKej = Number(totalKej) || 0;
+
+      var stage = document.getElementById('pubBantulMapStage');
+      var modeTag = document.getElementById('pubMapModeTag');
+      if (!stage) return;
+
+      var maxVal = 0;
+      Object.keys(lastKapAggMap).forEach(function(k) {
+        if (lastKapAggMap[k] > maxVal) maxVal = lastKapAggMap[k];
+      });
+
+      updateMapInfoBar(lastKapActiveVal);
+
+      // Mode 1: Peta Poligon Presisi dari file GeoJSON Bantul
+      if (bantulGeoJsonFeatures && bantulGeoJsonFeatures.features && bantulGeoJsonFeatures.features.length > 0) {
+        if (modeTag) modeTag.textContent = 'Peta GeoJSON Bantul';
+        var W = bantulGeoJsonFeatures.width;
+        var H = bantulGeoJsonFeatures.height;
+        var polys = '';
+        var labels = '';
+
+        bantulGeoJsonFeatures.features.forEach(function(f) {
+          var cnt = lastKapAggMap[f.name] || 0;
+          var col = getChoroplethColor(cnt, maxVal);
+          var isAct = (lastKapActiveVal !== 'all' && lastKapActiveVal === f.name);
+          var isDim = (lastKapActiveVal !== 'all' && lastKapActiveVal !== f.name);
+          var cls = 'lp-map-poly' + (isAct ? ' is-active' : (isDim ? ' is-dim' : ''));
+          var shortLbl = f.name === 'Bambanglipuro' ? 'B.lipuro' : (f.name === 'Banguntapan' ? 'B.tapan' : f.name);
+
+          polys +=
+            '<path class="' + cls + '" d="' + f.d + '" fill="' + col.fill + '" stroke="#ffffff" stroke-width="1.3" ' +
+              'tabindex="0" role="button" aria-label="Kapanewon ' + escapeHtml(f.name) + ': ' + cnt + ' kejadian" ' +
+              'onmouseenter="updateMapInfoBar(\'' + escapeJs(f.name) + '\')" ' +
+              'onmouseleave="updateMapInfoBar(lastKapActiveVal)" ' +
+              'onclick="setCrossFilter(\'kap\',\'' + escapeJs(f.name) + '\',true)" ' +
+              'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();setCrossFilter(\'kap\',\'' + escapeJs(f.name) + '\',true);}">' +
+              '<title>Kapanewon ' + escapeHtml(f.name) + ': ' + fmtInt(cnt) + ' kejadian</title>' +
+            '</path>';
+
+          labels +=
+            '<text class="lp-map-lbl" x="' + f.cx.toFixed(1) + '" y="' + (f.cy - 4).toFixed(1) + '" font-size="9.5" fill="' + col.text + '">' + escapeHtml(shortLbl) + '</text>' +
+            '<text class="lp-map-lbl" x="' + f.cx.toFixed(1) + '" y="' + (f.cy + 7.5).toFixed(1) + '" font-size="9.5" fill="' + col.text + '">' + fmtInt(cnt) + '</text>';
+        });
+
+        stage.innerHTML =
+          '<svg class="lp-bantul-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Peta sebaran kejadian 17 Kapanewon Kabupaten Bantul">' +
+            polys + labels +
+          '</svg>';
+        return;
+      }
+
+      // Mode 2: Fallback Peta Skematik Geografis 17 Kapanewon (tampil instan jika file JSON belum diunggah)
+      if (modeTag) modeTag.textContent = 'Peta 17 Kapanewon';
+      var cellW = 94, cellH = 62, gap = 7, padX = 12, padY = 12;
+      var sW = padX * 2 + 5 * cellW + 4 * gap;
+      var sH = padY * 2 + 4 * cellH + 3 * gap;
+
+      var tilesSvg = BANTUL_SCHEMATIC_TILES.map(function(t) {
+        var x = padX + t.col * (cellW + gap);
+        var y = padY + t.row * (cellH + gap);
+        var cnt = lastKapAggMap[t.name] || 0;
+        var col = getChoroplethColor(cnt, maxVal);
+        var isAct = (lastKapActiveVal !== 'all' && lastKapActiveVal === t.name);
+        var isDim = (lastKapActiveVal !== 'all' && lastKapActiveVal !== t.name);
+        var cls = 'lp-map-poly' + (isAct ? ' is-active' : (isDim ? ' is-dim' : ''));
+        return (
+          '<g>' +
+            '<rect class="' + cls + '" x="' + x + '" y="' + y + '" width="' + cellW + '" height="' + cellH + '" rx="11" fill="' + col.fill + '" stroke="#ffffff" stroke-width="1.5" ' +
+              'tabindex="0" role="button" aria-label="Kapanewon ' + escapeHtml(t.name) + ': ' + cnt + ' kejadian" ' +
+              'onmouseenter="updateMapInfoBar(\'' + escapeJs(t.name) + '\')" ' +
+              'onmouseleave="updateMapInfoBar(lastKapActiveVal)" ' +
+              'onclick="setCrossFilter(\'kap\',\'' + escapeJs(t.name) + '\',true)" ' +
+              'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();setCrossFilter(\'kap\',\'' + escapeJs(t.name) + '\',true);}">' +
+              '<title>Kapanewon ' + escapeHtml(t.name) + ': ' + fmtInt(cnt) + ' kejadian</title>' +
+            '</rect>' +
+            '<text class="lp-map-lbl" x="' + (x + cellW / 2) + '" y="' + (y + 23) + '" font-size="11.5" fill="' + col.text + '">' + escapeHtml(t.short) + '</text>' +
+            '<text class="lp-map-lbl" x="' + (x + cellW / 2) + '" y="' + (y + 42) + '" font-size="13.5" fill="' + col.text + '">' + fmtInt(cnt) + '</text>' +
+          '</g>'
+        );
+      }).join('');
+
+      var compassSvg =
+        '<g opacity="0.62" style="pointer-events:none;">' +
+          '<text x="' + (sW - 60) + '" y="' + (sH - 36) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#64748b">U ↑</text>' +
+          '<text x="' + (sW - 60) + '" y="' + (sH - 20) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64748b">Samudra Hindia</text>' +
+        '</g>';
+
+      stage.innerHTML =
+        '<svg class="lp-bantul-svg" viewBox="0 0 ' + sW + ' ' + sH + '" role="img" aria-label="Peta geografis 17 Kapanewon Kabupaten Bantul">' +
+          tilesSvg + compassSvg +
+        '</svg>';
+    }
+
+    // ============================================
+    // 5. ENGINE INFOGRAFIS TERVALIDASI v8 (CROSS-FILTERING + WHITELIST LAIN-LAIN)
     // ============================================
     function normalizePublicJenisName(rawName) {
       var s = String(rawName || '').trim();
@@ -1838,7 +2264,7 @@
       showAllPubKap = false;
       setTrendViewMode('bulanan', true);
       var tBtn = document.getElementById('pubToggleAllKapBtn');
-      if (tBtn) tBtn.textContent = 'Semua';
+      if (tBtn) tBtn.textContent = 'Lihat Semua';
       renderPublicInfografis();
     }
 
@@ -1915,9 +2341,13 @@
 
       var kapSel = document.getElementById('pubFilterKap');
       if (kapSel) {
-        var kaps = (Array.isArray(data.kapDict) ? data.kapDict.slice() : []).sort(function(a, b) {
-          return String(a).localeCompare(String(b), 'id');
+        var mergedKaps = {};
+        BANTUL_17_KAPANEWON.forEach(function(k) { mergedKaps[k] = true; });
+        (Array.isArray(data.kapDict) ? data.kapDict : []).forEach(function(k) {
+          var nk = normalizeKapName(k);
+          if (nk) mergedKaps[nk] = true;
         });
+        var kaps = Object.keys(mergedKaps).sort(function(a, b) { return a.localeCompare(b, 'id'); });
         kapSel.innerHTML = '<option value="all">Semua 17 Kapanewon</option>' +
           kaps.map(function(k) { return '<option value="' + escapeHtml(k) + '">' + escapeHtml(k) + '</option>'; }).join('');
         if (prevKap && (prevKap === 'all' || kaps.indexOf(prevKap) > -1)) {
@@ -2014,7 +2444,7 @@
       cube.forEach(function(row) {
         var y = String(row[0]);
         var rc = String(row[2] || 'B');
-        var kName = row[4] >= 0 ? (kapDict[row[4]] || '') : '';
+        var kName = row[4] >= 0 ? normalizeKapName(kapDict[row[4]] || '') : '';
         if (yearVal !== 'all' && y !== yearVal) return;
         if (!passRumpunFilter(rc, rumpunVal)) return;
         if (kapVal !== 'all' && kName !== kapVal) return;
@@ -2045,6 +2475,7 @@
       var donutSeg = { B: 0, K: 0, R: 0, dibi: 0 };
       var jenisAgg = {};
       var kapAgg = {};
+      var kapTotalAllKaps = 0;
 
       var prevYearKej = 0;
       var targetPrevYr = (yearVal !== 'all') ? String(parseInt(yearVal, 10) - 1) : '';
@@ -2063,7 +2494,7 @@
         var m = Number(row[1]) || 1;
         var rc = String(row[2] || 'B');
         var jNorm = normalizePublicJenisName(jenisDict[row[3]]);
-        var kName = row[4] >= 0 ? (kapDict[row[4]] || '') : '';
+        var kName = row[4] >= 0 ? normalizeKapName(kapDict[row[4]] || '') : '';
         var kej = Number(row[5]) || 0;
 
         var okYear = (yearVal === 'all' || y === yearVal);
@@ -2092,8 +2523,10 @@
           jenisAgg[jNorm] = (jenisAgg[jNorm] || 0) + kej;
         }
 
+        // Peta & Daftar Kapanewon mengikuti Tahun + Bulan + Kategori + Jenis (tetap menampilkan 17 wilayah agar bisa klik silang)
         if (okYear && okMonth && okRumpun && okJenis && kName) {
           kapAgg[kName] = (kapAgg[kName] || 0) + kej;
+          kapTotalAllKaps += kej;
         }
 
         if (okYear && okMonth && okRumpun && okJenis && okKap) {
@@ -2126,6 +2559,7 @@
       if (kapVal !== 'all') periodParts.push('Kap. ' + kapVal);
       var periodTxt = periodParts.join(' • ');
 
+      // 1. Update 4 KPI Cards
       animateCount('kpiTotalKejadian', agg.kej, fmtInt);
       var yoyEl = document.getElementById('kpiYoyDelta');
       if (yoyEl) {
@@ -2149,6 +2583,7 @@
       document.getElementById('kpiTotalKerugian').textContent = fmtCompactRp(agg.kerugian);
       document.getElementById('kpiKerugianSub').textContent = agg.kerugian > 0 ? ('Rp ' + fmtInt(agg.kerugian)) : 'Belum ada taksiran kerugian tercatat';
 
+      // 2. Grafik per Kejadian per Bulan / Antar Tahun (Anti-Tabrakan Garis & Label Rata-Rata)
       var typeIdx = orderedDropdownTypes.indexOf(jenisVal);
       var pal = (jenisVal === 'all') ? INC_PALETTE[0] : INC_PALETTE[(typeIdx + 1) % INC_PALETTE.length];
       renderPerIncidentChartUI({
@@ -2163,8 +2598,22 @@
         palette: pal
       });
 
+      // 3. Panel Dampak Fisik & Manusia
       renderImpactPanels(agg, totRumah, totKorban);
 
+      // 4. Peta Choropleth Bantul + Daftar Peringkat Kapanewon (Sinkron 2 Arah)
+      renderBantulChoroplethMap(kapAgg, kapVal, kapTotalAllKaps);
+
+      var kapList = Object.keys(kapAgg)
+        .map(function(k) { return { name: k, val: kapAgg[k] }; })
+        .sort(function(a, b) { return (b.val - a.val) || a.name.localeCompare(b.name, 'id'); });
+      var toggleBtn = document.getElementById('pubToggleAllKapBtn');
+      if (toggleBtn) toggleBtn.style.display = kapList.length > 8 ? 'inline-block' : 'none';
+      var kapTitleEl = document.getElementById('pubKapListTitle');
+      if (kapTitleEl) kapTitleEl.textContent = 'Peringkat Kapanewon (' + kapList.length + ' wilayah terdampak)';
+      renderHBarList('pubTopKapChart', showAllPubKap ? kapList : kapList.slice(0, 8), 'linear-gradient(90deg,#fb923c,#ea580c)', 'Belum ada sebaran wilayah.', 'kap', kapVal);
+
+      // 5. Donut Proporsi & Jenis Terbanyak
       var dibiEl = document.getElementById('segDibiBadge');
       if (dibiEl) dibiEl.textContent = 'DIBI: ' + fmtInt(agg.dibi);
       renderDonutChart(donutSeg.B, donutSeg.K, donutSeg.R, rumpunVal);
@@ -2177,14 +2626,7 @@
           return (b.val - a.val) || a.name.localeCompare(b.name, 'id');
         });
       document.getElementById('pubJenisSubLbl').textContent = jenisList.length + ' jenis • ketuk untuk filter';
-      renderHBarList('pubTopJenisChart', jenisList.slice(0, 8), 'linear-gradient(90deg,#fb923c,#ea580c)', 'Belum ada kejadian tervalidasi.', 'jenis', jenisVal);
-
-      var kapList = Object.keys(kapAgg)
-        .map(function(k) { return { name: k, val: kapAgg[k] }; })
-        .sort(function(a, b) { return (b.val - a.val) || a.name.localeCompare(b.name, 'id'); });
-      var toggleBtn = document.getElementById('pubToggleAllKapBtn');
-      if (toggleBtn) toggleBtn.style.display = kapList.length > 8 ? 'inline-block' : 'none';
-      renderHBarList('pubTopKapChart', showAllPubKap ? kapList : kapList.slice(0, 8), 'linear-gradient(90deg,#3b82f6,#1d4ed8)', 'Belum ada sebaran wilayah.', 'kap', kapVal);
+      renderHBarList('pubTopJenisChart', jenisList.slice(0, 8), 'linear-gradient(90deg,#3b82f6,#1d4ed8)', 'Belum ada kejadian tervalidasi.', 'jenis', jenisVal);
 
       lastRenderedSummary = {
         periodTxt: periodTxt,
@@ -2278,9 +2720,13 @@
           '<span>Rumah: <strong>' + fmtInt(fs.rumah) + '</strong> • Obyek: <strong>' + fmtInt(fs.obyek) + '</strong> • Warga: <strong>' + fmtInt(fs.kk) + ' KK</strong> • Kerugian: <strong>' + fmtCompactRp(fs.kerugian) + '</strong></span>';
       }
 
+      // Garis putus-putus dikunci persis pada rentang area track (24px s/d 168px dari bawah)
+      // Label "Rata-rata" ditempatkan rapi di baris atas tersendiri (.lp-chart-meta-row) agar 0% tabrakan
       var safeMax = maxVal > 0 ? maxVal : 1;
       var trackPx = 144;
-      var avgBottomPx = 25 + Math.round((avgVal / safeMax) * trackPx);
+      var trackBaseFromBottom = 24; // 4px padding-bottom + 16px label + 4px gap
+      var avgOffset = Math.min(trackPx - 2, Math.max(2, Math.round((avgVal / safeMax) * trackPx)));
+      var avgBottomPx = trackBaseFromBottom + avgOffset;
       var avgLabel = (avgVal >= 10 ? Math.round(avgVal) : avgVal.toFixed(1).replace('.', ',')) + (m.isYearly ? ' / thn' : ' / bln');
 
       var barsHtml = slots.map(function(s, idx) {
@@ -2291,7 +2737,7 @@
         return (
           '<button type="button" class="lp-b-col' + (isSel ? ' selected' : '') + '" style="--bar-col:' + pal.main + ';--bar-col-light:' + pal.light + ';' + (isDim ? 'opacity:0.38;' : '') + '" onclick="onClickTrendBar(' + idx + ')" aria-pressed="' + (isSel ? 'true' : 'false') + '" aria-label="' + escapeHtml(m.fullLabels[idx]) + ': ' + s.kej + ' kejadian">' +
             '<span class="lp-b-num">' + (s.kej > 0 ? fmtInt(s.kej) : '') + '</span>' +
-            '<span class="lp-b-track" style="height:' + trackPx + 'px;">' +
+            '<span class="lp-b-track">' +
               (pct > 0 ? '<span class="lp-b-fill" style="height:' + pct + '%;animation-delay:' + delayMs + 'ms;"></span>' : '') +
             '</span>' +
             '<span class="lp-b-lbl">' + escapeHtml(m.labels[idx]) + '</span>' +
@@ -2300,8 +2746,12 @@
       }).join('');
 
       chartEl.innerHTML =
+        '<div class="lp-chart-meta-row">' +
+          '<span class="lp-chart-meta-hint">Jumlah kejadian tervalidasi per ' + (m.isYearly ? 'tahun' : 'bulan') + '</span>' +
+          (avgVal > 0 ? '<span class="lp-chart-avg-pill"><span class="lp-avg-swatch"></span><span>Rata-rata: ' + avgLabel + '</span></span>' : '') +
+        '</div>' +
         '<div class="lp-bar-chart-wrap">' +
-          (avgVal > 0 ? '<div class="lp-avg-line" style="bottom:' + avgBottomPx + 'px;"><span class="lp-avg-tag">Rata-rata: ' + avgLabel + '</span></div>' : '') +
+          (avgVal > 0 ? '<div class="lp-avg-line" style="bottom:' + avgBottomPx + 'px;"></div>' : '') +
           '<div class="lp-bar-grid' + (m.isYearly ? ' yearly-grid' : '') + '">' + barsHtml + '</div>' +
         '</div>';
     }
@@ -2435,10 +2885,11 @@
         var el = document.getElementById(id);
         if (el) el.innerHTML = '<div style="text-align:center;padding:24px 10px;color:#64748b;font-size:0.82rem;">' + escapeHtml(msg) + '</div>';
       });
+      renderBantulChoroplethMap({}, 'all', 0);
     }
 
     // ============================================
-    // 5. PELACAK TIKET, LOGIN PETUGAS & REGISTRASI
+    // 6. PELACAK TIKET, LOGIN PETUGAS & REGISTRASI
     // ============================================
     function handleQuickTrack() {
       var inp = document.getElementById('quickTicketInput');
@@ -2762,7 +3213,7 @@
     }
 
     // ============================================
-    // 6. UTILITIES
+    // 7. UTILITIES
     // ============================================
     function fmtInt(n) {
       return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
