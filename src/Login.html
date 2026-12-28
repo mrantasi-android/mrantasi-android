@@ -1138,7 +1138,7 @@
                   <span class="lp-scale-sw" style="background:#fb923c;" title="Sedang"></span>
                   <span class="lp-scale-sw" style="background:#ea580c;" title="Tinggi"></span>
                   <span class="lp-scale-sw" style="background:#b91c1c;" title="Tertinggi"></span>
-                  <span>Tertinggi</span>
+                  <span id="pubMapLegendMax">0</span>
                 </span>
                 <span style="font-size:0.69rem;color:#64748b;">Klik wilayah untuk Cross-Filter</span>
               </div>
@@ -2150,9 +2150,13 @@
       if (!kapName || kapName === 'all') {
         var topKap = '';
         var topVal = 0;
-        Object.keys(lastKapAggMap).forEach(function(k) {
-          if (lastKapAggMap[k] > topVal) { topVal = lastKapAggMap[k]; topKap = k; }
-        });
+        var maxVal = 0;
+      Object.keys(lastKapAggMap).forEach(function(k) {
+        if (lastKapAggMap[k] > maxVal) maxVal = lastKapAggMap[k];
+      });
+
+      var legendMaxEl = document.getElementById('pubMapLegendMax');
+      if (legendMaxEl) legendMaxEl.textContent = fmtInt(maxVal);
         bar.innerHTML = topKap
           ? '<span>Tertinggi: <strong>Kap. ' + escapeHtml(topKap) + '</strong> (' + fmtInt(topVal) + ' kejadian)</span><span style="color:#64748b;">Ketuk wilayah untuk filter</span>'
           : '<span>Belum ada kejadian tervalidasi pada filter terpilih.</span>';
