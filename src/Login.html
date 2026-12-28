@@ -1980,13 +1980,26 @@
           if (p[1] > maxY) maxY = p[1];
         }
         if (pts.length < 3) return { d: '', area: 0, cx: 0, cy: 0 };
+
         var d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
         for (var k = 1; k < pts.length; k++) {
           d += 'L' + pts[k][0].toFixed(1) + ',' + pts[k][1].toFixed(1);
         }
         d += 'Z';
-        var area = Math.abs((maxX - minX) * (maxY - minY));
-        return { d: d, area: area, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+
+        var twiceArea = 0, cxSum = 0, cySum = 0;
+        for (var j = 0; j < pts.length; j++) {
+          var p1 = pts[j];
+          var p2 = pts[(j + 1) % pts.length];
+          var cross = p1[0] * p2[1] - p2[0] * p1[1];
+          twiceArea += cross;
+          cxSum += (p1[0] + p2[0]) * cross;
+          cySum += (p1[1] + p2[1]) * cross;
+        }
+        var area = Math.abs(twiceArea) / 2;
+        var cx = (Math.abs(twiceArea) > 1e-5) ? (cxSum / (3 * twiceArea)) : ((minX + maxX) / 2);
+        var cy = (Math.abs(twiceArea) > 1e-5) ? (cySum / (3 * twiceArea)) : ((minY + maxY) / 2);
+        return { d: d, area: area, cx: cx, cy: cy };
       };
 
       var compiledByKap = {};
@@ -2033,6 +2046,26 @@
       return list.length > 0 ? { width: W, height: H, features: list } : null;
     }
 
+    function injectGeoJsonScript(srcUrl) {
+      return new Promise(function(resolve, reject) {
+        var s = document.createElement('script');
+        s.src = srcUrl;
+        s.async = true;
+        s.onload = function() {
+          if (window.BANTUL_GEOJSON && Array.isArray(window.BANTUL_GEOJSON.features)) {
+            resolve(window.BANTUL_GEOJSON);
+          } else {
+            reject(new Error('window.BANTUL_GEOJSON tidak ditemukan'));
+          }
+        };
+        s.onerror = function() {
+          if (s.parentNode) s.parentNode.removeChild(s);
+          reject(new Error('Gagal memuat skrip peta: ' + srcUrl));
+        };
+        document.head.appendChild(s);
+      });
+    }
+
     function loadBantulGeoJson() {
       if (bantulGeoJsonLoaded || bantulGeoJsonLoading) return;
       if (window.BANTUL_GEOJSON && Array.isArray(window.BANTUL_GEOJSON.features)) {
@@ -2047,39 +2080,59 @@
         ? String(window.MRANTASI_CONFIG.PUBLIC_WEB_URL).replace(/\/+$/, '')
         : 'https://mrantasi.my.id';
 
-      var candidates = [
-        'data/bantul-kapanewon.json',
-        './data/bantul-kapanewon.json',
-        'bantul-kapanewon.json',
-        pubBase + '/data/bantul-kapanewon.json'
-      ];
+      var isGasFrame =
+        location.hostname.indexOf('googleusercontent.com') > -1 ||
+        location.hostname.indexOf('script.google.com') > -1;
 
-      var tryNext = function(idx) {
-        if (idx >= candidates.length) {
+      var scriptSources = isGasFrame
+        ? [pubBase + '/data/bantul-kapanewon.js?v=1']
+        : ['data/bantul-kapanewon.js?v=1', pubBase + '/data/bantul-kapanewon.js?v=1'];
+
+      var jsonFallbacks = isGasFrame
+        ? []
+        : ['data/bantul-kapanewon.json', pubBase + '/data/bantul-kapanewon.json'];
+
+      var finishSuccess = function(jsonObj) {
+        var compiled = compileGeoJsonToSvgFeatures(jsonObj);
+        if (!compiled) return false;
+        bantulGeoJsonFeatures = compiled;
+        bantulGeoJsonLoading = false;
+        bantulGeoJsonLoaded = true;
+        renderBantulChoroplethMap(lastKapAggMap, lastKapActiveVal, lastKapTotalKej);
+        return true;
+      };
+
+      var tryJson = function(jIdx) {
+        if (jIdx >= jsonFallbacks.length) {
           bantulGeoJsonLoading = false;
           bantulGeoJsonLoaded = true;
           renderBantulChoroplethMap(lastKapAggMap, lastKapActiveVal, lastKapTotalKej);
           return;
         }
-        fetch(candidates[idx], { cache: 'force-cache' })
+        fetch(jsonFallbacks[jIdx], { cache: 'no-cache' })
           .then(function(r) {
             if (!r.ok) throw new Error('HTTP ' + r.status);
             return r.json();
           })
           .then(function(json) {
-            var compiled = compileGeoJsonToSvgFeatures(json);
-            if (!compiled) throw new Error('GeoJSON tidak valid');
-            bantulGeoJsonFeatures = compiled;
-            bantulGeoJsonLoading = false;
-            bantulGeoJsonLoaded = true;
-            renderBantulChoroplethMap(lastKapAggMap, lastKapActiveVal, lastKapTotalKej);
+            if (!finishSuccess(json)) throw new Error('GeoJSON tidak valid');
           })
-          .catch(function() {
-            tryNext(idx + 1);
-          });
+          .catch(function() { tryJson(jIdx + 1); });
       };
 
-      tryNext(0);
+      var tryScript = function(sIdx) {
+        if (sIdx >= scriptSources.length) {
+          tryJson(0);
+          return;
+        }
+        injectGeoJsonScript(scriptSources[sIdx])
+          .then(function(json) {
+            if (!finishSuccess(json)) throw new Error('GeoJSON tidak valid');
+          })
+          .catch(function() { tryScript(sIdx + 1); });
+      };
+
+      tryScript(0);
     }
 
     function getChoroplethColor(val, maxVal) {
