@@ -1308,15 +1308,33 @@
   })();
 
 // ============================================
-  // PEMILIH SUMBER FOTO ASSESSMENT (KAMERA LANGSUNG NATIVE vs GALERI)
-  // Otomatis aktif untuk seluruh foto di AssessmentModal (Kerusakan, Pos, & Pasca)
+  // 1. PEMILIH SUMBER FOTO KAJI CEPAT v2 (KAMERA LANGSUNG NATIVE vs GALERI)
+  // Mendukung penuh: Foto Kejadian/Pasca, Foto Kerusakan, & Foto Pos Pengungsian
+  // (termasuk input dinamis in-memory, sub-modal, dan pembungkus <label>)
   // ============================================
-  (function initMrantasiAssessmentCameraPicker() {
-    if (window.__MR_ASM_CAMERA_PICKER_V1__) return;
-    window.__MR_ASM_CAMERA_PICKER_V1__ = true;
+  (function initMrantasiAssessmentCameraPickerV2() {
+    if (window.__MR_ASM_CAMERA_PICKER_V2__) return;
+    window.__MR_ASM_CAMERA_PICKER_V2__ = true;
 
     var origInputClick = HTMLInputElement.prototype.click;
     var activeFileInput = null;
+    var activeInputContextTitle = 'Tambah Foto Kaji Cepat';
+
+    var ASM_CONTAINER_SELECTOR = [
+      '#assessmentModalBackdrop',
+      '#assessmentModal',
+      '.asm-modal-overlay',
+      '.asm-overlay',
+      '.asm-modal',
+      '.asm-submodal',
+      '[id*="assessment" i]',
+      '[id*="asmModal" i]',
+      '[id*="asmKerusakan" i]',
+      '[id*="asmPos" i]',
+      '[id*="kerusakanModal" i]',
+      '[id*="posModal" i]',
+      '[id*="pengungsiModal" i]'
+    ].join(', ');
 
     function injectCameraSheetStyles() {
       if (document.getElementById('mrAsmCamSheetStyle')) return;
@@ -1327,8 +1345,8 @@
           display: none;
           position: fixed;
           inset: 0;
-          z-index: 200050 !important;
-          background: rgba(9, 19, 34, 0.68);
+          z-index: 2147483000 !important;
+          background: rgba(9, 19, 34, 0.72);
           backdrop-filter: blur(4px);
           -webkit-backdrop-filter: blur(4px);
           align-items: flex-end;
@@ -1336,7 +1354,7 @@
           padding: 0;
           font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
         }
-        .mr-cam-backdrop.open { display: flex; }
+        .mr-cam-backdrop.open { display: flex !important; }
         @media (min-width: 600px) {
           .mr-cam-backdrop { align-items: center; padding: 16px; }
         }
@@ -1345,7 +1363,7 @@
           max-width: 420px;
           background: #ffffff;
           border-radius: 22px 22px 0 0;
-          box-shadow: 0 -14px 38px rgba(15, 23, 42, 0.35);
+          box-shadow: 0 -14px 38px rgba(15, 23, 42, 0.38);
           overflow: hidden;
           padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
         }
@@ -1465,13 +1483,114 @@
       document.head.appendChild(st);
     }
 
-    function isAssessmentImageInput(el) {
-      if (!el || el.tagName !== 'INPUT' || String(el.type || '').toLowerCase() !== 'file') return false;
-      var acc = String(el.getAttribute('accept') || '').toLowerCase();
-      if (acc && acc.indexOf('image') === -1 && acc.indexOf('.jpg') === -1 && acc.indexOf('.jpeg') === -1 && acc.indexOf('.png') === -1) {
+    function isElementActuallyVisible(el) {
+      if (!el) return false;
+      try {
+        var cs = window.getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+      } catch (e) {
         return false;
       }
-      return !!(el.closest && el.closest('#assessmentModalBackdrop, #assessmentModal, .asm-modal-overlay, [id*="assessmentModal" i], [id*="asmModal" i]'));
+    }
+
+    function isAssessmentModalCurrentlyOpen() {
+      var nodes = document.querySelectorAll(
+        '#assessmentModalBackdrop, #assessmentModal, .asm-modal-overlay, .asm-overlay, [id*="assessmentModal" i], [id*="asmModal" i]'
+      );
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].classList.contains('active') || nodes[i].classList.contains('open') || isElementActuallyVisible(nodes[i])) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function detectPhotoContextTitle(el) {
+      var sig = (
+        String(el.id || '') + ' ' +
+        String(el.name || '') + ' ' +
+        String(el.className || '') + ' ' +
+        String(el.getAttribute('onchange') || '') + ' ' +
+        String(el.getAttribute('data-foto-type') || '')
+      ).toLowerCase();
+
+      var closestTxt = '';
+      try {
+        var box = el.closest && el.closest('.asm-card, .asm-section, .asm-tab-pane, .form-group, [id*="kerusakan" i], [id*="pos" i], [id*="pengungsi" i]');
+        if (box) closestTxt = String(box.id || '') + ' ' + String(box.className || '');
+      } catch (e) {}
+
+      var hay = (sig + ' ' + closestTxt).toLowerCase();
+      if (hay.indexOf('kerusakan') > -1 || hay.indexOf('krs') > -1) return 'Tambah Foto Kerusakan';
+      if (hay.indexOf('pos') > -1 || hay.indexOf('pengungsi') > -1) return 'Tambah Foto Pos Pengungsian';
+      if (hay.indexOf('pasca') > -1 || hay.indexOf('kejadian') > -1) return 'Tambah Foto Kejadian / Pasca';
+      return 'Tambah Foto Kaji Cepat';
+    }
+
+    function isAssessmentImageInput(el) {
+      if (!el || el.tagName !== 'INPUT' || String(el.type || '').toLowerCase() !== 'file') return false;
+
+      // Abaikan input dokumen non-gambar (PDF, Excel, CSV, JSON)
+      var acc = String(el.getAttribute('accept') || '').toLowerCase();
+      if (acc) {
+        var looksImage =
+          acc.indexOf('image') > -1 ||
+          acc.indexOf('.jpg') > -1 ||
+          acc.indexOf('.jpeg') > -1 ||
+          acc.indexOf('.png') > -1 ||
+          acc.indexOf('.webp') > -1 ||
+          acc === '*/*';
+        if (!looksImage) return false;
+      }
+
+      // 1. Input berada di dalam container/modal/sub-modal Assessment
+      try {
+        if (el.closest && el.closest(ASM_CONTAINER_SELECTOR)) return true;
+      } catch (e) {}
+
+      // 2. Nama / ID / onchange input jelas milik Assessment (Kerusakan, Pos Pengungsian, Pasca)
+      var metaSig = (
+        String(el.id || '') + ' ' +
+        String(el.name || '') + ' ' +
+        String(el.className || '') + ' ' +
+        String(el.getAttribute('onchange') || '')
+      ).toLowerCase();
+      if (/asm|kerusakan|pengungsi|posfoto|fotopos|fotokrs|fotopasca|kajicepat/.test(metaSig)) {
+        return true;
+      }
+
+      // 3. Input dinamis in-memory (belum ditempel ke DOM) atau di sub-modal lain SAAT Modal Kaji Cepat sedang terbuka
+      if (isAssessmentModalCurrentlyOpen()) {
+        return true;
+      }
+
+      return false;
+    }
+
+    function resolveFileInputFromClickTarget(target) {
+      if (!target) return null;
+      if (target.tagName === 'INPUT' && String(target.type || '').toLowerCase() === 'file') {
+        return target;
+      }
+      if (target.closest) {
+        var lbl = target.closest('label');
+        if (lbl) {
+          if (lbl.control && lbl.control.tagName === 'INPUT' && String(lbl.control.type || '').toLowerCase() === 'file') {
+            return lbl.control;
+          }
+          var forId = lbl.getAttribute('for');
+          if (forId) {
+            var byFor = document.getElementById(forId);
+            if (byFor && byFor.tagName === 'INPUT' && String(byFor.type || '').toLowerCase() === 'file') {
+              return byFor;
+            }
+          }
+          var nested = lbl.querySelector('input[type="file"]');
+          if (nested) return nested;
+        }
+      }
+      return null;
     }
 
     function ensureCameraSheet() {
@@ -1484,7 +1603,7 @@
         '<div class="mr-cam-sheet" onclick="event.stopPropagation()">' +
           '<div class="mr-cam-handle"></div>' +
           '<div class="mr-cam-head">' +
-            '<h4 class="mr-cam-title"><span class="material-icons" style="font-size:20px;color:#ea580c;">add_a_photo</span><span>Tambah Foto Kaji Cepat</span></h4>' +
+            '<h4 class="mr-cam-title"><span class="material-icons" style="font-size:20px;color:#ea580c;">add_a_photo</span><span id="mrAsmCamTitleTxt">Tambah Foto Kaji Cepat</span></h4>' +
             '<button type="button" class="mr-cam-close" id="mrAsmCamClose" aria-label="Tutup">✕</button>' +
           '</div>' +
           '<div class="mr-cam-body">' +
@@ -1492,7 +1611,7 @@
               '<span class="mr-cam-ico cam"><span class="material-icons">photo_camera</span></span>' +
               '<div>' +
                 '<div class="mr-cam-opt-title">Ambil Foto Langsung (Kamera)</div>' +
-                '<div class="mr-cam-opt-sub">Potret kondisi kejadian/kerusakan langsung di lokasi</div>' +
+                '<div class="mr-cam-opt-sub">Potret kondisi kejadian, kerusakan, atau pos langsung di lokasi</div>' +
               '</div>' +
             '</button>' +
             '<button type="button" class="mr-cam-option" id="mrAsmOptGallery">' +
@@ -1521,7 +1640,10 @@
 
     function openPhotoSourceSheet(inputEl) {
       activeFileInput = inputEl;
+      activeInputContextTitle = detectPhotoContextTitle(inputEl);
       var bd = ensureCameraSheet();
+      var titleEl = document.getElementById('mrAsmCamTitleTxt');
+      if (titleEl) titleEl.textContent = activeInputContextTitle;
       bd.classList.add('open');
     }
 
@@ -1546,7 +1668,7 @@
           inputEl._mrBypassCamSheet = false;
           if (hadCapture && prevCapture !== null) inputEl.setAttribute('capture', prevCapture);
           else inputEl.removeAttribute('capture');
-        }, 450);
+        }, 600);
       }
     }
 
@@ -1569,6 +1691,7 @@
       var dt = new DataTransfer();
       dt.items.add(fileObj);
       inputEl.files = dt.files;
+      inputEl.dispatchEvent(new Event('input', { bubbles: true }));
       inputEl.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
@@ -1604,7 +1727,6 @@
             }
             return;
           }
-          // Fallback ke input capture bila plugin gagal
           triggerInputBypass(target, true);
         });
         return;
@@ -1621,7 +1743,7 @@
       triggerInputBypass(target, false);
     }
 
-    // 1. Tangkap pemanggilan programatik input.click() dari tombol di AssessmentModal
+    // 1. Tangkap pemanggilan programatik input.click() (termasuk input dinamis in-memory)
     HTMLInputElement.prototype.click = function() {
       if (!this._mrBypassCamSheet && isAssessmentImageInput(this)) {
         openPhotoSourceSheet(this);
@@ -1632,18 +1754,9 @@
 
     // 2. Tangkap klik langsung pada <input type="file"> atau <label> pembungkusnya
     document.addEventListener('click', function(ev) {
-      var el = ev.target;
-      if (!el) return;
-      var fileInp = null;
-      if (isAssessmentImageInput(el)) {
-        fileInp = el;
-      } else if (el.closest) {
-        var lbl = el.closest('label');
-        if (lbl && lbl.control && isAssessmentImageInput(lbl.control)) {
-          fileInp = lbl.control;
-        }
-      }
-      if (fileInp && !fileInp._mrBypassCamSheet) {
+      if (!ev || !ev.target) return;
+      var fileInp = resolveFileInputFromClickTarget(ev.target);
+      if (fileInp && !fileInp._mrBypassCamSheet && isAssessmentImageInput(fileInp)) {
         ev.preventDefault();
         ev.stopPropagation();
         openPhotoSourceSheet(fileInp);
@@ -1651,5 +1764,140 @@
     }, true);
 
     injectCameraSheetStyles();
+  })();
+
+  // ============================================
+  // 2. DEFAULT MENU PETA SAAT MASUK DASHBOARD PETUGAS LAPANGAN DI HP
+  // Berlaku untuk dashboard.html (Lembaga/Sektor) & anggota-dashboard.html (Anggota)
+  // ============================================
+  (function initMobileFieldDefaultMapTab() {
+    if (window.__MR_MOBILE_DEFAULT_PETA_V1__) return;
+    window.__MR_MOBILE_DEFAULT_PETA_V1__ = true;
+
+    var path = String(window.location.pathname || '').toLowerCase();
+    var isFieldDashboard =
+      path.indexOf('anggota-dashboard') > -1 ||
+      (path.indexOf('dashboard') > -1 && path.indexOf('admin') === -1 && path.indexOf('pimpinan') === -1);
+    if (!isFieldDashboard) return;
+
+    // Hanya aktif pada layar HP / tablet sempit
+    var isMobileViewport = window.innerWidth <= 1024;
+    if (!isMobileViewport) return;
+
+    // Hormati deep-link jika ada parameter tab/tugas khusus dari notifikasi push
+    try {
+      var sp = new URLSearchParams(window.location.search || '');
+      if (sp.get('tab') || sp.get('laporan_id') || sp.get('open_assessment')) return;
+    } catch (e) {}
+
+    var userInteractedTab = false;
+    var petaActivated = false;
+
+    // Jika petugas sudah mengetuk tab lain secara manual, hentikan pengalihan otomatis
+    document.addEventListener('click', function(ev) {
+      if (!ev || !ev.isTrusted || !ev.target || !ev.target.closest) return;
+      if (ev.target.closest('.ang-tab-btn, .nav-item, .mr-bnav-btn, .mr-bnav-item, #mrBottomNav button')) {
+        userInteractedTab = true;
+      }
+    }, true);
+
+    function isPetaTabCurrentlyActive() {
+      var pane = document.getElementById('tab-peta') || document.getElementById('ang-tab-peta');
+      if (!pane) return false;
+      return pane.classList.contains('active') || window.getComputedStyle(pane).display !== 'none';
+    }
+
+    function refreshFieldLeafletMaps() {
+      try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      ['dashboardMap', 'angMap', 'anggotaMap', 'petaMap'].forEach(function(key) {
+        try {
+          var m = window[key];
+          if (m && typeof m.invalidateSize === 'function') m.invalidateSize(true);
+        } catch (e) {}
+      });
+    }
+
+    function findPetaTabButton() {
+      var selectors = [
+        '#mrBottomNav [data-tab="peta"]',
+        '.mr-bnav-btn[data-tab="peta"]',
+        '.mr-bnav-item[data-tab="peta"]',
+        '.ang-tab-btn[data-tab="peta"]',
+        '.nav-item[data-tab="peta"]',
+        'button[onclick*="switchAnggotaTab(\'peta\')"]',
+        'button[onclick*="switchAnggotaTab(\\"peta\\")"]',
+        'button[onclick*="switchAngTab(\'peta\')"]',
+        'button[onclick*="switchTab(\'peta\')"]',
+        'button[onclick*="switchTab(\\"peta\\")"]'
+      ];
+      for (var i = 0; i < selectors.length; i++) {
+        var btn = document.querySelector(selectors[i]);
+        if (btn) return btn;
+      }
+      var allBtns = document.querySelectorAll('.ang-tab-btn, .nav-item, #mrBottomNav button');
+      for (var j = 0; j < allBtns.length; j++) {
+        var txt = String(allBtns[j].textContent || '').trim().toLowerCase();
+        if (txt === 'peta' || txt.indexOf('peta') > -1) return allBtns[j];
+      }
+      return null;
+    }
+
+    function trySwitchToPeta() {
+      if (userInteractedTab) return true;
+      if (isPetaTabCurrentlyActive()) {
+        petaActivated = true;
+        refreshFieldLeafletMaps();
+        return true;
+      }
+
+      var btn = findPetaTabButton();
+      if (btn) {
+        try { btn.click(); } catch (e) {}
+      } else if (typeof window.switchAnggotaTab === 'function') {
+        try { window.switchAnggotaTab('peta'); } catch (e) {}
+      } else if (typeof window.switchAngTab === 'function') {
+        try { window.switchAngTab('peta'); } catch (e) {}
+      } else if (typeof window.switchTab === 'function') {
+        try { window.switchTab('peta'); } catch (e) {}
+      }
+
+      // Tutup sidebar mobile jika kebetulan terbuka
+      document.querySelectorAll('.sidebar.open, .ang-sidebar.open, .sidebar-overlay.active, .ang-side-overlay.active').forEach(function(el) {
+        el.classList.remove('open', 'active');
+      });
+
+      if (isPetaTabCurrentlyActive()) {
+        petaActivated = true;
+        setTimeout(refreshFieldLeafletMaps, 220);
+        setTimeout(refreshFieldLeafletMaps, 750);
+        return true;
+      }
+      return false;
+    }
+
+    function scheduleDefaultPeta() {
+      var attempts = 0;
+      var timer = setInterval(function() {
+        attempts++;
+        if (userInteractedTab || trySwitchToPeta() || attempts >= 25) {
+          clearInterval(timer);
+        }
+      }, 150);
+
+      // Verifikasi ulang 1x setelah bootstrap dashboard selesai memuat data awal
+      setTimeout(function() {
+        if (!userInteractedTab && !isPetaTabCurrentlyActive()) {
+          trySwitchToPeta();
+        } else if (petaActivated) {
+          refreshFieldLeafletMaps();
+        }
+      }, 1200);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', scheduleDefaultPeta);
+    } else {
+      scheduleDefaultPeta();
+    }
   })();
 })(window);
