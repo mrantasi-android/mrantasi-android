@@ -3006,3 +3006,294 @@ window.MrantasiMarkers = (function() {
     onPersonelPhotoErr: onPersonelPhotoErr
   };
 })();
+
+// ============================================
+// OFFLINE REVERSE GEOCODER — 75 KALURAHAN & 17 KAPANEWON BANTUL (POINT-IN-POLYGON)
+// ============================================
+window.MrantasiOfflineGeo = (function() {
+  var BANTUL_17_KAP = [
+    'Bambanglipuro', 'Banguntapan', 'Bantul', 'Dlingo', 'Imogiri', 'Jetis',
+    'Kasihan', 'Kretek', 'Pajangan', 'Pandak', 'Piyungan', 'Pleret',
+    'Pundong', 'Sanden', 'Sedayu', 'Sewon', 'Srandakan'
+  ];
+
+  var compiledFeatures = null;
+  var loadPromise = null;
+  var activeSourceLevel = ''; // 'kalurahan' | 'kapanewon'
+
+  function cleanWilName(raw) {
+    return String(raw || '').trim()
+      .replace(/^(kapanewon|kecamatan|kalurahan|kelurahan|desa|kap\.?|kec\.?|kal\.?|kel\.?)\s+/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function toTitleCase(str) {
+    return String(str || '').toLowerCase().replace(/\b([a-z])/g, function(m) { return m.toUpperCase(); });
+  }
+
+  function matchBantulKap(raw) {
+    var c = cleanWilName(raw);
+    var low = c.toLowerCase();
+    for (var i = 0; i < BANTUL_17_KAP.length; i++) {
+      if (BANTUL_17_KAP[i].toLowerCase() === low) return BANTUL_17_KAP[i];
+    }
+    return c ? toTitleCase(c) : '';
+  }
+
+  function extractWilProps(props) {
+    if (!props || typeof props !== 'object') return { kapanewon: '', kelurahan: '' };
+
+    var kapKeys = [
+      'WADMKC', 'wadmkc', 'KECAMATAN', 'kecamatan', 'KAPANEWON', 'kapanewon',
+      'NAMA_KEC', 'nama_kec', 'NAMOBJ_KEC', 'NAME_3', 'name_3', 'nm_kecamatan', 'KEC', 'kec'
+    ];
+    var kelKeys = [
+      'WADMKD', 'wadmkd', 'KALURAHAN', 'kalurahan', 'KELURAHAN', 'kelurahan',
+      'DESA', 'desa', 'NAMOBJ', 'namobj', 'NAMA_DESA', 'nama_desa', 'NAMA_KEL', 'nama_kel',
+      'NAME_4', 'name_4', 'nm_desa', 'nm_kelurahan', 'KEL', 'kel', 'NAMA', 'nama', 'NAME', 'name'
+    ];
+
+    var kap = '';
+    for (var i = 0; i < kapKeys.length; i++) {
+      if (props[kapKeys[i]]) { kap = matchBantulKap(props[kapKeys[i]]); break; }
+    }
+
+    var kel = '';
+    for (var j = 0; j < kelKeys.length; j++) {
+      if (props[kelKeys[j]]) {
+        var cand = cleanWilName(props[kelKeys[j]]);
+        if (cand && cand.toLowerCase() !== kap.toLowerCase()) {
+          kel = toTitleCase(cand);
+          break;
+        }
+      }
+    }
+
+    // Heuristik cadangan bila nama kolom SHP berbeda dari standar BIG/BPS
+    var propKeys = Object.keys(props);
+    if (!kap) {
+      for (var a = 0; a < propKeys.length; a++) {
+        var v = cleanWilName(props[propKeys[a]]);
+        if (!v) continue;
+        for (var b = 0; b < BANTUL_17_KAP.length; b++) {
+          if (BANTUL_17_KAP[b].toLowerCase() === v.toLowerCase()) {
+            kap = BANTUL_17_KAP[b];
+            break;
+          }
+        }
+        if (kap) break;
+      }
+    }
+    if (!kel) {
+      for (var c = 0; c < propKeys.length; c++) {
+        var kLow = propKeys[c].toLowerCase();
+        var rawV = props[propKeys[c]];
+        if (typeof rawV !== 'string') continue;
+        if (/prov|kab|kode|id|shape|ket|remark|srs|lcode/i.test(kLow)) continue;
+        var cleanV = cleanWilName(rawV);
+        var vLow = cleanV.toLowerCase();
+        if (!cleanV || vLow === kap.toLowerCase() || vLow === 'bantul' || vLow.indexOf('yogyakarta') > -1 || vLow === 'diy') continue;
+        kel = toTitleCase(cleanV);
+        break;
+      }
+    }
+
+    return { kapanewon: kap, kelurahan: kel };
+  }
+
+  function compileGeoJson(geojson, levelTag) {
+    if (!geojson || !Array.isArray(geojson.features) || geojson.features.length === 0) return null;
+    var out = [];
+
+    geojson.features.forEach(function(f) {
+      var g = f && f.geometry;
+      if (!g || !g.coordinates) return;
+      var wil = extractWilProps(f.properties);
+      if (!wil.kapanewon && !wil.kelurahan) return;
+
+      var polyList = [];
+      if (g.type === 'Polygon') polyList = [g.coordinates];
+      else if (g.type === 'MultiPolygon') polyList = g.coordinates;
+      else return;
+
+      var minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+      var validPolys = [];
+
+      polyList.forEach(function(rings) {
+        if (!Array.isArray(rings) || !rings.length || !Array.isArray(rings[0]) || rings[0].length < 3) return;
+        for (var i = 0; i < rings[0].length; i++) {
+          var pt = rings[0][i];
+          if (!Array.isArray(pt) || pt.length < 2) continue;
+          var lon = Number(pt[0]), lat = Number(pt[1]);
+          if (isNaN(lon) || isNaN(lat)) continue;
+          if (lon < minLon) minLon = lon;
+          if (lon > maxLon) maxLon = lon;
+          if (lat < minLat) minLat = lat;
+          if (lat > maxLat) maxLat = lat;
+        }
+        validPolys.push(rings);
+      });
+
+      if (validPolys.length > 0 && isFinite(minLon)) {
+        out.push({
+          kapanewon: wil.kapanewon,
+          kelurahan: levelTag === 'kalurahan' ? wil.kelurahan : '',
+          bbox: [minLon, minLat, maxLon, maxLat],
+          polygons: validPolys
+        });
+      }
+    });
+
+    return out.length > 0 ? out : null;
+  }
+
+  function pointInRing(lon, lat, ring) {
+    var inside = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      var xi = Number(ring[i][0]), yi = Number(ring[i][1]);
+      var xj = Number(ring[j][0]), yj = Number(ring[j][1]);
+      var intersect = ((yi > lat) !== (yj > lat)) &&
+        (lon < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function pointInPolygonRings(lon, lat, rings) {
+    if (!pointInRing(lon, lat, rings[0])) return false;
+    for (var h = 1; h < rings.length; h++) {
+      if (Array.isArray(rings[h]) && rings[h].length >= 3 && pointInRing(lon, lat, rings[h])) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function lookupExact(lat, lng) {
+    if (!compiledFeatures || !compiledFeatures.length) return null;
+    for (var i = 0; i < compiledFeatures.length; i++) {
+      var feat = compiledFeatures[i];
+      var b = feat.bbox;
+      if (lng < b[0] || lng > b[2] || lat < b[1] || lat > b[3]) continue;
+      for (var p = 0; p < feat.polygons.length; p++) {
+        if (pointInPolygonRings(lng, lat, feat.polygons[p])) {
+          return { kapanewon: feat.kapanewon, kelurahan: feat.kelurahan, level: activeSourceLevel };
+        }
+      }
+    }
+    return null;
+  }
+
+  function injectScript(url, globalVarName) {
+    return new Promise(function(resolve, reject) {
+      if (window[globalVarName] && Array.isArray(window[globalVarName].features)) {
+        resolve(window[globalVarName]);
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = url;
+      s.async = true;
+      s.onload = function() {
+        var obj = window[globalVarName] || window.BANTUL_KALURAHAN_GEOJSON || window.BANTUL_DESA_GEOJSON || window.BANTUL_GEOJSON;
+        if (obj && Array.isArray(obj.features)) resolve(obj);
+        else reject(new Error('Variabel GeoJSON tidak ditemukan di ' + url));
+      };
+      s.onerror = function() {
+        if (s.parentNode) s.parentNode.removeChild(s);
+        reject(new Error('Gagal memuat ' + url));
+      };
+      document.head.appendChild(s);
+    });
+  }
+
+  function ensureLoaded() {
+    if (compiledFeatures && compiledFeatures.length > 0) return Promise.resolve(true);
+    if (loadPromise) return loadPromise;
+
+    if (window.BANTUL_KALURAHAN_GEOJSON && Array.isArray(window.BANTUL_KALURAHAN_GEOJSON.features)) {
+      compiledFeatures = compileGeoJson(window.BANTUL_KALURAHAN_GEOJSON, 'kalurahan');
+      if (compiledFeatures) { activeSourceLevel = 'kalurahan'; return Promise.resolve(true); }
+    }
+
+    var pubBase = (window.MRANTASI_CONFIG && window.MRANTASI_CONFIG.PUBLIC_WEB_URL)
+      ? String(window.MRANTASI_CONFIG.PUBLIC_WEB_URL).replace(/\/+$/, '')
+      : 'https://mrantasi.my.id';
+    var isGas = location.hostname.indexOf('googleusercontent.com') > -1 || location.hostname.indexOf('script.google.com') > -1;
+
+    var sources = isGas
+      ? [
+          { url: pubBase + '/data/bantul-kalurahan.js', varName: 'BANTUL_KALURAHAN_GEOJSON', level: 'kalurahan' },
+          { url: pubBase + '/data/bantul-kapanewon.js', varName: 'BANTUL_GEOJSON', level: 'kapanewon' }
+        ]
+      : [
+          { url: 'data/bantul-kalurahan.js', varName: 'BANTUL_KALURAHAN_GEOJSON', level: 'kalurahan' },
+          { url: pubBase + '/data/bantul-kalurahan.js', varName: 'BANTUL_KALURAHAN_GEOJSON', level: 'kalurahan' },
+          { url: 'data/bantul-kapanewon.js', varName: 'BANTUL_GEOJSON', level: 'kapanewon' }
+        ];
+
+    loadPromise = new Promise(function(resolve) {
+      var tryIdx = function(i) {
+        if (i >= sources.length) {
+          loadPromise = null;
+          resolve(false);
+          return;
+        }
+        var src = sources[i];
+        injectScript(src.url, src.varName)
+          .then(function(geo) {
+            var comp = compileGeoJson(geo, src.level);
+            if (comp) {
+              compiledFeatures = comp;
+              activeSourceLevel = src.level;
+              resolve(true);
+            } else {
+              tryIdx(i + 1);
+            }
+          })
+          .catch(function() { tryIdx(i + 1); });
+      };
+      tryIdx(0);
+    });
+
+    return loadPromise;
+  }
+
+  function detect(lat, lng) {
+    var numLat = parseFloat(lat), numLng = parseFloat(lng);
+    if (isNaN(numLat) || isNaN(numLng)) {
+      return Promise.resolve({ found: false, kapanewon: '', kelurahan: '', level: '' });
+    }
+    return ensureLoaded().then(function(ok) {
+      if (!ok) return { found: false, kapanewon: '', kelurahan: '', level: '' };
+      var hit = lookupExact(numLat, numLng);
+      // Toleransi geser ±55m khusus titik tepat di tepi sungai/garis pantai/perbatasan
+      if (!hit) {
+        var eps = 0.0005;
+        var offsets = [[eps, 0], [-eps, 0], [0, eps], [0, -eps]];
+        for (var k = 0; k < offsets.length; k++) {
+          hit = lookupExact(numLat + offsets[k][0], numLng + offsets[k][1]);
+          if (hit) break;
+        }
+      }
+      if (hit) return { found: true, kapanewon: hit.kapanewon, kelurahan: hit.kelurahan, level: hit.level };
+      return { found: false, kapanewon: '', kelurahan: '', level: activeSourceLevel };
+    });
+  }
+
+  // Preload ringan otomatis pada halaman pelaporan & dashboard petugas
+  document.addEventListener('DOMContentLoaded', function() {
+    var p = String(location.pathname || '').toLowerCase();
+    if (p.indexOf('laporan') > -1 || p.indexOf('dashboard') > -1 || p.indexOf('admin') > -1) {
+      setTimeout(function() { ensureLoaded(); }, 1800);
+    }
+  });
+
+  return {
+    ensureLoaded: ensureLoaded,
+    detect: detect,
+    getStatus: function() {
+      return { loaded: !!(compiledFeatures && compiledFeatures.length), count: compiledFeatures ? compiledFeatures.length : 0, level: activeSourceLevel };
+    }
+  };
+})();
