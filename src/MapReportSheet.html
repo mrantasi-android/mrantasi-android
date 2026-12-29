@@ -19590,7 +19590,11 @@ window.MrantasiRenOpsExport = (function() {
 .mas-adv-tab.active {
   background: #ffffff; color: #1d4ed8; border-color: #cbd5e1; margin-bottom: -1px;
 }
-.mas-adv-body { padding: 0.95rem 1.15rem; overflow-y: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.85rem; }
+.mas-adv-body {
+  padding: 0.95rem 1.15rem; overflow-y: auto; flex: 1; min-height: 0;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.mas-adv-body > * { flex-shrink: 0; }
 .mas-adv-filter-card {
   background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 0.85rem;
   display: flex; flex-direction: column; gap: 0.65rem;
@@ -19644,8 +19648,12 @@ window.MrantasiRenOpsExport = (function() {
 }
 .mas-adv-seg button.active { background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
 
-.mas-adv-tbl-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; max-height: 390px; }
-.mas-adv-tbl { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+.mas-adv-tbl-wrap {
+  flex-shrink: 0; width: 100%; overflow-x: auto; overflow-y: auto;
+  min-height: 150px; max-height: 420px; background: #ffffff;
+  border: 1px solid #e2e8f0; border-radius: 10px;
+}
+.mas-adv-tbl { width: 100%; min-width: 740px; border-collapse: collapse; font-size: 0.76rem; }
 .mas-adv-tbl th {
   position: sticky; top: 0; z-index: 2; background: #f1f5f9; color: #334155;
   font-size: 0.67rem; font-weight: 800; text-transform: uppercase; padding: 0.52rem 0.6rem;
@@ -19989,6 +19997,10 @@ window.MrantasiAdvancedSearch = (function() {
       '</div>';
     }
 
+    var isPim = (typeof isPimpinanView === 'function')
+      ? isPimpinanView()
+      : (!!document.getElementById('pimpinanMap') || String(localStorage.getItem('user_role') || '').toLowerCase() === 'pimpinan');
+
     var d = st.result, s = d.summary || {};
     var banner = '';
     if (st.mode === 'owner' || st.form.pemilikQuery) {
@@ -20009,8 +20021,8 @@ window.MrantasiAdvancedSearch = (function() {
     var viewBar =
       '<div class="mas-adv-view-bar">' +
         '<div class="mas-adv-seg">' +
-          '<button type="button" class="' + (st.resultTab === 'dampak' ? 'active' : '') + '" onclick="MrantasiAdvancedSearch.setResultTab(\'dampak\')">Rincian Dampak &amp; Pemilik (' + d.dampakRows.length + ')</button>' +
-          '<button type="button" class="' + (st.resultTab === 'kejadian' ? 'active' : '') + '" onclick="MrantasiAdvancedSearch.setResultTab(\'kejadian\')">Daftar Kejadian (' + d.kejadian.length + ')</button>' +
+          '<button type="button" class="' + (st.resultTab === 'dampak' ? 'active' : '') + '" onclick="MrantasiAdvancedSearch.setResultTab(\'dampak\')">Rincian Dampak &amp; Pemilik (' + (d.dampakRows || []).length + ')</button>' +
+          '<button type="button" class="' + (st.resultTab === 'kejadian' ? 'active' : '') + '" onclick="MrantasiAdvancedSearch.setResultTab(\'kejadian\')">Daftar Kejadian (' + (d.kejadian || []).length + ')</button>' +
           (d.korbanRows && d.korbanRows.length ? ('<button type="button" class="' + (st.resultTab === 'korban' ? 'active' : '') + '" onclick="MrantasiAdvancedSearch.setResultTab(\'korban\')">Korban BNBA (' + d.korbanRows.length + ')</button>') : '') +
         '</div>' +
         (d.truncated ? '<span style="font-size:0.72rem;color:#b45309;font-weight:700;">Tampilan dibatasi agar cepat — unduh Excel untuk data lengkap 100%.</span>' : '') +
@@ -20018,7 +20030,6 @@ window.MrantasiAdvancedSearch = (function() {
 
     var tblHtml = '';
     if (st.resultTab === 'dampak') {
-      var isPim = isPimpinanView();
       var rowsD = (d.dampakRows || []).map(function(r, i) {
         var tkCls = r.tingkat_kerusakan === 'RB' ? 'rb' : (r.tingkat_kerusakan === 'RS' ? 'rs' : (r.tingkat_kerusakan === 'RR' ? 'rr' : (r.tingkat_kerusakan === 'Terendam' ? 'tr' : '')));
         var aid = esc(r.assessment_id), tid = esc(r.tiket_id === '-' ? '' : r.tiket_id);
@@ -20032,13 +20043,12 @@ window.MrantasiAdvancedSearch = (function() {
           '<td style="white-space:nowrap;">' +
             '<button type="button" class="mlr-btn sq" title="Lihat Detail Lengkap" onclick="MrantasiDataAction.openDetail(\'' + aid + '\',\'' + tid + '\')"><span class="material-icons" style="color:#0f766e;">visibility</span></button>' +
             (!isPim ? (' <button type="button" class="mlr-btn sq" title="Edit di Kaji Cepat" onclick="MrantasiDataAction.openKajiCepat(\'' + aid + '\',\'' + tid + '\')"><span class="material-icons" style="color:#ea580c;">assignment</span></button>') : '') +
-        '</td>' +
+          '</td>' +
         '</tr>';
       }).join('');
       tblHtml = '<div class="mas-adv-tbl-wrap"><table class="mas-adv-tbl"><thead><tr><th>#</th><th>Tanggal &amp; ID</th><th>Pemilik / Warga</th><th>Dampak Kerusakan</th><th>Kejadian &amp; Wilayah</th><th style="text-align:right;">Kerugian</th><th>Aksi</th></tr></thead><tbody>' +
         (rowsD || '<tr><td colspan="7" style="text-align:center;padding:1.4rem;color:#64748b;">Tidak ada rincian dampak yang cocok.</td></tr>') + '</tbody></table></div>';
     } else if (st.resultTab === 'kejadian') {
-      var isPimK = isPimpinanView();
       var rowsK = (d.kejadian || []).map(function(r, i) {
         var aid = esc(r.assessment_id), tid = esc(r.tiket_id === '-' ? '' : r.tiket_id);
         return '<tr>' +
@@ -20050,8 +20060,8 @@ window.MrantasiAdvancedSearch = (function() {
           '<td style="text-align:right;white-space:nowrap;font-weight:700;">' + fmtRp(r.estimasi_kerugian) + '</td>' +
           '<td style="white-space:nowrap;">' +
             '<button type="button" class="mlr-btn sq" title="Lihat Detail Lengkap" onclick="MrantasiDataAction.openDetail(\'' + aid + '\',\'' + tid + '\')"><span class="material-icons" style="color:#0f766e;">visibility</span></button>' +
-            (!isPimK ? (' <button type="button" class="mlr-btn sq" title="Edit di Kaji Cepat" onclick="MrantasiDataAction.openKajiCepat(\'' + aid + '\',\'' + tid + '\')"><span class="material-icons" style="color:#ea580c;">assignment</span></button>') : '') +
-        '</td>' +
+            (!isPim ? (' <button type="button" class="mlr-btn sq" title="Edit di Kaji Cepat" onclick="MrantasiDataAction.openKajiCepat(\'' + aid + '\',\'' + tid + '\')"><span class="material-icons" style="color:#ea580c;">assignment</span></button>') : '') +
+          '</td>' +
         '</tr>';
       }).join('');
       tblHtml = '<div class="mas-adv-tbl-wrap"><table class="mas-adv-tbl"><thead><tr><th>#</th><th>Tanggal &amp; ID</th><th>Jenis Kejadian</th><th>Wilayah</th><th>Dampak &amp; Pemilik Cocok</th><th style="text-align:right;">Kerugian</th><th>Aksi</th></tr></thead><tbody>' +
