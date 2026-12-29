@@ -15589,7 +15589,7 @@ window.MrantasiExcelImport = (function() {
   var TARGET_FIELDS = [
     { key: '',                 label: '— Abaikan kolom ini —' },
     { key: 'catatan_extra',    label: '+ Gabung ke Catatan Tambahan' },
-    { key: 'id_kejadian',      label: 'ID Kejadian / No Tiket (Opsional)' },
+    { key: 'id_kejadian',      label: 'Kode Grup Kejadian / ID Tiket (Opsional - Opsi A)' },
     { key: 'tgl_kejadian',     label: 'Tanggal Kejadian *' },
     { key: 'jam_kejadian',     label: 'Jam Kejadian (WIB)' },
     { key: 'jenis_kejadian',   label: 'Jenis Kejadian *' },
@@ -15636,7 +15636,7 @@ window.MrantasiExcelImport = (function() {
   ];
 
   var ALIAS_RULES = [
-    ['id_kejadian',       [/^id\s*(kejadian|tiket|laporan|kasus)/i, /no\.?\s*tiket/i]],
+    ['id_kejadian',       [/^kode\s*grup|grup\s*kejadian|^id\s*(kejadian|tiket|laporan|kasus)/i, /no\.?\s*tiket/i]],
     ['tgl_kejadian',      [/tgl|tanggal|date/i]],
     ['jam_kejadian',      [/^jam|pukul|pkl|waktu\s*kej/i]],
     ['ket_jenis',         [/ket\.?\s*jenis|sub\s*jenis/i]],
@@ -15792,6 +15792,14 @@ window.MrantasiExcelImport = (function() {
       return ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2);
     }
     var s = String(v).trim();
+    var m12 = s.match(/^(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?\s*(AM|PM)$/i);
+    if (m12) {
+      var h12 = parseInt(m12[1], 10), mn12 = parseInt(m12[2], 10);
+      var ap = m12[3].toUpperCase();
+      if (ap === 'PM' && h12 < 12) h12 += 12;
+      if (ap === 'AM' && h12 === 12) h12 = 0;
+      return (h12 <= 23 && mn12 <= 59) ? (('0' + h12).slice(-2) + ':' + ('0' + mn12).slice(-2)) : '';
+    }
     var m = s.match(/(\d{1,2})[:.](\d{2})/);
     if (!m) return '';
     var h = parseInt(m[1], 10), mn = parseInt(m[2], 10);
@@ -15828,33 +15836,32 @@ window.MrantasiExcelImport = (function() {
     var sebab = (String(penyebab || '') + ' ' + String(kronologi || '')).toLowerCase();
     var ctx = (j + ' ' + sebab + ' ' + String(obyekTxt || '')).toLowerCase();
 
-    if (/dahan\s*patah|pohon\s*doyong|pohon\s*miring|ranting\s*patah|bangunan\s*roboh|lain\s*-?\s*lain/.test(j) || !j) {
-      return { rumpun: 'bencana', klasifikasi: 'Lain-Lain', klasBencana: 'Lain-Lain (Lokal BPBD)', allowDibi: false };
+    if (/pohon\s*tumbang|dahan\s*patah|pohon\s*doyong|pohon\s*miring|ranting\s*patah|bangunan\s*roboh|kejadian\s*lain|lain\s*-?\s*lain/.test(j) && !/angin\s*kencang|cuaca\s*ekstrem|puting\s*beliung/.test(j) || !j) {
+      return { rumpun: 'bencana', klasifikasi: 'Kejadian Lainnya', klasBencana: 'Non Bencana', allowDibi: false };
     }
     if (/kebakaran|karhutla/.test(j)) {
-      var isLahan = /lahan|hutan|semak|alang|tebu|bambu|bukit|rumput|kebun/.test(ctx) && !/rumah|dapur|toko|gudang|warung|pabrik|kandang/.test(ctx);
+      var isLahan = /lahan|hutan|semak|alang|tebu|bambu|bukit|rumput|kebun|sampah|\btpa\b/.test(ctx) &&
+                    !/rumah|dapur|toko|gudang|warung|pabrik|kandang|kendaraan|mobil|motor|truk|kompor|tabung\s*gas|listrik/.test(ctx);
       return {
         rumpun: 'kebakaran',
-        klasifikasi: isLahan ? 'Kebakaran Hutan dan Lahan (Karhutla)' : 'Kebakaran Gedung & Pemukiman',
-        klasBencana: isLahan ? 'Bencana Alam' : 'Bencana Non-Alam',
+        klasifikasi: isLahan ? 'Kebakaran Hutan & Lahan' : 'Kebakaran Gedung & Pemukiman',
+        klasBencana: isLahan ? 'Bencana Alam' : 'Bencana Nonalam',
         allowDibi: true
       };
     }
-    if (/ular|tawon|biawak|kucing|hewan|animal/.test(j)) return { rumpun: 'animal_rescue', klasifikasi: 'Non-Bencana', klasBencana: 'Non-Bencana', allowDibi: false };
-    if (/cincin|terjebak|terkunci|human|kecelakaan|\bsar\b/.test(j)) return { rumpun: 'human_rescue', klasifikasi: 'Non-Bencana', klasBencana: 'Non-Bencana', allowDibi: false };
-    if (/pohon\s*tumbang/.test(j)) {
-      var hasWeather = /hujan|angin|badai|petir|puting|cuaca|deras|kencang/.test(sebab);
-      var isPureLapuk = /lapuk|keropos|usia|tua|mati|ditabrak|tertabrak|laka|ditebang/.test(sebab);
-      if (isPureLapuk && !hasWeather) return { rumpun: 'bencana', klasifikasi: 'Lain-Lain', klasBencana: 'Lain-Lain (Lokal BPBD)', allowDibi: false };
-      return { rumpun: 'bencana', klasifikasi: 'Cuaca Ekstrem', klasBencana: 'Bencana Alam', allowDibi: true };
-    }
+    if (/ular|tawon|biawak|kucing|hewan|animal/.test(j)) return { rumpun: 'animal_rescue', klasifikasi: 'Non-Bencana - Animal Rescue', klasBencana: 'Non Bencana', allowDibi: false };
+    if (/cincin|terjebak|terkunci|human|kecelakaan|\bsar\b/.test(j)) return { rumpun: 'human_rescue', klasifikasi: 'Non-Bencana - Human Rescue', klasBencana: 'Non Bencana', allowDibi: false };
     if (/angin|puting\s*beliung|cuaca\s*ekstrem|hujan\s*es/.test(j)) return { rumpun: 'bencana', klasifikasi: 'Cuaca Ekstrem', klasBencana: 'Bencana Alam', allowDibi: true };
-    if (/gerakan\s*tanah|longsor|erosi|ambrol/.test(j)) return { rumpun: 'bencana', klasifikasi: 'Tanah Longsor', klasBencana: 'Bencana Alam', allowDibi: true };
-    if (/banjir|genangan/.test(j)) return { rumpun: 'bencana', klasifikasi: 'Banjir', klasBencana: 'Bencana Alam', allowDibi: true };
+    if (/gerakan\s*tanah|longsor|erosi|ambrol|ambles/.test(j)) return { rumpun: 'bencana', klasifikasi: 'Gerakan Tanah', klasBencana: 'Bencana Alam', allowDibi: true };
+    if (/banjir\s*bandang/.test(j)) return { rumpun: 'bencana', klasifikasi: 'Banjir Bandang', klasBencana: 'Bencana Alam', allowDibi: true };
+    if (/banjir|genangan|\brob\b/.test(j)) return { rumpun: 'bencana', klasifikasi: 'Banjir', klasBencana: 'Bencana Alam', allowDibi: true };
     if (/gempa/.test(j)) return { rumpun: 'bencana', klasifikasi: 'Gempa Bumi', klasBencana: 'Bencana Alam', allowDibi: true };
     if (/kekeringan/.test(j)) return { rumpun: 'bencana', klasifikasi: 'Kekeringan', klasBencana: 'Bencana Alam', allowDibi: true };
-    if (/abrasi|gelombang\s*pasang/.test(j)) return { rumpun: 'bencana', klasifikasi: 'Gelombang Pasang dan Abrasi', klasBencana: 'Bencana Alam', allowDibi: true };
-    return { rumpun: 'bencana', klasifikasi: 'Lain-Lain', klasBencana: 'Lain-Lain (Lokal BPBD)', allowDibi: false };
+    if (/abrasi|gelombang\s*pasang/.test(j)) return { rumpun: 'bencana', klasifikasi: 'Gelombang Pasang & Abrasi', klasBencana: 'Bencana Alam', allowDibi: true };
+    if (/gagal\s*teknologi/.test(j)) return { rumpun: 'bencana', klasifikasi: 'Gagal Teknologi', klasBencana: 'Bencana Nonalam', allowDibi: true };
+    if (/epidemi|wabah/.test(j)) return { rumpun: 'bencana', klasifikasi: 'Epidemi & Wabah Penyakit', klasBencana: 'Bencana Nonalam', allowDibi: true };
+    if (/konflik\s*sosial/.test(j)) return { rumpun: 'bencana', klasifikasi: 'Konflik Sosial', klasBencana: 'Bencana Sosial', allowDibi: true };
+    return { rumpun: 'bencana', klasifikasi: 'Kejadian Lainnya', klasBencana: 'Non Bencana', allowDibi: false };
   }
 
   function mapObyekBpbd(rawObyek, masterObMap) {
@@ -15970,10 +15977,10 @@ window.MrantasiExcelImport = (function() {
   }
 
   // ============================================
-  // 1. UNDUH TEMPLATE EXCEL RESMI (.XLSX)
+  // 1. UNDUH TEMPLATE EXCEL RESMI v2 (.XLSX — STANDAR PERBNPB 7/2023 + OPSI A)
   // ============================================
   function downloadTemplate() {
-    toast('Menyiapkan Template Excel Resmi MRANTASI...', 'info');
+    toast('Menyiapkan Template Excel Resmi MRANTASI v2...', 'info');
     var masterReq = (window.MrantasiMasterDampak && typeof MrantasiMasterDampak.loadData === 'function')
       ? MrantasiMasterDampak.loadData(false).catch(function() {})
       : Promise.resolve();
@@ -15985,7 +15992,8 @@ window.MrantasiExcelImport = (function() {
         : { sektor: [], obyek: [] };
 
       var hdrs = [
-        'Tanggal Kejadian (YYYY-MM-DD)', 'Jam WIB (HH:mm)', 'Jenis Kejadian', 'Sub-Jenis / Keterangan',
+        'Kode Grup Kejadian (Opsional)',
+        'Tanggal Kejadian (YYYY-MM-DD)', 'Jam WIB (HH:mm)', 'Jenis Kejadian (Standar BNPB)', 'Sub-Jenis / Keterangan',
         'Kapanewon', 'Kalurahan', 'Pedukuhan', 'Kampung / Alamat', 'RT', 'Koordinat (Lat, Lng)',
         'Obyek Kerusakan', 'Ket. Obyek / Bagian Rusak', 'Tingkat Kerusakan (RB/RS/RR/Terendam/Terdampak)',
         'Jumlah Unit', 'Satuan', 'Estimasi Kerugian (Rp)', 'Nama Pemilik', 'NIK Pemilik',
@@ -15995,7 +16003,8 @@ window.MrantasiExcelImport = (function() {
         'Penyebab', 'Kronologi Ringkas', 'Tindakan Dilakukan', 'Unsur Terlibat', 'Nama Narasumber', 'No HP'
       ];
       var sample1 = [
-        '2026-12-20', '14:30', 'Angin Kencang', 'Pohon tumbang menimpa atap rumah',
+        'GRP-20261220-01',
+        '2026-12-20', '14:30', 'Cuaca Ekstrem', 'Angin kencang menumbangkan pohon menimpa atap rumah',
         'Imogiri', 'Imogiri', 'Paduresan', 'Depan Masjid Al-Ikhlas', '03', '-7.921450, 110.382110',
         'Rumah', 'Atap genteng dan kaso rusak tertimpa pohon', 'RR',
         1, 'Unit', 5000000, 'Bapak Sugiyanto', '',
@@ -16005,38 +16014,96 @@ window.MrantasiExcelImport = (function() {
         'Hujan deras disertai angin kencang', 'Hujan angin mengakibatkan pohon mangga tumbang menimpa atap rumah warga.', 'Pemotongan pohon dan pemasangan terpal darurat', 'BPBD Bantul; FPRB Imogiri; Warga', 'Suhardi (Dukuh)', '081234567890'
       ];
       var sample2 = [
-        '2026-12-20', '14:30', 'Angin Kencang', 'Dampak titik ke-2 pada kejadian sama (otomatis digabung)',
-        'Imogiri', 'Imogiri', 'Paduresan', 'Jl. Makam Raja KM 1', '04', '-7.922010, 110.383020',
+        'GRP-20261220-01',
+        '2026-12-20', '14:30', 'Cuaca Ekstrem', 'Titik dampak ke-2 pada peristiwa yang sama (otomatis digabung 1 kejadian)',
+        'Imogiri', 'Sriharjo', 'Miri', 'Jl. Makam Raja KM 1', '04', '-7.922010, 110.383020',
         'Akses Jalan', 'Jalan desa tertutup rumpun bambu', 'Terdampak',
         1, 'Titik', 0, '', '',
         0, 0, 0, 0, 0, 0,
         0, '', '', '', '',
         '', '', '',
-        'Hujan deras disertai angin kencang', 'Rumpun bambu roboh menutup akses jalan desa.', 'Pembersihan bersama warga dan FPRB', 'FPRB Imogiri; Warga', 'Suhardi (Dukuh)', '081234567890'
+        'Hujan deras disertai angin kencang', 'Rumpun bambu roboh menutup akses jalan desa.', 'Pembersihan bersama warga dan FPRB', 'FPRB Sriharjo; Warga', 'Suhardi (Dukuh)', '081234567890'
+      ];
+      var sample3 = [
+        '',
+        '2026-12-21', '09:15', 'Kebakaran Gedung & Pemukiman', 'Kebakaran kendaraan / bengkel (bukan Karhutla)',
+        'Bantul', 'Trirenggo', 'Krapyak', 'Jl. Bantul KM 10', '01', '-7.890120, 110.341200',
+        'Kendaraan', '1 unit sepeda motor terbakar akibat korsleting', 'RB',
+        1, 'Unit', 12000000, 'Bapak Budi', '',
+        1, 3, 0, 0, 0, 0,
+        0, '', '', '', '',
+        '', '', '',
+        'Korsleting kelistrikan kendaraan', 'Api muncul dari bagian mesin saat kendaraan dipanaskan.', 'Pemadaman oleh Damkarmat Bantul', 'Damkarmat Bantul; Warga', 'Budi', '081298765432'
       ];
 
-      var ws1 = XLSX.utils.aoa_to_sheet([hdrs, sample1, sample2]);
-      ws1['!cols'] = hdrs.map(function(h) { return { wch: Math.max(14, Math.min(32, h.length + 3)) }; });
+      var ws1 = XLSX.utils.aoa_to_sheet([hdrs, sample1, sample2, sample3]);
+      ws1['!cols'] = hdrs.map(function(h) { return { wch: Math.max(14, Math.min(34, h.length + 3)) }; });
+
+      // Paksa format teks (@) pada kolom Kode Grup (0), Tanggal (1), Jam (2), RT (9), NIK (18), & No HP (38)
+      var textColIdxs = [0, 1, 2, 9, 18, 38];
+      for (var rr = 1; rr <= 3; rr++) {
+        textColIdxs.forEach(function(ci) {
+          var addr = XLSX.utils.encode_cell({ r: rr, c: ci });
+          if (ws1[addr]) { ws1[addr].t = 's'; ws1[addr].z = '@'; }
+        });
+      }
 
       var obNames = (dynMaster.obyek && dynMaster.obyek.length)
         ? dynMaster.obyek.map(function(o) { return o.nama + ' (' + o.sektor_bnpb + ')'; })
-        : ['Rumah (Pemukiman)', 'Akses Jalan (Infrastruktur)', 'Talud (Infrastruktur)', 'Fasilitas Umum (Fasos-Fasum)', 'Tempat Usaha (Ekonomi)', 'Lain-Lain (Aset Lain)'];
-      var jenisRef = ['Banjir', 'Tanah Longsor', 'Angin Kencang', 'Pohon Tumbang', 'Gempa Bumi', 'Kebakaran', 'Kekeringan', 'Gelombang Pasang', 'Dahan Patah', 'Pohon Doyong', 'Bangunan Roboh', 'Lain-Lain'];
+        : [
+            'Rumah (Pemukiman)', 'Kos/Kontrakan (Pemukiman)', 'Fasilitas Pendidikan (Fasos-Fasum)',
+            'Fasilitas Peribadatan (Fasos-Fasum)', 'Fasilitas Umum (Fasos-Fasum)', 'Akses Jalan (Infrastruktur)',
+            'Talud (Infrastruktur)', 'Jaringan Listrik (Infrastruktur)', 'Tempat Usaha (Ekonomi)',
+            'Kandang Ternak (Ekonomi)', 'Lahan/ Hutan (Ekonomi)', 'Kendaraan (Aset Lain)', 'Lain-Lain (Aset Lain)'
+          ];
+      var jenisRef = [
+        'Banjir (Bencana Alam)',
+        'Banjir Bandang (Bencana Alam)',
+        'Gerakan Tanah (Bencana Alam)',
+        'Cuaca Ekstrem (Bencana Alam)',
+        'Gelombang Pasang & Abrasi (Bencana Alam)',
+        'Kekeringan (Bencana Alam)',
+        'Kebakaran Hutan & Lahan (Bencana Alam)',
+        'Gempa Bumi (Bencana Alam)',
+        'Kebakaran Gedung & Pemukiman (Bencana Nonalam)',
+        'Gagal Teknologi (Bencana Nonalam)',
+        'Epidemi & Wabah Penyakit (Bencana Nonalam)',
+        'Konflik Sosial (Bencana Sosial)',
+        'Kejadian Lainnya — Pohon Tumbang Berdiri Sendiri (Non Bencana)',
+        'Kejadian Lainnya — Dahan Patah / Bangunan Roboh (Non Bencana)'
+      ];
+      var sektorRef = ['Pemukiman', 'Fasos-Fasum', 'Infrastruktur', 'Ekonomi', 'Aset Lain'];
       var tingkatRef = ['RB (Rusak Berat)', 'RS (Rusak Sedang)', 'RR (Rusak Ringan)', 'Terendam', 'Terdampak'];
 
-      var refRows = [['17 KAPANEWON BANTUL', 'JENIS KEJADIAN BAKU', 'TINGKAT KERUSAKAN', 'DAFTAR OBYEK KERUSAKAN (DATA MASTER)']];
-      var maxLen = Math.max(BANTUL_17.length, jenisRef.length, tingkatRef.length, obNames.length);
+      var refRows = [['17 KAPANEWON BANTUL', 'JENIS KEJADIAN BAKU (PERBNPB 7/2023)', '5 SEKTOR RESMI', 'TINGKAT KERUSAKAN', 'DAFTAR OBYEK KERUSAKAN (DATA MASTER)']];
+      var maxLen = Math.max(BANTUL_17.length, jenisRef.length, sektorRef.length, tingkatRef.length, obNames.length);
       for (var i = 0; i < maxLen; i++) {
-        refRows.push([BANTUL_17[i] || '', jenisRef[i] || '', tingkatRef[i] || '', obNames[i] || '']);
+        refRows.push([BANTUL_17[i] || '', jenisRef[i] || '', sektorRef[i] || '', tingkatRef[i] || '', obNames[i] || '']);
       }
       var ws2 = XLSX.utils.aoa_to_sheet(refRows);
-      ws2['!cols'] = [{ wch: 22 }, { wch: 24 }, { wch: 24 }, { wch: 38 }];
+      ws2['!cols'] = [{ wch: 20 }, { wch: 46 }, { wch: 16 }, { wch: 22 }, { wch: 38 }];
+
+      var guideRows = [
+        ['PANDUAN PENGISIAN TEMPLATE IMPOR MRANTASI (STANDAR PERBNPB NO. 7/2023)'],
+        [''],
+        ['No', 'Aturan Pengisian', 'Keterangan / Contoh'],
+        [1, 'Format Tanggal & Jam', 'Wajib format teks YYYY-MM-DD (mis. 2026-12-20) dan jam 24-jam HH:mm (mis. 14:30). Jangan mencampur DD/MM dan MM/DD.'],
+        [2, 'Pemisahan Jenis Kebakaran', 'Gunakan "Kebakaran Gedung & Pemukiman" untuk rumah, usaha, gudang, kandang, kendaraan, tabung gas, atau jaringan listrik. Gunakan "Kebakaran Hutan & Lahan" khusus lahan/hutan/rumpun bambu/sampah terbuka.'],
+        [3, 'Pohon Tumbang Berdiri Sendiri', 'Jika pohon tumbang akibat lapuk/mandiri (bukan badai/angin kencang), isi "Pohon Tumbang" atau "Kejadian Lainnya" -> sistem otomatis mencatat sebagai Non Bencana (Rekap Lokal BPBD).'],
+        [4, 'Pengelompokan Kejadian Massal (Opsi A)', 'Isi "Kode Grup Kejadian" yang sama (mis. GRP-20261220-01) untuk menggabungkan banyak titik terdampak pada 1 peristiwa besar lintas Kapanewon. Untuk Kebakaran independen, kosongkan kolom ini.'],
+        [5, 'Multi-Dampak di 1 Lokasi (Anti Double-Count)', 'Sebaiknya 1 baris = 1 obyek kerusakan. Bila 1 lokasi terdampak >1 obyek (mis. Rumah & Talud), isi Estimasi Kerugian & KK/Jiwa HANYA di baris obyek utama (baris obyek ikutan diisi 0).'],
+        [6, 'Koordinat & NIK', 'Koordinat wajib dalam wilayah Kab. Bantul (mis. -7.895000, 110.350000); koordinat di luar Bantul otomatis dinolkan. NIK 16 digit wajib diformat teks (diawali tanda petik tunggal bila perlu).'],
+        [7, 'Simulasi Cek Duplikat (Dry-Run)', 'Saat mengimpor di MRANTASI, gunakan tombol "Simulasi Cek Duplikat" terlebih dahulu di Langkah 3 sebelum menekan tombol Impor Nyata.']
+      ];
+      var ws3 = XLSX.utils.aoa_to_sheet(guideRows);
+      ws3['!cols'] = [{ wch: 6 }, { wch: 36 }, { wch: 92 }];
 
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws1, 'Template_Data_Kejadian');
       XLSX.utils.book_append_sheet(wb, ws2, 'Referensi_Baku');
-      XLSX.writeFile(wb, 'Template_Impor_Kejadian_MRANTASI_BPBD_Bantul.xlsx');
-      toast('Template Excel Resmi berhasil diunduh.', 'success');
+      XLSX.utils.book_append_sheet(wb, ws3, 'Panduan_Pengisian');
+      XLSX.writeFile(wb, 'Template_Impor_Kejadian_MRANTASI_v2_BPBD_Bantul.xlsx');
+      toast('Template Excel Resmi v2 berhasil diunduh.', 'success');
     }).catch(function(err) {
       toast('Gagal membuat template: ' + (err && err.message ? err.message : 'Error'), 'error');
     });
@@ -16096,6 +16163,145 @@ window.MrantasiExcelImport = (function() {
     }).catch(function(err) { toast(err.message, 'error'); });
   }
 
+  // ============================================
+  // HELPER STANDARISASI PERBNPB 7/2023 & ANTI DOUBLE-COUNTING (CLIENT)
+  // ============================================
+  function normSektorResmiUi(rawSek, obyekTxt) {
+    var alias = {
+      'pemukiman': 'Pemukiman', 'permukiman': 'Pemukiman',
+      'fasos-fasum': 'Fasos-Fasum', 'fasos fasum': 'Fasos-Fasum',
+      'fasilitas sosial & umum': 'Fasos-Fasum', 'fasilitas sosial dan umum': 'Fasos-Fasum',
+      'infrastruktur': 'Infrastruktur', 'infrastruktur kritis': 'Infrastruktur',
+      'ekonomi': 'Ekonomi', 'ekonomi & produktif': 'Ekonomi', 'ekonomi dan produktif': 'Ekonomi',
+      'aset lain': 'Aset Lain', 'aset lainnya': 'Aset Lain'
+    };
+    var k = String(rawSek || '').trim().toLowerCase();
+    if (alias[k]) return alias[k];
+    var ob = String(obyekTxt || '').toLowerCase();
+    if (/rumah|kos|kontrakan|pekarangan|halaman/.test(ob)) return 'Pemukiman';
+    if (/pendidikan|fasdik|kesehatan|ibadah|masjid|gereja|perkantoran|kantor|fasum|fasilitas umum|makam|pasar|sarpras/.test(ob)) return 'Fasos-Fasum';
+    if (/jalan|jembatan|talud|bangket|tebing|tanggul|irigasi|sungai|air bersih|listrik|pln|pju|internet|telepon|telekomunikasi/.test(ob)) return 'Infrastruktur';
+    if (/usaha|toko|warung|gudang|pabrik|spbu|bahan bakar|kandang|ternak|kolam|lahan|hutan|sawah|pertanian|perkebunan|kebun/.test(ob)) return 'Ekonomi';
+    return 'Aset Lain';
+  }
+
+  function sanitizeCoordUi(coord) {
+    var la = parseFloat(coord && coord.lat) || 0;
+    var ln = parseFloat(coord && coord.lng) || 0;
+    if (!la && !ln) return { lat: 0, lng: 0, zeroed: false };
+    var ok = (la >= -8.05 && la <= -7.73 && ln >= 110.18 && ln <= 110.55);
+    return ok ? { lat: la, lng: ln, zeroed: false } : { lat: 0, lng: 0, zeroed: true };
+  }
+
+  function hazardGroupKeyUi(rumpun, klas, rawJenis) {
+    var txt = (String(rumpun || '') + ' ' + String(klas || '') + ' ' + String(rawJenis || '')).toLowerCase();
+    if (txt.indexOf('kebakaran') > -1 || txt.indexOf('karhutla') > -1) return 'KEBAKARAN';
+    if (txt.indexOf('gerakan tanah') > -1 || txt.indexOf('longsor') > -1 || txt.indexOf('erosi') > -1 || txt.indexOf('ambles') > -1) return 'GERAKAN_TANAH';
+    if (txt.indexOf('banjir') > -1 || txt.indexOf('genangan') > -1 || txt.indexOf('rob') > -1) return 'BANJIR';
+    if (txt.indexOf('angin') > -1 || txt.indexOf('cuaca') > -1 || txt.indexOf('puting') > -1) return 'CUACA';
+    if (txt.indexOf('pohon') > -1 || txt.indexOf('dahan') > -1 || txt.indexOf('bangunan roboh') > -1) return 'POHON_LAIN';
+    if (txt.indexOf('gempa') > -1) return 'GEMPA';
+    return 'LAINNYA';
+  }
+
+  function splitMultiDampakUi(rawOb) {
+    var tokens = String(rawOb || '').split(/[;\n,]+/).map(function(s) { return s.trim(); }).filter(Boolean);
+    if (!tokens.length) return [];
+    var parsed = tokens.map(function(t) {
+      var m = t.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/);
+      return m ? { qty: parseFloat(m[1].replace(',', '.')) || 1, label: m[2].trim() } : { qty: 0, label: t };
+    });
+    var rank = function(lbl) {
+      var l = lbl.toLowerCase();
+      if (/rumah|pemukiman|pumikiman|kos|kontrakan/.test(l)) return 1;
+      if (/usaha|gudang|toko|warung|pabrik/.test(l)) return 2;
+      if (/pendidikan|fasdik|kesehatan|ibadah|perkantoran|fasilitas/.test(l)) return 3;
+      if (/kandang|ternak/.test(l)) return 4;
+      if (/talud|bangket|tebing|tanggul/.test(l)) return 5;
+      if (/jalan|jembatan/.test(l)) return 6;
+      if (/listrik|pln|internet|telepon|telekomunikasi/.test(l)) return 7;
+      return 8;
+    };
+    return parsed.sort(function(a, b) { return rank(a.label) - rank(b.label); });
+  }
+
+  function extractLabeledOwnersUi(pemilikRaw) {
+    var txt = String(pemilikRaw || '');
+    if (!/=|:/.test(txt)) return null;
+    var out = {};
+    txt.split(/\n+/).forEach(function(line) {
+      var m = line.match(/(rumah|tempat usaha|usaha|talud|tebing)[^=:]{0,25}[=:]\s*(.+)$/i);
+      if (m) {
+        var k = m[1].toLowerCase().indexOf('usaha') > -1 ? 'usaha'
+          : (m[1].toLowerCase().indexOf('rumah') > -1 ? 'rumah' : 'talud');
+        out[k] = m[2].trim();
+      }
+    });
+    return Object.keys(out).length ? out : null;
+  }
+
+  function standardizeKlasifikasiUi(rawJenis, baseKlas, obyekText, detailText, rawIdKej) {
+    var jLow = String(rawJenis || '').trim().toLowerCase();
+    var allTxt = (String(obyekText || '') + ' ' + String(detailText || '')).toLowerCase();
+    var isPrefixPT = /^ASM-\d+-PT/i.test(String(rawIdKej || '').trim()) || /^PT\d+/i.test(String(rawIdKej || '').trim());
+
+    var isLahan = /lahan|hutan|kebun|sawah|ilalang|semak|rumput|bambu|sampah|\btpa\b/.test(allTxt);
+    var isNonLahanFire = /rumah|gedung|toko|warung|usaha|gudang|pabrik|kandang|kendaraan|mobil|motor|truk|kompor|tabung gas|dapur|sekolah|masjid|kantor|kos|listrik|panel|trafo/.test(allTxt);
+
+    var klas = (baseKlas && baseKlas.klasifikasi) || 'Kejadian Lainnya';
+    var klasBenc = (baseKlas && baseKlas.klasBencana) || 'Bencana Alam';
+    var rumpun = (baseKlas && baseKlas.rumpun) || 'bencana';
+    var allowDibi = baseKlas ? !!baseKlas.allowDibi : true;
+    var autoFixed = false;
+
+    // 1. Pohon Tumbang / Dahan Patah / Bangunan Roboh berdiri sendiri -> Kejadian Lainnya (Non Bencana)
+    if (isPrefixPT || (/pohon tumbang|pohon miring|pohon doyong|dahan patah|bangunan roboh/.test(jLow) && !/angin kencang|cuaca ekstrem|puting beliung/.test(jLow))) {
+      if (klas !== 'Kejadian Lainnya' || klasBenc !== 'Non Bencana') autoFixed = true;
+      klas = 'Kejadian Lainnya';
+      klasBenc = 'Non Bencana';
+      rumpun = 'bencana';
+      allowDibi = false;
+    } else if (/kebakaran hutan|karhutla/.test(jLow) || klas === 'Kebakaran Hutan & Lahan') {
+      rumpun = 'kebakaran';
+      if (isNonLahanFire && !isLahan) {
+        klas = 'Kebakaran Gedung & Pemukiman';
+        klasBenc = 'Bencana Nonalam';
+        allowDibi = true;
+        autoFixed = true;
+      } else {
+        klas = 'Kebakaran Hutan & Lahan';
+        klasBenc = 'Bencana Alam';
+        allowDibi = true;
+      }
+    } else if (/kebakaran/.test(jLow) || klas === 'Kebakaran Gedung & Pemukiman') {
+      rumpun = 'kebakaran';
+      if (isLahan && !isNonLahanFire) {
+        klas = 'Kebakaran Hutan & Lahan';
+        klasBenc = 'Bencana Alam';
+        allowDibi = true;
+        if (/gedung|pemukiman|permukiman/.test(jLow)) autoFixed = true;
+      } else {
+        klas = 'Kebakaran Gedung & Pemukiman';
+        klasBenc = 'Bencana Nonalam';
+        allowDibi = true;
+      }
+    } else if (/genangan/.test(jLow)) {
+      klas = 'Banjir';
+      klasBenc = 'Bencana Alam';
+      rumpun = 'bencana';
+      allowDibi = true;
+    }
+
+    // Normalisasi ejaan klasifikasi_bencana baku
+    var kbLow = String(klasBenc || '').toLowerCase();
+    if (kbLow.indexOf('non-alam') > -1 || kbLow.indexOf('non alam') > -1 || kbLow.indexOf('nonalam') > -1) klasBenc = 'Bencana Nonalam';
+    else if (kbLow.indexOf('lain-lain') > -1 || kbLow.indexOf('non bencana') > -1 || kbLow.indexOf('non-bencana') > -1) { klasBenc = 'Non Bencana'; allowDibi = false; }
+    else if (kbLow.indexOf('sosial') > -1) klasBenc = 'Bencana Sosial';
+    else klasBenc = 'Bencana Alam';
+
+    return { klasifikasi: klas, klasBencana: klasBenc, rumpun: rumpun, allowDibi: allowDibi, autoFixed: autoFixed };
+  }
+
   function buildTransformedPreview() {
     var dynMaster = (window.MrantasiMasterDampak && typeof MrantasiMasterDampak.getData === 'function')
       ? MrantasiMasterDampak.getData()
@@ -16109,6 +16315,7 @@ window.MrantasiExcelImport = (function() {
     var kejadianMap = {};
     var dstKejadian = [], dstKerusakan = [], dstKorban = [], dstKebutuhan = [];
     var warnings = [], skippedEmpty = 0, badDateCount = 0;
+    var multiDampakCount = 0, zeroedCoordCount = 0, autoFixedKlasCount = 0;
 
     var getVal = function(row, targetKey) {
       var vals = [];
@@ -16148,7 +16355,10 @@ window.MrantasiExcelImport = (function() {
       var ped = String(getVal(row, 'pedukuhan') || '').trim();
       var kampung = String(getVal(row, 'kampung') || '').trim();
       var rt = String(getVal(row, 'rt') || '').trim().replace(/^'+/, '');
-      var coord = parseCoords(getVal(row, 'koordinat'), getVal(row, 'lat'), getVal(row, 'lng'));
+      var coordRaw = parseCoords(getVal(row, 'koordinat'), getVal(row, 'lat'), getVal(row, 'lng'));
+      var coord = sanitizeCoordUi(coordRaw);
+      if (coord.zeroed) zeroedCoordCount++;
+
       var ketJenis = String(getVal(row, 'ket_jenis') || '').trim();
       var penyebab = String(getVal(row, 'penyebab') || '').trim();
       var krono = String(getVal(row, 'kronologi') || '').trim();
@@ -16168,8 +16378,8 @@ window.MrantasiExcelImport = (function() {
       var detailVol = String(getVal(row, 'detail_volume') || '').trim();
       var lossRp = Math.max(0, Math.round(parseNum(getVal(row, 'estimasi_kerugian'))));
       var pemilik = String(getVal(row, 'pemilik_nama') || '').trim();
-      var nik = String(getVal(row, 'pemilik_nik') || '').trim().replace(/^'+/, '');
-      var nkk = String(getVal(row, 'pemilik_nkk') || '').trim().replace(/^'+/, '');
+      var nik = String(getVal(row, 'pemilik_nik') || '').trim().replace(/^'+/, '').replace(/\D/g, '').substring(0, 16);
+      var nkk = String(getVal(row, 'pemilik_nkk') || '').trim().replace(/^'+/, '').replace(/\D/g, '').substring(0, 16);
       var kk = Math.max(0, Math.round(parseNum(getVal(row, 'jml_kk'))));
       var jiwa = Math.max(0, Math.round(parseNum(getVal(row, 'jml_jiwa'))));
 
@@ -16179,20 +16389,35 @@ window.MrantasiExcelImport = (function() {
       var lr = Math.max(0, Math.round(parseNum(getVal(row, 'korban_lr'))));
       var ungsi = Math.max(0, Math.round(parseNum(getVal(row, 'pengungsi_jiwa'))));
 
-      var groupKey = rawIdKej
-        ? ('ID|' + rawIdKej.toUpperCase())
-        : (state.groupMode === 'group'
-            ? ('GRP|' + (dt.iso || '0000') + '|' + rawJenis.toLowerCase() + '|' + kap.toLowerCase() + '|' + kel.toLowerCase())
-            : ('ROW|' + idx + '|' + (dt.iso || '0000') + '|' + rawJenis.toLowerCase() + '|' + pemilik.toLowerCase()));
+      var baseKlas = classifyJenisBpbd(rawJenis, penyebab, krono, rawOb);
+      var cJns = standardizeKlasifikasiUi(rawJenis, baseKlas, rawOb + ' ' + ketOb, detailVol + ' ' + krono, rawIdKej);
+      var hazGrp = hazardGroupKeyUi(cJns.rumpun, cJns.klasifikasi, rawJenis);
+      var isFire = (hazGrp === 'KEBAKARAN');
+
+      // Pola Pengelompokan:
+      // - rawIdKej diisi -> selalu gabung berdasarkan Kode Grup / ID Kejadian
+      // - 'group' (Opsi A): Bencana Alam digabung per Tgl + Jam + Kelompok Jenis (lintas Kapanewon); Kebakaran tetap 1 baris = 1 kejadian
+      // - 'group_wilayah': Gabung per Tgl + Jenis + Kapanewon + Kalurahan (Kebakaran tetap 1 baris)
+      // - 'row': 1 baris = 1 kejadian terpisah
+      var groupKey = '';
+      if (rawIdKej) {
+        groupKey = 'ID|' + rawIdKej.toUpperCase();
+      } else if (isFire || state.groupMode === 'row') {
+        groupKey = 'ROW|' + idx + '|' + (dt.iso || '0000') + '|' + rawJenis.toLowerCase() + '|' + pemilik.toLowerCase();
+      } else if (state.groupMode === 'group_wilayah') {
+        groupKey = 'WIL|' + (dt.iso || '0000') + '|' + hazGrp + '|' + kap.toLowerCase() + '|' + kel.toLowerCase();
+      } else {
+        groupKey = 'OPSA|' + (dt.iso || '0000') + '|' + (jam || '00:00') + '|' + hazGrp;
+      }
 
       var asmId = '';
       if (!kejadianMap[groupKey]) {
-        var cJns = classifyJenisBpbd(rawJenis, penyebab, krono, rawOb);
+        if (cJns.autoFixed) autoFixedKlasCount++;
         var tglTag = (dt.iso || '00000000').replace(/-/g, '');
         var idSuffix = rawIdKej
           ? rawIdKej.replace(/[^A-Za-z0-9_-]/g, '').substring(0, 20)
-          : ('IMP' + simpleHash(groupKey + '|' + (state.sourceLabel || '') + '|' + (state.groupMode === 'row' ? (krono + rawOb + lossRp) : '')));
-        asmId = 'ASM-' + tglTag + '-' + idSuffix;
+          : ('IMP' + simpleHash(groupKey + '|' + (state.sourceLabel || '') + '|' + ((isFire || state.groupMode === 'row') ? (krono + rawOb + lossRp) : '')));
+        asmId = /^ASM-/i.test(rawIdKej) ? rawIdKej.trim() : ('ASM-' + tglTag + '-' + idSuffix);
 
         var parentObj = {
           id: asmId,
@@ -16201,10 +16426,10 @@ window.MrantasiExcelImport = (function() {
           rumpun_layanan: cJns.rumpun,
           klasifikasi_bnpb: cJns.klasifikasi,
           klasifikasi_bencana: cJns.klasBencana,
-          nama_kejadian: rawJenis + (ketJenis ? (' (' + ketJenis + ')') : ''),
+          nama_kejadian: (rawJenis || cJns.klasifikasi) + (ketJenis ? (' (' + ketJenis + ')') : ''),
           masuk_dibi: 'FALSE',
           alasan_dibi: '',
-          status_threshold: 'Rekap Lokal BPBD',
+          status_threshold: 'DI_BAWAH_AMBANG_BATAS',
           tgl_kejadian: dt.iso || '',
           jam_kejadian: jam,
           tgl_assessment: dt.iso || '',
@@ -16244,6 +16469,8 @@ window.MrantasiExcelImport = (function() {
           _allowDibi: cJns.allowDibi,
           _rumahFasum: 0,
           _lahanHa: 0,
+          _hasDamage: false,
+          _wilayahSet: {},
           _obyekPreview: []
         };
         kejadianMap[groupKey] = parentObj;
@@ -16254,10 +16481,11 @@ window.MrantasiExcelImport = (function() {
         if (!ex.lat && coord.lat) { ex.lat = coord.lat; ex.lng = coord.lng; }
         if (!ex.kapanewon && kap) ex.kapanewon = kap;
         if (!ex.kelurahan && kel) ex.kelurahan = kel;
-        if (!ex.kronologi_ringkas && krono) ex.kronologi_ringkas = krono;
+        if (krono && krono.length > String(ex.kronologi_ringkas || '').length) ex.kronologi_ringkas = krono;
       }
 
       var pObj = kejadianMap[groupKey];
+      if (kap) pObj._wilayahSet[kap] = true;
       pObj.total_kk_terdampak += kk;
       pObj.total_jiwa_terdampak += jiwa;
       pObj.total_estimasi_kerugian += lossRp;
@@ -16267,47 +16495,78 @@ window.MrantasiExcelImport = (function() {
       pObj.korban_luka_ringan += lr;
       pObj.total_pengungsi_jiwa += ungsi;
 
-      // Tambah baris Assessment_Kerusakan bila ada obyek / kerugian / pemilik / KK
+      // Pemecahan Multi-Dampak Anti Double-Counting
       if (rawOb || lossRp > 0 || pemilik || kk > 0 || jiwa > 0) {
-        var obM = mapObyekBpbd(rawOb || 'Lain-Lain', masterObMap);
-        var uFinal = rawUnit > 0 ? Math.round(rawUnit) : obM.unit;
-        var sFinal = rawSat || obM.satuan || 'Unit';
-        var tgk = detectTingkat(rawTingkat, ketOb + ' ' + detailVol);
-        var krsHash = simpleHash(asmId + '|' + idx + '|' + rawOb + '|' + pemilik + '|' + lossRp);
-        dstKerusakan.push({
-          id: 'KRS-IMP-' + krsHash,
-          assessment_id: asmId,
-          laporan_id: '',
-          sektor_bnpb: obM.sektor,
-          obyek_kerusakan: obM.obyek,
-          ket_obyek: [obM.remapped && rawOb ? ('Obyek asal: ' + rawOb) : '', ketOb].filter(Boolean).join(' | '),
-          tingkat_kerusakan: tgk,
-          jumlah_unit: uFinal,
-          satuan_unit: sFinal,
-          detail_volume: detailVol,
-          estimasi_kerugian: lossRp,
-          pemilik_nama: pemilik,
-          pemilik_umur: '',
-          pemilik_nik: nik,
-          pemilik_nkk: nkk,
-          jml_kk: kk,
-          jml_jiwa: jiwa,
-          daftar_penghuni: '',
-          kapanewon: kap,
-          kelurahan: kel,
-          pedukuhan: ped,
-          rt: rt,
-          lat: coord.lat,
-          lng: coord.lng,
-          foto_urls: '[]',
-          kampung_titik_kenal: kampung,
-          petugas_titik: petugas,
-          narasumber_nama: naraNama,
-          narasumber_telp: naraTelp
+        var dampakTokens = splitMultiDampakUi(rawOb || 'Lain-Lain');
+        if (dampakTokens.length > 1) multiDampakCount++;
+        var labeledOwners = extractLabeledOwnersUi(pemilik);
+
+        dampakTokens.forEach(function(tok, dIdx) {
+          var isPrimary = (dIdx === 0);
+          var obM = mapObyekBpbd(tok.label || 'Lain-Lain', masterObMap);
+          var sektorResmi = normSektorResmiUi(obM.sektor, obM.obyek + ' ' + tok.label);
+          var uFinal = tok.qty > 0 ? tok.qty : ((isPrimary && rawUnit > 0) ? Math.round(rawUnit) : (obM.unit || 1));
+          var sFinal = (isPrimary && rawSat) ? rawSat : (obM.satuan || 'Unit');
+          var tgk = detectTingkat(rawTingkat, ketOb + ' ' + detailVol);
+
+          var estAlloc = isPrimary ? lossRp : 0;
+          var kkAlloc = isPrimary ? kk : 0;
+          var jwAlloc = isPrimary ? jiwa : 0;
+
+          var ownerFinal = pemilik;
+          var obLow = String(obM.obyek || tok.label || '').toLowerCase();
+          if (labeledOwners) {
+            if (/rumah|kos/.test(obLow) && labeledOwners.rumah) ownerFinal = labeledOwners.rumah;
+            else if (/usaha|toko|warung|gudang/.test(obLow) && labeledOwners.usaha) ownerFinal = labeledOwners.usaha;
+            else if (/talud|tebing|bangket/.test(obLow) && labeledOwners.talud) ownerFinal = labeledOwners.talud;
+          } else if (!isPrimary) {
+            if (/listrik|pln|pju/.test(obLow)) ownerFinal = 'PLN';
+            else if (/internet|telepon|telekomunikasi/.test(obLow)) ownerFinal = 'Provider Telekomunikasi';
+            else if (/jalan|jembatan/.test(obLow)) ownerFinal = 'Akses Jalan / Fasum';
+          }
+
+          var detFinal = isPrimary
+            ? detailVol
+            : [detailVol, '[Estimasi kerugian & KK/Jiwa tergabung pada objek utama]'].filter(Boolean).join(' | ');
+
+          var krsHash = simpleHash(asmId + '|' + idx + '|' + dIdx + '|' + tok.label + '|' + ownerFinal + '|' + estAlloc);
+          dstKerusakan.push({
+            id: 'KRS-IMP-' + krsHash,
+            assessment_id: asmId,
+            laporan_id: '',
+            sektor_bnpb: sektorResmi,
+            obyek_kerusakan: obM.obyek,
+            ket_obyek: [obM.remapped && tok.label ? ('Obyek asal: ' + tok.label) : '', ketOb].filter(Boolean).join(' | '),
+            tingkat_kerusakan: tgk,
+            jumlah_unit: uFinal,
+            satuan_unit: sFinal,
+            detail_volume: detFinal,
+            estimasi_kerugian: estAlloc,
+            pemilik_nama: ownerFinal,
+            pemilik_umur: '',
+            pemilik_nik: isPrimary ? nik : '',
+            pemilik_nkk: isPrimary ? nkk : '',
+            jml_kk: kkAlloc,
+            jml_jiwa: jwAlloc,
+            daftar_penghuni: '',
+            kapanewon: kap,
+            kelurahan: kel,
+            pedukuhan: ped,
+            rt: rt,
+            lat: coord.lat,
+            lng: coord.lng,
+            foto_urls: '[]',
+            kampung_titik_kenal: kampung,
+            petugas_titik: petugas,
+            narasumber_nama: naraNama,
+            narasumber_telp: naraTelp
+          });
+
+          pObj._hasDamage = true;
+          if (/rumah|kos/.test(obLow) || sektorResmi === 'Fasos-Fasum') pObj._rumahFasum += uFinal;
+          if (String(sFinal).toLowerCase() === 'ha') pObj._lahanHa += uFinal;
+          if (pObj._obyekPreview.indexOf(obM.obyek) === -1) pObj._obyekPreview.push(obM.obyek);
         });
-        if (obM.obyek === 'Rumah' || obM.sektor === 'Fasos-Fasum') pObj._rumahFasum += uFinal;
-        if (sFinal === 'Ha') pObj._lahanHa += uFinal;
-        if (pObj._obyekPreview.indexOf(obM.obyek) === -1) pObj._obyekPreview.push(obM.obyek);
       }
 
       // Tambah baris BNBA Korban bila ada Nama Korban
@@ -16321,7 +16580,7 @@ window.MrantasiExcelImport = (function() {
           : (/berat|\blb\b|patah/i.test(kKond) ? 'Luka Berat'
           : (/mengungsi/i.test(kKond) ? 'Mengungsi'
           : (/luka|ringan|\blr\b/i.test(kKond) ? 'Luka Ringan' : 'Terdampak'))));
-        var kUmurGrp = kUmur > 0 ? (kUmur <= 5 ? 'Balita' : (kUmur <= 17 ? 'Anak' : (kUmur <= 59 ? 'Dewasa' : 'Lansia'))) : '';
+        var kUmurGrp = kUmur > 0 ? (kUmur <= 5 ? 'Balita (0-5 th)' : (kUmur <= 17 ? 'Anak (6-17 th)' : (kUmur <= 59 ? 'Dewasa (18-59 th)' : 'Lansia (>= 60 th)'))) : '';
         dstKorban.push({
           id: 'KBN-IMP-' + simpleHash(asmId + '|' + idx + '|' + kNama + '|' + kUmur),
           assessment_id: asmId,
@@ -16339,7 +16598,6 @@ window.MrantasiExcelImport = (function() {
           keterangan: [kUmur > 0 ? ('Umur: ' + kUmur + ' th') : '', kKond].filter(Boolean).join(' | '),
           pos_pengungsian_id: ''
         });
-        // Tambah ke total korban induk bila kolom angka rekap tidak diisi
         if ((md + hlg + lb + lr + ungsi) === 0) {
           if (kJenis === 'Meninggal') pObj.korban_meninggal++;
           else if (kJenis === 'Hilang') pObj.korban_hilang++;
@@ -16359,7 +16617,7 @@ window.MrantasiExcelImport = (function() {
           assessment_id: asmId,
           laporan_id: '',
           untuk_kategori: /tenda|selimut|matras/i.test(kebNm) ? 'pengungsian' : 'penanganan_kerusakan',
-          jenis_kebutuhan: /beras|sembako|pangan|air|mie/i.test(kebNm) ? 'Logistik Pangan' : (/terpal|tenda/i.test(kebNm) ? 'Papan-Terpal' : 'Bahan Bangunan'),
+          jenis_kebutuhan: /beras|sembako|pangan|air|mie/i.test(kebNm) ? 'Logistik Pangan' : (/terpal|tenda/i.test(kebNm) ? 'Papan / Terpal / Tenda' : 'Bahan Bangunan / Material'),
           nama_kebutuhan: kebNm,
           jumlah: kebJml > 0 ? kebJml : '',
           satuan: kebSat,
@@ -16372,23 +16630,46 @@ window.MrantasiExcelImport = (function() {
       }
     });
 
-    // Finalisasi flag DIBI per induk kejadian
+    // Finalisasi Ambang Batas Resmi PerBNPB No. 7/2023 (selaras 100% dengan Code.gs)
+    var dibiCount = 0;
     dstKejadian.forEach(function(k) {
+      var kapCount = Object.keys(k._wilayahSet || {}).length;
+      if (kapCount > 1 && !k.kampung_titik_kenal) {
+        k.kampung_titik_kenal = 'Multi-wilayah (' + kapCount + ' Kapanewon)';
+      }
+
+      var orangTerdampak = Math.max(k.total_jiwa_terdampak, k.total_pengungsi_jiwa) +
+        k.korban_luka_berat + k.korban_luka_ringan + k.korban_hilang;
       var reasons = [];
-      if (k.korban_meninggal >= 1) reasons.push('MD:' + k.korban_meninggal);
-      if (k.korban_hilang >= 1) reasons.push('Hilang:' + k.korban_hilang);
-      if (k.korban_luka_berat >= 1) reasons.push('LB:' + k.korban_luka_berat);
-      if (k.total_pengungsi_jiwa >= 1) reasons.push('Mengungsi:' + k.total_pengungsi_jiwa);
-      if (k._rumahFasum >= 5) reasons.push('Rumah/Fasum:' + k._rumahFasum);
-      if (k._lahanHa >= 1) reasons.push('Lahan:' + k._lahanHa + 'Ha');
-      if (k.total_estimasi_kerugian >= 50000000) reasons.push('Kerugian>=50Jt');
-      var okDibi = k._allowDibi && reasons.length > 0;
-      k.masuk_dibi = okDibi ? 'TRUE' : 'FALSE';
-      k.alasan_dibi = okDibi ? reasons.join(', ') : (k._allowDibi ? 'Rekap Lokal BPBD' : 'Non-DIBI / Rekap Lokal');
-      k.status_threshold = okDibi ? 'Lolos Ambang DIBI' : 'Rekap Lokal BPBD';
+      if (k.korban_meninggal >= 1) reasons.push('Meninggal ' + k.korban_meninggal + ' org (>=1)');
+      if (orangTerdampak >= 50) reasons.push('Terdampak/Luka/Mengungsi ' + orangTerdampak + ' org (>=50)');
+      if (k._rumahFasum >= 5) reasons.push('Rumah/Faspublik ' + k._rumahFasum + ' unit (>=5)');
+      if (k._lahanHa >= 1) reasons.push('Lahan ' + k._lahanHa + ' Ha (>=1 Ha)');
+
+      if (!k._allowDibi || k.klasifikasi_bencana === 'Non Bencana') {
+        k.masuk_dibi = 'FALSE';
+        k.status_threshold = 'NON_BENCANA';
+        k.alasan_dibi = 'Non Bencana / Rekap Lokal BPBD';
+      } else if (reasons.length > 0) {
+        k.masuk_dibi = 'TRUE';
+        k.status_threshold = 'MASUK_DIBI';
+        k.alasan_dibi = 'Memenuhi ambang batas BNPB 7/2023: ' + reasons.join('; ');
+        dibiCount++;
+      } else if (k._hasDamage || k.total_estimasi_kerugian > 0 || orangTerdampak > 0) {
+        k.masuk_dibi = 'FALSE';
+        k.status_threshold = 'DI_BAWAH_AMBANG_BATAS';
+        k.alasan_dibi = 'Di bawah ambang batas DIBI — Rekap Lokal BPBD';
+      } else {
+        k.masuk_dibi = 'FALSE';
+        k.status_threshold = 'NIHIL_DAMPAK';
+        k.alasan_dibi = 'Nihil dampak tercatat';
+      }
     });
 
     if (badDateCount > 0) warnings.push(badDateCount + ' baris memiliki format tanggal tidak dikenali (disimpan kosong).');
+    if (multiDampakCount > 0) warnings.push(multiDampakCount + ' baris multi-dampak otomatis dipecah (100% kerugian & KK/Jiwa di objek utama, 0 di objek ikutan).');
+    if (autoFixedKlasCount > 0) warnings.push(autoFixedKlasCount + ' kejadian dikoreksi otomatis sesuai standar PerBNPB 7/2023 (Karhutla/Gedung/Pohon Tumbang).');
+    if (zeroedCoordCount > 0) warnings.push(zeroedCoordCount + ' koordinat di luar batas Kabupaten Bantul otomatis dinolkan (0, 0).');
     if (dstKejadian.length === 0) warnings.push('Belum ada baris kejadian valid. Periksa pilihan Baris Header atau pemetaan kolom Tanggal & Jenis Kejadian.');
 
     return {
@@ -16396,19 +16677,33 @@ window.MrantasiExcelImport = (function() {
       kerusakan: dstKerusakan,
       korban: dstKorban,
       kebutuhan: dstKebutuhan,
+      dibiCount: dibiCount,
+      multiDampakCount: multiDampakCount,
+      autoFixedKlasCount: autoFixedKlasCount,
+      zeroedCoordCount: zeroedCoordCount,
       skippedEmpty: skippedEmpty,
       warnings: warnings
     };
   }
 
   // ============================================
-  // 3. EKSEKUSI BATCH KE SERVER (150 KEJADIAN / GELOMBANG)
+  // 3. EKSEKUSI BATCH KE SERVER (150 KEJADIAN / GELOMBANG — TERSTANDAR PERBNPB 7/2023)
   // ============================================
-  function runImportBatches() {
+  function runImportBatches(isDryRunMode) {
     if (state.importing || !state.parsed || !state.parsed.kejadian.length) return;
+    var dryRun = !!isDryRunMode;
     state.importing = true;
     state.step = 4;
-    state.progress = { pct: 5, text: 'Menyiapkan pengiriman batch ke database MRANTASI...', done: false, err: '', summary: null };
+    state.progress = {
+      pct: 5,
+      text: dryRun
+        ? 'Menjalankan simulasi cek duplikasi & validasi PerBNPB 7/2023...'
+        : 'Menyiapkan pengiriman batch ke database MRANTASI...',
+      done: false,
+      dryRun: dryRun,
+      err: '',
+      summary: null
+    };
     renderModal();
 
     var allKej = state.parsed.kejadian;
@@ -16419,7 +16714,11 @@ window.MrantasiExcelImport = (function() {
 
     var CHUNK = 150;
     var totalChunks = Math.ceil(allKej.length / CHUNK);
-    var totals = { kejIns: 0, kejSkip: 0, krsIns: 0, krsSkip: 0, korIns: 0, kebIns: 0 };
+    var totals = {
+      kejIns: 0, kejSkip: 0, krsIns: 0, krsSkip: 0, korIns: 0, kebIns: 0,
+      compositeDupSkipped: 0, autoFixedKlas: 0, normalizedSektor: 0, zeroedCoords: 0,
+      warnings: []
+    };
 
     var cleanKejRec = function(obj) {
       var o = {};
@@ -16438,7 +16737,8 @@ window.MrantasiExcelImport = (function() {
       });
 
       state.progress.pct = Math.max(8, Math.round((idx / totalChunks) * 100));
-      state.progress.text = 'Mengirim gelombang ' + (idx + 1) + ' dari ' + totalChunks + ' (' + sliceKej.length + ' kejadian, ' + bKrs.length + ' kerusakan)...';
+      state.progress.text = (dryRun ? 'Memeriksa' : 'Mengirim') + ' gelombang ' + (idx + 1) + ' dari ' + totalChunks +
+        ' (' + sliceKej.length + ' kejadian, ' + bKrs.length + ' kerusakan)...';
       renderModal();
 
       apiCall('importUniversalExcelBatch', getToken(), {
@@ -16446,6 +16746,7 @@ window.MrantasiExcelImport = (function() {
         kerusakan: bKrs,
         korban: bKor,
         kebutuhan: bKeb,
+        dryRun: dryRun,
         sourceLabel: state.sourceLabel || state.fileName,
         isLastBatch: (idx === totalChunks - 1)
       }).then(function(res) {
@@ -16459,16 +16760,45 @@ window.MrantasiExcelImport = (function() {
         totals.krsSkip += (d.kerusakan && d.kerusakan.skipped) || 0;
         totals.korIns += (d.korban && d.korban.inserted) || 0;
         totals.kebIns += (d.kebutuhan && d.kebutuhan.inserted) || 0;
+        totals.compositeDupSkipped += d.compositeDupSkipped || 0;
+        totals.autoFixedKlas += d.autoFixedKlas || 0;
+        totals.normalizedSektor += d.normalizedSektor || 0;
+        totals.zeroedCoords += d.zeroedCoords || 0;
+        if (Array.isArray(d.warnings) && d.warnings.length && totals.warnings.length < 30) {
+          totals.warnings = totals.warnings.concat(d.warnings).slice(0, 30);
+        }
 
         idx++;
         if (idx < totalChunks) {
           sendNext();
         } else {
           state.importing = false;
-          state.progress = { pct: 100, text: 'Impor Excel selesai dengan sukses!', done: true, err: '', summary: totals };
+          var extraInfo = [];
+          if (totals.autoFixedKlas > 0) extraInfo.push(totals.autoFixedKlas + ' klasifikasi dikoreksi otomatis');
+          if (totals.normalizedSektor > 0) extraInfo.push(totals.normalizedSektor + ' sektor diselaraskan');
+          if (totals.zeroedCoords > 0) extraInfo.push(totals.zeroedCoords + ' GPS luar Bantul dinolkan');
+          if (totals.compositeDupSkipped > 0) extraInfo.push(totals.compositeDupSkipped + ' duplikat wilayah dilewati');
+
+          state.progress = {
+            pct: 100,
+            text: (dryRun ? 'Simulasi selesai (belum ditulis ke database).' : 'Impor Excel selesai dengan sukses!') +
+              (extraInfo.length ? (' [' + extraInfo.join(' • ') + ']') : ''),
+            done: true,
+            dryRun: dryRun,
+            err: '',
+            summary: totals
+          };
           renderModal();
-          toast('Berhasil mengimpor ' + totals.kejIns + ' kejadian baru (' + (state.statusValidasi === 'draf_lapangan' ? 'Draf Lapangan' : 'Tervalidasi') + ').', 'success');
-          try { if (window.MrantasiDataBoard && typeof MrantasiDataBoard.refresh === 'function') MrantasiDataBoard.refresh(); } catch (e) {}
+
+          if (!dryRun) {
+            toast(
+              'Berhasil mengimpor ' + totals.kejIns + ' kejadian baru' +
+              (totals.kejSkip ? (' (' + totals.kejSkip + ' duplikat dilewati)') : '') +
+              (extraInfo.length ? (' — ' + extraInfo.join(', ')) : '') + '.',
+              'success'
+            );
+            try { if (window.MrantasiDataBoard && typeof MrantasiDataBoard.refresh === 'function') MrantasiDataBoard.refresh(); } catch (e) {}
+          }
         }
       }).catch(function(err) {
         state.importing = false;
@@ -16481,7 +16811,7 @@ window.MrantasiExcelImport = (function() {
   }
 
   // ============================================
-  // 4. RENDER MODAL WIZARD 4 LANGKAH
+  // 4. RENDER MODAL WIZARD 4 LANGKAH (DENGAN DRY-RUN & DIAGNOSTIK PERBNPB 7/2023)
   // ============================================
   function renderModal() {
     var stepBar = document.getElementById('muiStepBar');
@@ -16517,7 +16847,7 @@ window.MrantasiExcelImport = (function() {
       }
 
       body.innerHTML =
-        '<div class="mui-box info"><strong>Cara cepat:</strong> Unggah file Excel (<code>.xlsx</code>, <code>.xls</code>, atau <code>.csv</code>) dari Kalurahan/Lembaga dengan format kolom bebas. Anda juga bisa membagikan <strong>Template Excel Resmi</strong> agar pengisian lebih seragam.</div>' +
+        '<div class="mui-box info"><strong>Standar Terpadu PerBNPB 7/2023:</strong> Unggah file Excel (<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>). Sistem otomatis memecah multi-dampak (<code>;</code>) anti double-counting, menyelaraskan 5 sektor resmi, dan mengecek duplikasi hingga level kerusakan.</div>' +
         '<div class="mui-drop" onclick="document.getElementById(\'muiFileInp\').click()">' +
           '<input type="file" id="muiFileInp" accept=".xlsx,.xls,.csv" style="display:none;" onchange="MrantasiExcelImport.onFile(this.files[0])" />' +
           '<span class="material-icons" style="font-size:34px;color:#ea580c;">cloud_upload</span>' +
@@ -16533,9 +16863,10 @@ window.MrantasiExcelImport = (function() {
               '<option value="draf_lapangan"' + (state.statusValidasi === 'draf_lapangan' ? ' selected' : '') + '>Draf Lapangan (Disarankan untuk Kiriman Kalurahan/Lembaga)</option>' +
               '<option value="tervalidasi_pusdalops"' + (state.statusValidasi === 'tervalidasi_pusdalops' ? ' selected' : '') + '>Tervalidasi Pusdalops (Langsung Sah ke Statistik Resmi)</option>' +
             '</select></div>' +
-            '<div class="mui-field" style="grid-column:1/-1;"><label>Mode Pengelompokan Baris</label><select onchange="MrantasiExcelImport.setField(\'groupMode\', this.value)">' +
-              '<option value="group"' + (state.groupMode === 'group' ? ' selected' : '') + '>Gabungkan baris dengan Tanggal + Jenis + Kapanewon/Kalurahan sama menjadi 1 Kejadian (banyak titik Kerusakan)</option>' +
-              '<option value="row"' + (state.groupMode === 'row' ? ' selected' : '') + '>1 Baris Excel = 1 Kejadian Terpisah</option>' +
+            '<div class="mui-field" style="grid-column:1/-1;"><label>Mode Pengelompokan Kejadian</label><select onchange="MrantasiExcelImport.setField(\'groupMode\', this.value)">' +
+              '<option value="group"' + (state.groupMode === 'group' ? ' selected' : '') + '>Standar Opsi A (Disarankan): Bencana Alam per Tgl + Jam + Jenis (lintas Kapanewon); Kebakaran tetap 1 baris = 1 kejadian</option>' +
+              '<option value="group_wilayah"' + (state.groupMode === 'group_wilayah' ? ' selected' : '') + '>Per Wilayah: Gabungkan Bencana Alam dengan Tgl + Jenis + Kapanewon/Kalurahan sama</option>' +
+              '<option value="row"' + (state.groupMode === 'row' ? ' selected' : '') + '>1 Baris Excel = 1 Kejadian Terpisah (kecuali kolom Kode Grup/ID Kejadian diisi sama)</option>' +
             '</select></div>' +
           '</div>' + samplePreview
         ) : '');
@@ -16582,15 +16913,18 @@ window.MrantasiExcelImport = (function() {
     } else if (state.step === 3) {
       var p = state.parsed || { kejadian: [], kerusakan: [], korban: [], kebutuhan: [], warnings: [] };
       var warnHtml = p.warnings.length
-        ? '<div class="mui-box warn"><strong>Perhatian:</strong> ' + esc(p.warnings.join(' | ')) + '</div>'
-        : '<div class="mui-box ok"><strong>Siap Impor:</strong> Seluruh baris telah disesuaikan dengan klasifikasi BPBD Bantul (termasuk pemisahan <em>Lain-Lain</em> dari <em>Cuaca Ekstrem</em> &amp; pemetaan Obyek Kerusakan).</div>';
+        ? '<div class="mui-box warn"><strong>Catatan Audit Otomatis:</strong><br>• ' + p.warnings.map(esc).join('<br>• ') + '</div>'
+        : '<div class="mui-box ok"><strong>Siap Impor:</strong> Seluruh baris telah lolos pemeriksaan standar PerBNPB No. 7/2023, 5 sektor resmi, &amp; batas GPS Bantul.</div>';
 
       var statusLbl = state.statusValidasi === 'draf_lapangan' ? 'Draf Lapangan (menunggu cek Pusdalops)' : 'Tervalidasi Pusdalops (langsung sah)';
       var prevRows = p.kejadian.slice(0, 20).map(function(k, i) {
+        var dibiTag = k.masuk_dibi === 'TRUE'
+          ? '<span style="background:#dbeafe;color:#1d4ed8;padding:1px 5px;border-radius:4px;font-size:0.65rem;font-weight:700;">DIBI</span>'
+          : '<span style="background:#f1f5f9;color:#475569;padding:1px 5px;border-radius:4px;font-size:0.65rem;font-weight:700;">' + esc(k.klasifikasi_bencana) + '</span>';
         return '<tr>' +
           '<td>' + (i + 1) + '</td>' +
           '<td style="white-space:nowrap;">' + esc(k.tgl_kejadian || '-') + (k.jam_kejadian ? (' ' + esc(k.jam_kejadian)) : '') + '</td>' +
-          '<td><strong>' + esc(k.nama_kejadian || '-') + '</strong><div style="font-size:0.69rem;color:#475569;">BNPB: ' + esc(k.klasifikasi_bnpb) + '</div></td>' +
+          '<td><strong>' + esc(k.nama_kejadian || '-') + '</strong><div style="font-size:0.69rem;color:#475569;">' + esc(k.klasifikasi_bnpb) + ' ' + dibiTag + '</div></td>' +
           '<td>' + esc([k.kelurahan, k.kapanewon].filter(Boolean).join(', ') || '-') + '</td>' +
           '<td>' + esc((k._obyekPreview || []).slice(0, 3).join(', ') || '-') + '</td>' +
           '<td style="text-align:right;white-space:nowrap;">Rp ' + (k.total_estimasi_kerugian || 0).toLocaleString('id-ID') + '</td>' +
@@ -16602,8 +16936,8 @@ window.MrantasiExcelImport = (function() {
         '<div class="mui-kpis">' +
           '<div class="mui-kpi"><div class="l">Assessment Kejadian</div><div class="v">' + p.kejadian.length + '</div></div>' +
           '<div class="mui-kpi"><div class="l">Assessment Kerusakan</div><div class="v">' + p.kerusakan.length + '</div></div>' +
-          '<div class="mui-kpi"><div class="l">BNBA Korban</div><div class="v">' + p.korban.length + '</div></div>' +
-          '<div class="mui-kpi"><div class="l">Kebutuhan Logistik</div><div class="v">' + p.kebutuhan.length + '</div></div>' +
+          '<div class="mui-kpi"><div class="l">Memenuhi DIBI (KIB)</div><div class="v">' + (p.dibiCount || 0) + '</div></div>' +
+          '<div class="mui-kpi"><div class="l">Korban / Kebutuhan</div><div class="v">' + p.korban.length + ' / ' + p.kebutuhan.length + '</div></div>' +
         '</div>' +
         '<div style="font-size:0.74rem;color:#334155;margin-bottom:0.55rem;"><strong>Status Masuk:</strong> ' + esc(statusLbl) + ' &nbsp;|&nbsp; <strong>Sumber:</strong> ' + esc(state.sourceLabel || state.fileName) + '</div>' +
         '<div class="mui-tbl-wrap"><table class="mui-tbl"><thead><tr><th>#</th><th>Tanggal</th><th>Kejadian &amp; Klasifikasi BNPB</th><th>Wilayah</th><th>Obyek Terdampak</th><th style="text-align:right;">Kerugian</th></tr></thead><tbody>' +
@@ -16613,22 +16947,40 @@ window.MrantasiExcelImport = (function() {
 
       foot.innerHTML =
         '<button type="button" class="mui-btn" onclick="MrantasiExcelImport.goStep(2)"><span class="material-icons">arrow_back</span><span>Ubah Pemetaan</span></button>' +
-        '<button type="button" class="mui-btn green" ' + (p.kejadian.length ? '' : 'disabled') + ' onclick="MrantasiExcelImport.startImport()"><span class="material-icons">publish</span><span>Impor ' + p.kejadian.length + ' Kejadian ke Database</span></button>';
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<button type="button" class="mui-btn" ' + (p.kejadian.length ? '' : 'disabled') + ' onclick="MrantasiExcelImport.startImport(true)" title="Cek duplikat ke server tanpa mengubah database"><span class="material-icons">science</span><span>Simulasi Cek Duplikat</span></button>' +
+          '<button type="button" class="mui-btn green" ' + (p.kejadian.length ? '' : 'disabled') + ' onclick="MrantasiExcelImport.startImport(false)"><span class="material-icons">publish</span><span>Impor ' + p.kejadian.length + ' Kejadian</span></button>' +
+        '</div>';
     } else {
       var pr = state.progress;
+      var isDry = !!pr.dryRun;
       var boxHtml = pr.err
-        ? '<div class="mui-box err"><strong>Impor Terhenti:</strong> ' + esc(pr.err) + '</div>'
+        ? '<div class="mui-box err"><strong>Proses Terhenti:</strong> ' + esc(pr.err) + '</div>'
         : (pr.done
-            ? '<div class="mui-box ok"><strong>Impor Selesai!</strong> Data telah masuk ke 4 sheet <code>Assessment_*</code> (status: <strong>' + esc(state.statusValidasi) + '</strong>).</div>'
+            ? (isDry
+                ? '<div class="mui-box info"><strong>Simulasi (Dry-Run) Selesai — Database Belum Diubah!</strong> Periksa angka kejadian baru &amp; duplikat di bawah sebelum menekan <em>Lanjutkan Impor Nyata</em>.</div>'
+                : '<div class="mui-box ok"><strong>Impor Selesai!</strong> Data telah masuk ke 4 sheet <code>Assessment_*</code> (status: <strong>' + esc(state.statusValidasi) + '</strong>).</div>')
             : '<div class="mui-box info">' + esc(pr.text) + '</div>');
-      var sumHtml = pr.summary ? (
-        '<div class="mui-kpis">' +
-          '<div class="mui-kpi"><div class="l">Kejadian Masuk</div><div class="v">+' + pr.summary.kejIns + '</div></div>' +
-          '<div class="mui-kpi"><div class="l">Duplikat Dilewati</div><div class="v">' + pr.summary.kejSkip + '</div></div>' +
-          '<div class="mui-kpi"><div class="l">Kerusakan Masuk</div><div class="v">+' + pr.summary.krsIns + '</div></div>' +
-          '<div class="mui-kpi"><div class="l">Korban / Kebutuhan</div><div class="v">+' + pr.summary.korIns + ' / +' + pr.summary.kebIns + '</div></div>' +
-        '</div>'
-      ) : '';
+
+      var sumHtml = '';
+      if (pr.summary) {
+        var s = pr.summary;
+        var diagBadges = [];
+        if (s.compositeDupSkipped > 0) diagBadges.push('🛡️ ' + s.compositeDupSkipped + ' duplikat komposit (Tgl+Wilayah+Dusun/Pemilik/GPS) dicegah');
+        if (s.autoFixedKlas > 0) diagBadges.push('🔧 ' + s.autoFixedKlas + ' klasifikasi dikoreksi otomatis');
+        if (s.normalizedSektor > 0) diagBadges.push('🏷️ ' + s.normalizedSektor + ' sektor diselaraskan ke 5 Master resmi');
+        if (s.zeroedCoords > 0) diagBadges.push('📍 ' + s.zeroedCoords + ' koordinat luar Bantul dinolkan');
+
+        sumHtml =
+          '<div class="mui-kpis">' +
+            '<div class="mui-kpi"><div class="l">' + (isDry ? 'Akan Masuk (Baru)' : 'Kejadian Masuk') + '</div><div class="v">+' + s.kejIns + '</div></div>' +
+            '<div class="mui-kpi"><div class="l">Duplikat Dilewati</div><div class="v">' + s.kejSkip + '</div></div>' +
+            '<div class="mui-kpi"><div class="l">' + (isDry ? 'Kerusakan Akan Masuk' : 'Kerusakan Masuk') + '</div><div class="v">+' + s.krsIns + '</div></div>' +
+            '<div class="mui-kpi"><div class="l">Korban / Kebutuhan</div><div class="v">+' + s.korIns + ' / +' + s.kebIns + '</div></div>' +
+          '</div>' +
+          (diagBadges.length ? ('<div style="font-size:0.75rem;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:0.6rem 0.75rem;margin-top:0.5rem;line-height:1.55;">' + diagBadges.map(esc).join('<br>') + '</div>') : '') +
+          (Array.isArray(s.warnings) && s.warnings.length ? ('<div class="mui-box warn" style="margin-top:0.5rem;max-height:120px;overflow-y:auto;"><strong>Peringatan Koreksi Server:</strong><br>• ' + s.warnings.map(esc).join('<br>• ') + '</div>') : '');
+      }
 
       body.innerHTML =
         boxHtml +
@@ -16636,9 +16988,10 @@ window.MrantasiExcelImport = (function() {
         '<div style="font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:0.8rem;">Progres: ' + pr.pct + '% — ' + esc(pr.text) + '</div>' +
         sumHtml;
 
-      foot.innerHTML =
-        '<div></div>' +
-        '<button type="button" class="mui-btn primary" ' + (state.importing ? 'disabled' : '') + ' onclick="MrantasiExcelImport.close()"><span>Tutup</span></button>';
+      foot.innerHTML = (pr.done && isDry && !pr.err)
+        ? '<button type="button" class="mui-btn" onclick="MrantasiExcelImport.goStep(3)"><span class="material-icons">arrow_back</span><span>Kembali ke Pratinjau</span></button>' +
+          '<button type="button" class="mui-btn green" ' + ((pr.summary && pr.summary.kejIns > 0) ? '' : 'disabled') + ' onclick="MrantasiExcelImport.startImport(false)"><span class="material-icons">publish</span><span>Lanjutkan Impor Nyata (+' + ((pr.summary && pr.summary.kejIns) || 0) + ' Kejadian)</span></button>'
+        : '<div></div><button type="button" class="mui-btn primary" ' + (state.importing ? 'disabled' : '') + ' onclick="MrantasiExcelImport.close()"><span>Tutup</span></button>';
     }
   }
 
