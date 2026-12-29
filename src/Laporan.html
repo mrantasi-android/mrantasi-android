@@ -2877,47 +2877,72 @@ function setCoordDetectStatus(text, type) {
 }
 
 function getGeoInfoFromCoords(lat, lng, callback, timeoutMs) {
-  var fallback = {
-    alamat: lat.toFixed(6) + ', ' + lng.toFixed(6),
-    kapanewon: '',
-    kelurahan: '',
-    candidates: [],
-    failed: true,
-    offline: navigator.onLine === false
-  };
-  if (navigator.onLine === false) {
-    callback(fallback);
-    return;
-  }
-  var finished = false;
-  var done = function(obj) { if (!finished) { finished = true; callback(obj || fallback); } };
-  var timer = setTimeout(function() { done(fallback); }, timeoutMs || 7000);
+  var detectLocal = (window.MrantasiOfflineGeo && typeof window.MrantasiOfflineGeo.detect === 'function')
+    ? window.MrantasiOfflineGeo.detect(lat, lng).catch(function() { return { found: false, kapanewon: '', kelurahan: '' }; })
+    : Promise.resolve({ found: false, kapanewon: '', kelurahan: '' });
 
-  try {
-    var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
-      encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng) + '&zoom=18&addressdetails=1&accept-language=id';
-    fetch(url, { headers: { 'Accept': 'application/json' } })
-      .then(function(res) { return res.ok ? res.json() : null; })
-      .then(function(json) {
-        clearTimeout(timer);
-        if (json && (json.address || json.display_name)) {
-          var a = json.address || {};
-          var rawKel = a.village || a.suburb || a.quarter || a.neighbourhood || a.hamlet || '';
-          var rawKap = a.municipality || a.subdistrict || a.city_district || a.district || a.town || '';
-          var parts = [a.road || a.hamlet || a.neighbourhood, rawKel, rawKap].filter(Boolean);
-          var candidates = [];
-          var skip = { country: 1, country_code: 1, postcode: 1, state: 1, region: 1, 'ISO3166-2-lvl4': 1, 'ISO3166-2-lvl3': 1 };
-          Object.keys(a).forEach(function(k) { if (!skip[k] && a[k]) candidates.push(String(a[k]).trim()); });
-          if (json.display_name) {
-            String(json.display_name).split(',').forEach(function(p) { var c = p.trim(); if (c) candidates.push(c); });
+  detectLocal.then(function(local) {
+    var localKap = (local && local.kapanewon) || '';
+    var localKel = (local && local.kelurahan) || '';
+    var localCands = [localKel, localKap].filter(Boolean);
+
+    var fallback = {
+      alamat: lat.toFixed(6) + ', ' + lng.toFixed(6),
+      kapanewon: localKap,
+      kelurahan: localKel,
+      candidates: localCands,
+      failed: !local.found,
+      offline: navigator.onLine === false,
+      fromLocalPolygon: !!local.found
+    };
+
+    // Mode Offline / Pesawat: langsung kembalikan hasil poligon 75 Kalurahan dalam <5ms
+    if (navigator.onLine === false) {
+      callback(fallback);
+      return;
+    }
+
+    var finished = false;
+    var done = function(obj) { if (!finished) { finished = true; callback(obj || fallback); } };
+    var timer = setTimeout(function() { done(fallback); }, timeoutMs || 6500);
+
+    try {
+      var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
+        encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng) + '&zoom=18&addressdetails=1&accept-language=id';
+      fetch(url, { headers: { 'Accept': 'application/json' } })
+        .then(function(res) { return res.ok ? res.json() : null; })
+        .then(function(json) {
+          clearTimeout(timer);
+          if (json && (json.address || json.display_name)) {
+            var a = json.address || {};
+            var osmKel = a.village || a.suburb || a.quarter || a.neighbourhood || a.hamlet || '';
+            var osmKap = a.municipality || a.subdistrict || a.city_district || a.district || a.town || '';
+            // Prioritaskan batas resmi Bantul dari poligon lokal; ambil jalan & pedukuhan dari OSM
+            var finalKap = localKap || osmKap;
+            var finalKel = localKel || osmKel;
+            var parts = [a.road || a.hamlet || a.neighbourhood, finalKel, finalKap].filter(Boolean);
+            var candidates = localCands.slice();
+            var skip = { country: 1, country_code: 1, postcode: 1, state: 1, region: 1, 'ISO3166-2-lvl4': 1, 'ISO3166-2-lvl3': 1 };
+            Object.keys(a).forEach(function(k) { if (!skip[k] && a[k]) candidates.push(String(a[k]).trim()); });
+            if (json.display_name) {
+              String(json.display_name).split(',').forEach(function(p) { var c = p.trim(); if (c) candidates.push(c); });
+            }
+            done({
+              alamat: parts.length > 0 ? parts.join(', ') : (json.display_name || fallback.alamat),
+              kapanewon: finalKap,
+              kelurahan: finalKel,
+              candidates: candidates,
+              failed: false,
+              offline: false,
+              fromLocalPolygon: !!local.found
+            });
+          } else {
+            done(fallback);
           }
-          done({ alamat: parts.length > 0 ? parts.join(', ') : (json.display_name || fallback.alamat), kapanewon: rawKap, kelurahan: rawKel, candidates: candidates, failed: false, offline: false });
-        } else {
-          done(fallback);
-        }
-      })
-      .catch(function() { clearTimeout(timer); done(fallback); });
-  } catch (e) { clearTimeout(timer); done(fallback); }
+        })
+        .catch(function() { clearTimeout(timer); done(fallback); });
+    } catch (e) { clearTimeout(timer); done(fallback); }
+  });
 }
 
 function matchMasterWilayah(rawKap, rawKel, extraCandidates) {
