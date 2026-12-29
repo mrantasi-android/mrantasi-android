@@ -19537,3 +19537,651 @@ window.MrantasiRenOpsExport = (function() {
   }
 })();
 </script>
+
+<!-- ============================================
+     MRANTASI — PENCARIAN LANJUTAN DAMPAK & CEK PEMILIK (BNBA)
+     Tempel di baris paling bawah src/MapReportSheet.html (0 File GAS Baru)
+     ============================================ -->
+<style>
+.mas-adv-trig-btn {
+  height: 38px; padding: 0 0.85rem; border-radius: 9px;
+  border: 1.5px solid #93c5fd; background: #eff6ff; color: #1d4ed8;
+  font-family: 'Inter', sans-serif; font-size: 0.76rem; font-weight: 800;
+  display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap;
+}
+.mas-adv-trig-btn:hover { background: #dbeafe; border-color: #2563eb; }
+.mas-adv-trig-btn .material-icons { font-size: 17px; }
+.mas-adv-trig-btn.dark {
+  height: 34px; padding: 0 0.78rem;
+  border: 1px solid rgba(96, 165, 250, 0.55);
+  background: rgba(37, 99, 235, 0.24);
+  color: #eff6ff;
+}
+.mas-adv-trig-btn.dark:hover {
+  background: rgba(37, 99, 235, 0.42);
+  border-color: #93c5fd;
+  color: #ffffff;
+}
+
+#masAdvSearchModal {
+  position: fixed; inset: 0; z-index: 9975; background: rgba(15, 23, 42, 0.74);
+  display: none; align-items: center; justify-content: center; padding: 0.7rem;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+#masAdvSearchModal.active { display: flex; }
+.mas-adv-dialog {
+  width: min(97vw, 1240px); max-height: 94vh; background: #ffffff; color: #0f172a;
+  border-radius: 16px; border: 1px solid #cbd5e1; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.42);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.mas-adv-head {
+  padding: 0.85rem 1.15rem; background: linear-gradient(135deg, #0f172a, #1e293b); color: #ffffff;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+}
+.mas-adv-head h3 { margin: 0; font-size: 0.96rem; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+.mas-adv-tabs {
+  display: flex; gap: 6px; padding: 0.65rem 1.15rem 0; background: #f8fafc; border-bottom: 1px solid #e2e8f0; flex-shrink: 0;
+}
+.mas-adv-tab {
+  padding: 0.5rem 0.9rem; border-radius: 9px 9px 0 0; border: 1px solid transparent; border-bottom: none;
+  background: transparent; color: #64748b; font-family: inherit; font-size: 0.78rem; font-weight: 700;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+}
+.mas-adv-tab.active {
+  background: #ffffff; color: #1d4ed8; border-color: #cbd5e1; margin-bottom: -1px;
+}
+.mas-adv-body { padding: 0.95rem 1.15rem; overflow-y: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.85rem; }
+.mas-adv-filter-card {
+  background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 0.85rem;
+  display: flex; flex-direction: column; gap: 0.65rem;
+}
+.mas-adv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.55rem; }
+.mas-adv-field label {
+  display: block; font-size: 0.67rem; font-weight: 800; color: #475569;
+  text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 3px;
+}
+.mas-adv-field input, .mas-adv-field select {
+  width: 100%; height: 34px; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 0 0.58rem;
+  background: #ffffff; color: #0f172a; font-family: inherit; font-size: 0.77rem; font-weight: 600; box-sizing: border-box; outline: none;
+}
+.mas-adv-field input:focus, .mas-adv-field select:focus { border-color: #2563eb; }
+.mas-adv-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+.mas-adv-chip {
+  padding: 4px 10px; border-radius: 999px; border: 1.5px solid #cbd5e1; background: #ffffff;
+  color: #334155; font-size: 0.72rem; font-weight: 700; cursor: pointer; user-select: none;
+}
+.mas-adv-chip.active { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+.mas-adv-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding-top: 0.45rem; border-top: 1px dashed #cbd5e1;
+}
+.mas-adv-btn {
+  height: 35px; padding: 0 0.88rem; border-radius: 9px; border: 1px solid #cbd5e1;
+  background: #ffffff; color: #0f172a; font-family: inherit; font-size: 0.77rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap;
+}
+.mas-adv-btn.primary { border: none; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff; }
+.mas-adv-btn.green { border: none; background: linear-gradient(135deg, #059669, #047857); color: #ffffff; }
+.mas-adv-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.mas-adv-btn .material-icons { font-size: 16px; }
+
+.mas-adv-banner {
+  padding: 0.7rem 0.9rem; border-radius: 10px; font-size: 0.8rem; font-weight: 700;
+  display: flex; align-items: center; gap: 8px;
+}
+.mas-adv-banner.found { background: #ecfdf5; border: 1.5px solid #6ee7b7; color: #065f46; }
+.mas-adv-banner.notfound { background: #fefce8; border: 1.5px solid #fde047; color: #854d0e; }
+.mas-adv-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 0.5rem; }
+.mas-adv-kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.55rem 0.72rem; }
+.mas-adv-kpi .l { font-size: 0.64rem; font-weight: 800; color: #64748b; text-transform: uppercase; }
+.mas-adv-kpi .v { font-size: 1.02rem; font-weight: 900; color: #0f172a; margin-top: 2px; }
+
+.mas-adv-view-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.mas-adv-seg { display: inline-flex; background: #e2e8f0; padding: 3px; border-radius: 8px; gap: 3px; }
+.mas-adv-seg button {
+  border: none; background: transparent; padding: 4px 10px; border-radius: 6px;
+  font-family: inherit; font-size: 0.74rem; font-weight: 700; color: #475569; cursor: pointer;
+}
+.mas-adv-seg button.active { background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+
+.mas-adv-tbl-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; max-height: 390px; }
+.mas-adv-tbl { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+.mas-adv-tbl th {
+  position: sticky; top: 0; z-index: 2; background: #f1f5f9; color: #334155;
+  font-size: 0.67rem; font-weight: 800; text-transform: uppercase; padding: 0.52rem 0.6rem;
+  text-align: left; border-bottom: 1.5px solid #cbd5e1; white-space: nowrap;
+}
+.mas-adv-tbl td { padding: 0.48rem 0.6rem; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+.mas-adv-tbl tbody tr:hover td { background: #f8fafc; }
+.mas-adv-pill { display: inline-flex; padding: 2px 7px; border-radius: 999px; font-size: 0.66rem; font-weight: 800; background: #e2e8f0; color: #334155; }
+.mas-adv-pill.rb { background: #fee2e2; color: #b91c1c; }
+.mas-adv-pill.rs { background: #fef3c7; color: #92400e; }
+.mas-adv-pill.rr { background: #dbeafe; color: #1d4ed8; }
+.mas-adv-pill.tr { background: #cffafe; color: #0e7490; }
+.mas-adv-foot {
+  padding: 0.7rem 1.15rem; background: #f8fafc; border-top: 1px solid #e2e8f0;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; flex-shrink: 0;
+}
+</style>
+
+<div id="masAdvSearchModal" onclick="if(event.target===this) MrantasiAdvancedSearch.close()">
+  <div class="mas-adv-dialog" role="dialog" aria-modal="true">
+    <div class="mas-adv-head">
+      <h3><span class="material-icons" style="color:#60a5fa;">manage_search</span><span>Pencarian Lanjutan Kejadian, Dampak Kerusakan &amp; Cek Pemilik (BNBA)</span></h3>
+      <button type="button" onclick="MrantasiAdvancedSearch.close()" style="border:none;background:rgba(255,255,255,0.14);color:#fff;width:30px;height:30px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;"><span class="material-icons" style="font-size:18px;">close</span></button>
+    </div>
+    <div class="mas-adv-tabs">
+      <button type="button" class="mas-adv-tab active" id="masTabFilter" onclick="MrantasiAdvancedSearch.setMode('filter')">
+        <span class="material-icons" style="font-size:17px;">filter_alt</span><span>Cari Kejadian &amp; Dampak (Pimpinan / Mahasiswa / OPD)</span>
+      </button>
+      <button type="button" class="mas-adv-tab" id="masTabOwner" onclick="MrantasiAdvancedSearch.setMode('owner')">
+        <span class="material-icons" style="font-size:17px;">person_search</span><span>Cek Nama Pemilik / NIK (BNBA)</span>
+      </button>
+    </div>
+    <div class="mas-adv-body" id="masAdvBody"></div>
+    <div class="mas-adv-foot">
+      <div style="font-size:0.73rem;color:#64748b;" id="masAdvFootNote">Gunakan filter di atas lalu tekan Cari Data.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="mas-adv-btn green" id="masAdvExportBtn" disabled onclick="MrantasiAdvancedSearch.exportExcel()">
+          <span class="material-icons">download</span><span>Unduh Excel Hasil (.xlsx)</span>
+        </button>
+        <button type="button" class="mas-adv-btn" onclick="MrantasiAdvancedSearch.close()">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.MrantasiAdvancedSearch = (function() {
+  var st = {
+    mode: 'filter',        // 'filter' | 'owner'
+    resultTab: 'dampak',   // 'dampak' | 'kejadian' | 'korban'
+    loading: false,
+    facetsLoaded: false,
+    facets: {
+      years: ['2026', '2025', '2024', '2023', '2022', '2021'],
+      jenis: [],
+      obyek: [],
+      sektor: ['Pemukiman', 'Fasos-Fasum', 'Infrastruktur', 'Ekonomi', 'Aset Lain'],
+      tingkat: ['RB', 'RS', 'RR', 'Terendam', 'Terdampak'],
+      kapanewon: ['Bambanglipuro', 'Banguntapan', 'Bantul', 'Dlingo', 'Imogiri', 'Jetis', 'Kasihan', 'Kretek', 'Pajangan', 'Pandak', 'Piyungan', 'Pleret', 'Pundong', 'Sanden', 'Sedayu', 'Sewon', 'Srandakan']
+    },
+    form: {
+      year: '',
+      startDate: '',
+      endDate: '',
+      jenis: '',
+      kapanewon: '',
+      kelurahanQuery: '',
+      sektor: '',
+      obyek: '',
+      tingkatList: [],
+      pemilikQuery: '',
+      onlyDibi: false,
+      maskPrivacy: false
+    },
+    result: null
+  };
+
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+  function fmtRp(n) { return 'Rp ' + (parseInt(n, 10) || 0).toLocaleString('id-ID'); }
+  function toast(m, t) { if (typeof window.showToast === 'function') window.showToast(m, t || 'info'); else alert(m); }
+  function getToken() {
+    if (typeof window.getSessionToken === 'function') { try { var t = window.getSessionToken(); if (t) return t; } catch (e) {} }
+    try { return localStorage.getItem('session_token') || ''; } catch (e) { return ''; }
+  }
+  function apiCall(action) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (window.MrantasiAPI && typeof MrantasiAPI.call === 'function') return MrantasiAPI.call.apply(MrantasiAPI, [action].concat(args));
+    return new Promise(function(resolve, reject) {
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+        if (typeof r[action] === 'function') r[action].apply(r, args);
+        else reject(new Error('Fungsi server "' + action + '" belum di-deploy di Code.gs.'));
+      } else reject(new Error('Koneksi API tidak tersedia.'));
+    });
+  }
+  function ensureXlsx() {
+    if (window.XLSX && window.XLSX.utils) return Promise.resolve(window.XLSX);
+    return new Promise(function(resolve, reject) {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      s.onload = function() { window.XLSX ? resolve(window.XLSX) : reject(new Error('SheetJS gagal dimuat.')); };
+      s.onerror = function() { reject(new Error('Gagal mengunduh library Excel.')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function isPimpinanView() {
+    if (document.getElementById('pimpinanMap')) return true;
+    try { return String(localStorage.getItem('user_role') || '').toLowerCase() === 'pimpinan'; } catch (e) { return false; }
+  }
+
+  function buildPayload(forExport) {
+    var f = st.form;
+    return {
+      year: f.year || '',
+      startDate: f.startDate || '',
+      endDate: f.endDate || '',
+      jenisList: f.jenis ? [f.jenis] : [],
+      kapanewonList: f.kapanewon ? [f.kapanewon] : [],
+      kelurahanQuery: f.kelurahanQuery || '',
+      sektorList: (st.mode === 'filter' && f.sektor) ? [f.sektor] : [],
+      obyekList: (st.mode === 'filter' && f.obyek) ? [f.obyek] : [],
+      tingkatList: st.mode === 'filter' ? (f.tingkatList || []) : [],
+      pemilikQuery: f.pemilikQuery || '',
+      onlyDibi: st.mode === 'filter' ? !!f.onlyDibi : false,
+      maskPrivacy: !!f.maskPrivacy,
+      forExport: !!forExport
+    };
+  }
+
+  function loadFacetsIfNeeded() {
+    if (st.facetsLoaded) return;
+    apiCall('searchDataKejadianLanjutan', getToken(), { onlyFacets: true })
+      .then(function(res) {
+        if (res && res.success && res.data && res.data.facets) {
+          st.facets = Object.assign(st.facets, res.data.facets);
+          st.facetsLoaded = true;
+          render();
+        }
+      })
+      .catch(function() {});
+  }
+
+  function runSearch() {
+    if (st.loading) return;
+    if (st.mode === 'owner' && !String(st.form.pemilikQuery || '').trim()) {
+      toast('Ketik nama pemilik, NIK, atau nama dusun yang ingin diperiksa.', 'warning');
+      var inp = document.getElementById('masInpPemilik');
+      if (inp) inp.focus();
+      return;
+    }
+    st.loading = true;
+    st.resultTab = (st.mode === 'owner' || st.form.obyek || st.form.sektor || (st.form.tingkatList && st.form.tingkatList.length)) ? 'dampak' : 'kejadian';
+    render();
+
+    apiCall('searchDataKejadianLanjutan', getToken(), buildPayload(false))
+      .then(function(res) {
+        st.loading = false;
+        if (!res || !res.success || !res.data) {
+          toast((res && res.message) || 'Pencarian gagal.', 'error');
+          render();
+          return;
+        }
+        st.result = res.data;
+        if (res.data.facets) { st.facets = Object.assign(st.facets, res.data.facets); st.facetsLoaded = true; }
+        if (st.mode === 'owner' && res.data.dampakRows.length === 0 && res.data.korbanRows.length > 0) {
+          st.resultTab = 'korban';
+        }
+        render();
+      })
+      .catch(function(err) {
+        st.loading = false;
+        toast('Error pencarian: ' + (err && err.message ? err.message : 'Gagal'), 'error');
+        render();
+      });
+  }
+
+  function exportExcel() {
+    if (!st.result || (st.result.kejadian.length === 0 && st.result.dampakRows.length === 0)) return;
+    var btn = document.getElementById('masAdvExportBtn');
+    if (btn) btn.disabled = true;
+    toast('Menyiapkan file Excel hasil pencarian...', 'info');
+
+    Promise.all([
+      apiCall('searchDataKejadianLanjutan', getToken(), buildPayload(true)),
+      ensureXlsx()
+    ]).then(function(out) {
+      if (btn) btn.disabled = false;
+      var res = out[0], XLSX = out[1];
+      if (!res || !res.success || !res.data) {
+        toast((res && res.message) || 'Gagal mengambil data ekspor.', 'error');
+        return;
+      }
+      var d = res.data;
+      var wb = XLSX.utils.book_new();
+
+      // Sheet 1: Daftar Kejadian Cocok
+      var kHdr = ['No', 'ID Assessment', 'No Tiket', 'Tanggal', 'Jam WIB', 'Klasifikasi BNPB', 'Nama Kejadian', 'Kategori', 'Status DIBI', 'Kode KIB', 'Kapanewon', 'Kalurahan', 'Dusun', 'Jml Titik Dampak Cocok', 'Ringkasan Obyek', 'Pemilik Terkait', 'KK', 'Jiwa', 'Korban', 'Est. Kerugian (Rp)', 'Penyebab', 'Kronologi', 'Tindakan'];
+      var kAoa = [kHdr].concat((d.kejadian || []).map(function(r, i) {
+        return [i + 1, r.assessment_id, r.tiket_id, r.tgl_kejadian, r.jam_kejadian, r.klasifikasi_bnpb, r.nama_kejadian, r.klasifikasi_bencana, r.masuk_dibi ? 'MASUK_DIBI' : 'LOKAL', r.kode_kib, r.kapanewon, r.kelurahan, r.pedukuhan, r.dampak_cocok_count, r.dampak_ringkas, r.pemilik_ringkas, r.kk_terdampak, r.jiwa_terdampak, r.korban_total, r.estimasi_kerugian, r.penyebab, r.kronologi, r.tindakan];
+      }));
+      var ws1 = XLSX.utils.aoa_to_sheet(kAoa);
+      ws1['!cols'] = kHdr.map(function(h) { return { wch: Math.max(12, Math.min(34, h.length + 4)) }; });
+      XLSX.utils.book_append_sheet(wb, ws1, 'Kejadian_Terfilter');
+
+      // Sheet 2: Rincian Dampak & Pemilik
+      var dHdr = ['No', 'ID Assessment', 'Tanggal', 'Jam WIB', 'Klasifikasi BNPB', 'Kapanewon', 'Kalurahan', 'Dusun', 'RT', 'Sektor', 'Obyek Kerusakan', 'Ket. Obyek', 'Tingkat Kerusakan', 'Jumlah', 'Satuan', 'Detail Volume', 'Est. Kerugian (Rp)', 'Nama Pemilik', 'NIK Pemilik', 'Jml KK', 'Jml Jiwa'];
+      var dAoa = [dHdr].concat((d.dampakRows || []).map(function(r, i) {
+        return [i + 1, r.assessment_id, r.tgl_kejadian, r.jam_kejadian, r.klasifikasi_bnpb, r.kapanewon, r.kelurahan, r.pedukuhan, r.rt, r.sektor_bnpb, r.obyek_kerusakan, r.ket_obyek, r.tingkat_kerusakan, r.jumlah_unit, r.satuan_unit, r.detail_volume, r.estimasi_kerugian, r.pemilik_nama, r.pemilik_nik, r.jml_kk, r.jml_jiwa];
+      }));
+      var ws2 = XLSX.utils.aoa_to_sheet(dAoa);
+      ws2['!cols'] = dHdr.map(function(h) { return { wch: Math.max(12, Math.min(32, h.length + 4)) }; });
+      XLSX.utils.book_append_sheet(wb, ws2, 'Rincian_Dampak_Pemilik');
+
+      if (d.korbanRows && d.korbanRows.length) {
+        var cHdr = ['No', 'ID Assessment', 'Tanggal', 'Klasifikasi BNPB', 'Kapanewon', 'Kalurahan', 'Kategori', 'Nama', 'NIK', 'L/P', 'Kel. Umur', 'Status Korban', 'Rawat', 'Keterangan'];
+        var cAoa = [cHdr].concat(d.korbanRows.map(function(c, i) {
+          return [i + 1, c.assessment_id, c.tgl_kejadian, c.klasifikasi_bnpb, c.kapanewon, c.kelurahan, c.kategori_data, c.nama, c.nik, c.jenis_kelamin, c.kelompok_umur, c.jenis_korban, c.status_rawat, c.keterangan];
+        }));
+        var ws3 = XLSX.utils.aoa_to_sheet(cAoa);
+        XLSX.utils.book_append_sheet(wb, ws3, 'Data_Korban_BNBA');
+      }
+
+      var stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      var tag = st.mode === 'owner' ? 'Cek_Pemilik_BNBA' : 'Hasil_Pencarian_Dampak';
+      var privTag = d.privacyMasked ? '_SensorPrivasi' : '';
+      XLSX.writeFile(wb, 'MRANTASI_' + tag + privTag + '_' + stamp + '.xlsx');
+      toast('Berhasil mengunduh Excel (' + d.kejadian.length + ' kejadian, ' + d.dampakRows.length + ' dampak).', 'success');
+    }).catch(function(err) {
+      if (btn) btn.disabled = false;
+      toast('Gagal ekspor Excel: ' + (err && err.message ? err.message : 'Error'), 'error');
+    });
+  }
+
+  function resetForm() {
+    st.form = {
+      year: '', startDate: '', endDate: '', jenis: '', kapanewon: '',
+      kelurahanQuery: '', sektor: '', obyek: '', tingkatList: [],
+      pemilikQuery: '', onlyDibi: false, maskPrivacy: false
+    };
+    st.result = null;
+    render();
+  }
+
+  function renderFilterControls() {
+    var f = st.form, fc = st.facets;
+    var yrOpts = '<option value="">Semua Tahun</option>' + (fc.years || []).map(function(y) {
+      return '<option value="' + esc(y) + '"' + (f.year === y ? ' selected' : '') + '>Tahun ' + esc(y) + '</option>';
+    }).join('');
+    var jOpts = '<option value="">Semua Jenis Kejadian</option>' + (fc.jenis || []).map(function(j) {
+      return '<option value="' + esc(j) + '"' + (f.jenis === j ? ' selected' : '') + '>' + esc(j) + '</option>';
+    }).join('');
+    var kOpts = '<option value="">Semua 17 Kapanewon</option>' + (fc.kapanewon || []).map(function(k) {
+      return '<option value="' + esc(k) + '"' + (f.kapanewon === k ? ' selected' : '') + '>' + esc(k) + '</option>';
+    }).join('');
+
+    if (st.mode === 'owner') {
+      return (
+        '<div class="mas-adv-filter-card">' +
+          '<div class="mas-adv-grid">' +
+            '<div class="mas-adv-field" style="grid-column:span 2;">' +
+              '<label>Nama Pemilik / NIK (16 Digit) / Dusun *</label>' +
+              '<input type="text" id="masInpPemilik" value="' + esc(f.pemilikQuery) + '" placeholder="Ketik nama warga (mis. Sugiyanto), NIK, atau dusun..." oninput="MrantasiAdvancedSearch.setField(\'pemilikQuery\', this.value)" onkeydown="if(event.key===\'Enter\') MrantasiAdvancedSearch.search()" />' +
+            '</div>' +
+            '<div class="mas-adv-field"><label>Tahun (Opsional)</label><select onchange="MrantasiAdvancedSearch.setField(\'year\', this.value)">' + yrOpts + '</select></div>' +
+            '<div class="mas-adv-field"><label>Kapanewon (Opsional)</label><select onchange="MrantasiAdvancedSearch.setField(\'kapanewon\', this.value)">' + kOpts + '</select></div>' +
+          '</div>' +
+          '<div class="mas-adv-actions">' +
+            '<label style="display:inline-flex;align-items:center;gap:6px;font-size:0.74rem;font-weight:700;color:#334155;cursor:pointer;">' +
+              '<input type="checkbox" ' + (f.maskPrivacy ? 'checked' : '') + ' onchange="MrantasiAdvancedSearch.setField(\'maskPrivacy\', this.checked)" />' +
+              '<span>Sensor Privasi (Inisial &amp; sembunyikan NIK saat ekspor)</span>' +
+            '</label>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<button type="button" class="mas-adv-btn" onclick="MrantasiAdvancedSearch.reset()">Reset</button>' +
+              '<button type="button" class="mas-adv-btn primary" ' + (st.loading ? 'disabled' : '') + ' onclick="MrantasiAdvancedSearch.search()"><span class="material-icons">person_search</span><span>' + (st.loading ? 'Mencari...' : 'Cek di Database') + '</span></button>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    var sOpts = '<option value="">Semua 5 Sektor</option>' + (fc.sektor || []).map(function(s) {
+      return '<option value="' + esc(s) + '"' + (f.sektor === s ? ' selected' : '') + '>' + esc(s) + '</option>';
+    }).join('');
+    var oOpts = '<option value="">Semua Obyek Kerusakan</option>' + (fc.obyek || []).map(function(o) {
+      return '<option value="' + esc(o) + '"' + (f.obyek === o ? ' selected' : '') + '>' + esc(o) + '</option>';
+    }).join('');
+    var tgkChips = (fc.tingkat || []).map(function(tk) {
+      var act = (f.tingkatList || []).indexOf(tk) > -1;
+      return '<button type="button" class="mas-adv-chip' + (act ? ' active' : '') + '" onclick="MrantasiAdvancedSearch.toggleTingkat(\'' + esc(tk) + '\')">' + esc(tk) + '</button>';
+    }).join('');
+
+    return (
+      '<div class="mas-adv-filter-card">' +
+        '<div class="mas-adv-grid">' +
+          '<div class="mas-adv-field"><label>Tahun</label><select onchange="MrantasiAdvancedSearch.setField(\'year\', this.value)">' + yrOpts + '</select></div>' +
+          '<div class="mas-adv-field"><label>Dari Tanggal</label><input type="date" value="' + esc(f.startDate) + '" onchange="MrantasiAdvancedSearch.setField(\'startDate\', this.value)" /></div>' +
+          '<div class="mas-adv-field"><label>Sampai Tanggal</label><input type="date" value="' + esc(f.endDate) + '" onchange="MrantasiAdvancedSearch.setField(\'endDate\', this.value)" /></div>' +
+          '<div class="mas-adv-field"><label>Jenis Kejadian (BNPB)</label><select onchange="MrantasiAdvancedSearch.setField(\'jenis\', this.value)">' + jOpts + '</select></div>' +
+          '<div class="mas-adv-field"><label>Kapanewon</label><select onchange="MrantasiAdvancedSearch.setField(\'kapanewon\', this.value)">' + kOpts + '</select></div>' +
+          '<div class="mas-adv-field"><label>Kalurahan / Dusun</label><input type="text" value="' + esc(f.kelurahanQuery) + '" placeholder="Ketik kalurahan/dusun..." oninput="MrantasiAdvancedSearch.setField(\'kelurahanQuery\', this.value)" /></div>' +
+          '<div class="mas-adv-field"><label>Sektor Dampak</label><select onchange="MrantasiAdvancedSearch.setField(\'sektor\', this.value)">' + sOpts + '</select></div>' +
+          '<div class="mas-adv-field"><label>Obyek Kerusakan</label><select onchange="MrantasiAdvancedSearch.setField(\'obyek\', this.value)">' + oOpts + '</select></div>' +
+          '<div class="mas-adv-field"><label>Nama Pemilik / Kata Kunci</label><input type="text" value="' + esc(f.pemilikQuery) + '" placeholder="Opsional: nama / detail..." oninput="MrantasiAdvancedSearch.setField(\'pemilikQuery\', this.value)" onkeydown="if(event.key===\'Enter\') MrantasiAdvancedSearch.search()" /></div>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<span style="font-size:0.69rem;font-weight:800;color:#475569;text-transform:uppercase;">Tingkat Kerusakan:</span>' +
+          '<div class="mas-adv-chips">' + tgkChips + '</div>' +
+        '</div>' +
+        '<div class="mas-adv-actions">' +
+          '<div style="display:flex;gap:14px;flex-wrap:wrap;">' +
+            '<label style="display:inline-flex;align-items:center;gap:5px;font-size:0.74rem;font-weight:700;color:#334155;cursor:pointer;">' +
+              '<input type="checkbox" ' + (f.onlyDibi ? 'checked' : '') + ' onchange="MrantasiAdvancedSearch.setField(\'onlyDibi\', this.checked)" /><span>Hanya Masuk DIBI</span>' +
+            '</label>' +
+            '<label style="display:inline-flex;align-items:center;gap:5px;font-size:0.74rem;font-weight:700;color:#334155;cursor:pointer;">' +
+              '<input type="checkbox" ' + (f.maskPrivacy ? 'checked' : '') + ' onchange="MrantasiAdvancedSearch.setField(\'maskPrivacy\', this.checked)" /><span>Sensor Privasi (Mahasiswa / Eksternal)</span>' +
+            '</label>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="mas-adv-btn" onclick="MrantasiAdvancedSearch.reset()">Reset</button>' +
+            '<button type="button" class="mas-adv-btn primary" ' + (st.loading ? 'disabled' : '') + ' onclick="MrantasiAdvancedSearch.search()"><span class="material-icons">search</span><span>' + (st.loading ? 'Mencari...' : 'Cari Data') + '</span></button>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderResults() {
+    if (st.loading) {
+      return '<div style="text-align:center;padding:2.2rem;color:#475569;font-weight:700;">⏳ Memindai database kejadian, dampak kerusakan, &amp; BNBA pemilik...</div>';
+    }
+    if (!st.result) {
+      return '<div style="text-align:center;padding:1.8rem;color:#64748b;font-size:0.8rem;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;">' +
+        (st.mode === 'owner'
+          ? 'Ketik nama pemilik, NIK, atau dusun lalu klik <strong>Cek di Database</strong> untuk memeriksa riwayat kejadian terdampak.'
+          : 'Pilih kombinasi filter (misalnya Tahun 2025 + Jenis Kejadian + Obyek Kerusakan + Tingkat RB/RS/RR) lalu klik <strong>Cari Data</strong>.') +
+      '</div>';
+    }
+
+    var d = st.result, s = d.summary || {};
+    var banner = '';
+    if (st.mode === 'owner' || st.form.pemilikQuery) {
+      var totalHits = (s.totalDampak || 0) + (s.totalKorbanMatch || 0);
+      banner = totalHits > 0
+        ? '<div class="mas-adv-banner found"><span class="material-icons">verified</span><span>TERCATAT DI DATABASE: Ditemukan ' + s.totalDampak + ' catatan dampak pemilik' + (s.totalKorbanMatch ? (' &amp; ' + s.totalKorbanMatch + ' catatan korban') : '') + ' pada ' + s.totalKejadian + ' kejadian untuk kata kunci "' + esc(st.form.pemilikQuery) + '".</span></div>'
+        : '<div class="mas-adv-banner notfound"><span class="material-icons">info</span><span>BELUM TERCATAT: Tidak ditemukan pemilik/korban dengan kata kunci "' + esc(st.form.pemilikQuery) + '" pada filter waktu/wilayah ini.</span></div>';
+    }
+
+    var kpis =
+      '<div class="mas-adv-kpis">' +
+        '<div class="mas-adv-kpi"><div class="l">Kejadian Cocok</div><div class="v">' + (s.totalKejadian || 0).toLocaleString('id-ID') + '</div></div>' +
+        '<div class="mas-adv-kpi"><div class="l">Titik Dampak Cocok</div><div class="v">' + (s.totalDampak || 0).toLocaleString('id-ID') + ' <span style="font-size:0.72rem;color:#64748b;">(' + (s.totalUnit || 0) + ' unit)</span></div></div>' +
+        '<div class="mas-adv-kpi"><div class="l">Terdampak</div><div class="v">' + (s.totalKk || 0) + ' KK / ' + (s.totalJiwa || 0) + ' Jw</div></div>' +
+        '<div class="mas-adv-kpi"><div class="l">Estimasi Kerugian</div><div class="v">' + fmtRp(s.totalKerugian) + '</div></div>' +
+      '</div>';
+
+    var viewBar =
+      '<div class="mas-adv-view-bar">' +
+        '<div class="mas-adv-seg">' +
+          '<button type="button" class="' + (st.resultTab === 'dampak' ? 'active' : '') + '" onclick="MrantasiAdvancedSearch.setResultTab(\'dampak\')">Rincian Dampak &amp; Pemilik (' + d.dampakRows.length + ')</button>' +
+          '<button type="button" class="' + (st.resultTab === 'kejadian' ? 'active' : '') + '" onclick="MrantasiAdvancedSearch.setResultTab(\'kejadian\')">Daftar Kejadian (' + d.kejadian.length + ')</button>' +
+          (d.korbanRows && d.korbanRows.length ? ('<button type="button" class="' + (st.resultTab === 'korban' ? 'active' : '') + '" onclick="MrantasiAdvancedSearch.setResultTab(\'korban\')">Korban BNBA (' + d.korbanRows.length + ')</button>') : '') +
+        '</div>' +
+        (d.truncated ? '<span style="font-size:0.72rem;color:#b45309;font-weight:700;">Tampilan dibatasi agar cepat — unduh Excel untuk data lengkap 100%.</span>' : '') +
+      '</div>';
+
+    var tblHtml = '';
+    if (st.resultTab === 'dampak') {
+      var isPim = isPimpinanView();
+      var rowsD = (d.dampakRows || []).map(function(r, i) {
+        var tkCls = r.tingkat_kerusakan === 'RB' ? 'rb' : (r.tingkat_kerusakan === 'RS' ? 'rs' : (r.tingkat_kerusakan === 'RR' ? 'rr' : (r.tingkat_kerusakan === 'Terendam' ? 'tr' : '')));
+        var aid = esc(r.assessment_id), tid = esc(r.tiket_id === '-' ? '' : r.tiket_id);
+        return '<tr>' +
+          '<td>' + (i + 1) + '</td>' +
+          '<td style="white-space:nowrap;"><strong>' + esc(r.tgl_kejadian || '-') + '</strong><div style="font-size:0.68rem;color:#64748b;font-family:monospace;">' + aid + '</div></td>' +
+          '<td><strong>' + esc(r.pemilik_nama || '-') + '</strong>' + (r.pemilik_nik && r.pemilik_nik !== '-' ? ('<div style="font-size:0.68rem;color:#475569;font-family:monospace;">NIK: ' + esc(r.pemilik_nik) + '</div>') : '') + ((r.jml_kk || r.jml_jiwa) ? ('<div style="font-size:0.68rem;color:#64748b;">' + r.jml_kk + ' KK / ' + r.jml_jiwa + ' Jiwa</div>') : '') + '</td>' +
+          '<td><strong>' + esc(r.obyek_kerusakan) + '</strong> <span class="mas-adv-pill ' + tkCls + '">' + esc(r.tingkat_kerusakan) + '</span><div style="font-size:0.69rem;color:#475569;">' + esc(r.sektor_bnpb) + ' • ' + r.jumlah_unit + ' ' + esc(r.satuan_unit) + (r.ket_obyek ? (' • ' + esc(r.ket_obyek)) : '') + '</div></td>' +
+          '<td><strong>' + esc(r.klasifikasi_bnpb) + '</strong><div style="font-size:0.69rem;color:#64748b;">' + esc([r.pedukuhan, r.kelurahan, r.kapanewon].filter(Boolean).join(', ') || '-') + '</div></td>' +
+          '<td style="text-align:right;white-space:nowrap;font-weight:700;">' + fmtRp(r.estimasi_kerugian) + '</td>' +
+          '<td style="white-space:nowrap;">' +
+            '<button type="button" class="mlr-btn sq" title="Lihat Detail Lengkap" onclick="MrantasiDataAction.openDetail(\'' + aid + '\',\'' + tid + '\')"><span class="material-icons" style="color:#0f766e;">visibility</span></button>' +
+            (!isPim ? (' <button type="button" class="mlr-btn sq" title="Edit di Kaji Cepat" onclick="MrantasiDataAction.openKajiCepat(\'' + aid + '\',\'' + tid + '\')"><span class="material-icons" style="color:#ea580c;">assignment</span></button>') : '') +
+        '</td>' +
+        '</tr>';
+      }).join('');
+      tblHtml = '<div class="mas-adv-tbl-wrap"><table class="mas-adv-tbl"><thead><tr><th>#</th><th>Tanggal &amp; ID</th><th>Pemilik / Warga</th><th>Dampak Kerusakan</th><th>Kejadian &amp; Wilayah</th><th style="text-align:right;">Kerugian</th><th>Aksi</th></tr></thead><tbody>' +
+        (rowsD || '<tr><td colspan="7" style="text-align:center;padding:1.4rem;color:#64748b;">Tidak ada rincian dampak yang cocok.</td></tr>') + '</tbody></table></div>';
+    } else if (st.resultTab === 'kejadian') {
+      var isPimK = isPimpinanView();
+      var rowsK = (d.kejadian || []).map(function(r, i) {
+        var aid = esc(r.assessment_id), tid = esc(r.tiket_id === '-' ? '' : r.tiket_id);
+        return '<tr>' +
+          '<td>' + (i + 1) + '</td>' +
+          '<td style="white-space:nowrap;"><strong>' + esc(r.tgl_kejadian || '-') + '</strong><div style="font-size:0.68rem;color:#64748b;font-family:monospace;">' + aid + '</div></td>' +
+          '<td><strong>' + esc(r.klasifikasi_bnpb) + '</strong><div style="font-size:0.69rem;color:#475569;">' + esc(r.nama_kejadian) + '</div></td>' +
+          '<td>' + esc([r.kelurahan, r.kapanewon].filter(Boolean).join(', ') || '-') + '</td>' +
+          '<td>' + esc(r.dampak_ringkas) + (r.pemilik_ringkas ? ('<div style="font-size:0.69rem;color:#475569;">Pemilik: ' + esc(r.pemilik_ringkas) + '</div>') : '') + '</td>' +
+          '<td style="text-align:right;white-space:nowrap;font-weight:700;">' + fmtRp(r.estimasi_kerugian) + '</td>' +
+          '<td style="white-space:nowrap;">' +
+            '<button type="button" class="mlr-btn sq" title="Lihat Detail Lengkap" onclick="MrantasiDataAction.openDetail(\'' + aid + '\',\'' + tid + '\')"><span class="material-icons" style="color:#0f766e;">visibility</span></button>' +
+            (!isPimK ? (' <button type="button" class="mlr-btn sq" title="Edit di Kaji Cepat" onclick="MrantasiDataAction.openKajiCepat(\'' + aid + '\',\'' + tid + '\')"><span class="material-icons" style="color:#ea580c;">assignment</span></button>') : '') +
+        '</td>' +
+        '</tr>';
+      }).join('');
+      tblHtml = '<div class="mas-adv-tbl-wrap"><table class="mas-adv-tbl"><thead><tr><th>#</th><th>Tanggal &amp; ID</th><th>Jenis Kejadian</th><th>Wilayah</th><th>Dampak &amp; Pemilik Cocok</th><th style="text-align:right;">Kerugian</th><th>Aksi</th></tr></thead><tbody>' +
+        (rowsK || '<tr><td colspan="7" style="text-align:center;padding:1.4rem;color:#64748b;">Tidak ada kejadian yang cocok.</td></tr>') + '</tbody></table></div>';
+    } else {
+      var rowsC = (d.korbanRows || []).map(function(c, i) {
+        var aid = esc(c.assessment_id), tid = esc(c.tiket_id === '-' ? '' : c.tiket_id);
+        return '<tr>' +
+          '<td>' + (i + 1) + '</td>' +
+          '<td style="white-space:nowrap;">' + esc(c.tgl_kejadian) + '<div style="font-size:0.68rem;color:#64748b;font-family:monospace;">' + aid + '</div></td>' +
+          '<td><strong>' + esc(c.nama) + '</strong>' + (c.nik && c.nik !== '-' ? ('<div style="font-size:0.68rem;font-family:monospace;">NIK: ' + esc(c.nik) + '</div>') : '') + '</td>' +
+          '<td>' + esc(c.jenis_korban) + ' (' + esc(c.kategori_data) + ')<div style="font-size:0.69rem;color:#64748b;">' + esc(c.status_rawat) + '</div></td>' +
+          '<td>' + esc(c.klasifikasi_bnpb) + '<div style="font-size:0.69rem;color:#64748b;">' + esc([c.kelurahan, c.kapanewon].filter(Boolean).join(', ')) + '</div></td>' +
+          '<td><button type="button" class="mlr-btn sq" onclick="MrantasiDataAction.openDetail(\'' + aid + '\',\'' + tid + '\')"><span class="material-icons" style="color:#0f766e;">visibility</span></button></td>' +
+        '</tr>';
+      }).join('');
+      tblHtml = '<div class="mas-adv-tbl-wrap"><table class="mas-adv-tbl"><thead><tr><th>#</th><th>Tanggal &amp; ID</th><th>Nama Korban / Pengungsi</th><th>Status</th><th>Kejadian &amp; Wilayah</th><th>Aksi</th></tr></thead><tbody>' + rowsC + '</tbody></table></div>';
+    }
+
+    return banner + kpis + viewBar + tblHtml;
+  }
+
+  function render() {
+    var tabF = document.getElementById('masTabFilter');
+    var tabO = document.getElementById('masTabOwner');
+    if (tabF) tabF.classList.toggle('active', st.mode === 'filter');
+    if (tabO) tabO.classList.toggle('active', st.mode === 'owner');
+
+    var body = document.getElementById('masAdvBody');
+    if (body) body.innerHTML = renderFilterControls() + renderResults();
+
+    var expBtn = document.getElementById('masAdvExportBtn');
+    var hasRows = !!(st.result && (st.result.kejadian.length > 0 || st.result.dampakRows.length > 0));
+    if (expBtn) expBtn.disabled = !hasRows || st.loading;
+
+    var note = document.getElementById('masAdvFootNote');
+    if (note) {
+      note.textContent = hasRows
+        ? ('Siap unduh: ' + st.result.summary.totalKejadian + ' kejadian & ' + st.result.summary.totalDampak + ' rincian dampak' + (st.form.maskPrivacy ? ' (Sensor Privasi Aktif)' : ' (Data Lengkap Internal)'))
+        : 'Gunakan filter di atas lalu tekan Cari Data.';
+    }
+  }
+
+  function open(mode) {
+    if (mode === 'owner' || mode === 'filter') st.mode = mode;
+    var m = document.getElementById('masAdvSearchModal');
+    if (m) {
+      if (m.parentElement !== document.body) document.body.appendChild(m);
+      m.classList.add('active');
+    }
+    loadFacetsIfNeeded();
+    render();
+    if (st.mode === 'owner') {
+      setTimeout(function() { var inp = document.getElementById('masInpPemilik'); if (inp) inp.focus(); }, 80);
+    }
+  }
+
+  function close() {
+    var m = document.getElementById('masAdvSearchModal');
+    if (m) m.classList.remove('active');
+  }
+
+  function mountToolbarButton() {
+    var isAdmin = !!document.getElementById('adminMap');
+    var isPim = isPimpinanView();
+    if (!isAdmin && !isPim) return;
+
+    // 1. Mount di toolbar Menu Data Kejadian (berlaku untuk Admin & Pimpinan)
+    var expBtn = document.getElementById('mdbExportBtn');
+    if (expBtn && expBtn.parentElement && !document.getElementById('masAdvOpenBtn')) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'masAdvOpenBtn';
+      btn.className = 'mas-adv-trig-btn';
+      btn.title = 'Cari kejadian berdasarkan dampak kerusakan tertentu atau cek nama pemilik (BNBA)';
+      btn.innerHTML = '<span class="material-icons">manage_search</span><span>Cari Dampak &amp; Pemilik</span>';
+      btn.onclick = function() { open('filter'); };
+      expBtn.parentElement.insertBefore(btn, expBtn);
+    }
+
+    // 2. Mount cepat di Header / Workspace Bar Pimpinan (akses 1 klik dari tab mana pun)
+    if (isPim && !document.getElementById('masAdvOpenBtnPim')) {
+      var pimHost =
+        document.querySelector('#mrsWsBar .mrs-ws-right') ||
+        document.querySelector('.pc-header-actions, .pc-actions, .pc-topbar-right, .pc-header-right, header .header-actions');
+
+      if (!pimHost) {
+        var logoutBtn = document.querySelector('button[onclick*="handleLogout"]');
+        if (logoutBtn && logoutBtn.parentElement) pimHost = logoutBtn.parentElement;
+      }
+
+      if (pimHost) {
+        var pBtn = document.createElement('button');
+        pBtn.type = 'button';
+        pBtn.id = 'masAdvOpenBtnPim';
+        pBtn.className = 'mas-adv-trig-btn dark';
+        pBtn.title = 'Cari kejadian berdasarkan dampak kerusakan tertentu atau cek nama pemilik (BNBA)';
+        pBtn.innerHTML = '<span class="material-icons">manage_search</span><span>Cari Dampak &amp; Pemilik</span>';
+        pBtn.onclick = function() { open('filter'); };
+        pimHost.insertBefore(pBtn, pimHost.firstChild);
+      }
+    }
+  }
+
+  function boot() {
+    mountToolbarButton();
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(function() { mountToolbarButton(); }).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+  if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', function() { setTimeout(boot, 500); });
+  else setTimeout(boot, 500);
+
+  return {
+    open: open,
+    close: close,
+    setMode: function(m) { st.mode = m; render(); },
+    setResultTab: function(t) { st.resultTab = t; render(); },
+    setField: function(k, v) { st.form[k] = v; },
+    toggleTingkat: function(tk) {
+      var arr = st.form.tingkatList || [];
+      var idx = arr.indexOf(tk);
+      if (idx > -1) arr.splice(idx, 1);
+      else arr.push(tk);
+      st.form.tingkatList = arr;
+      render();
+    },
+    search: runSearch,
+    reset: resetForm,
+    exportExcel: exportExcel
+  };
+})();
+</script>
