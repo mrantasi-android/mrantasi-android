@@ -3297,3 +3297,16 @@ window.MrantasiOfflineGeo = (function() {
     }
   };
 })();
+
+// ============================================
+// AUTO-INJECT FAVICON MRANTASI UNTUK SELURUH HALAMAN WEB
+// ============================================
+(function ensureMrantasiFavicon() {
+  if (typeof document === 'undefined' || !document.head) return;
+  if (document.querySelector('link[rel~="icon"]')) return;
+  var link = document.createElement('link');
+  link.rel = 'icon';
+  link.type = 'image/svg+xml';
+  link.href = 'favicon.svg?v=2';
+  document.head.appendChild(link);
+})();
