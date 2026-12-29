@@ -991,10 +991,12 @@ window.MrantasiAssessment = (function() {
   // 2. MUAT REFERENSI MASTER BNPB & CHIP CEPAT LAPANGAN
   // ============================================
   function ensureMetaLoaded(force) {
-    if (state.meta && !force) return Promise.resolve(state.meta);
+    var needsOnlineRefresh = !!(state.metaIsFallback && navigator.onLine !== false);
+    if (state.meta && !force && !needsOnlineRefresh) return Promise.resolve(state.meta);
     return callApi('getAssessmentMeta', getToken()).then(function(res) {
       if (res && res.success && res.data) {
         state.meta = res.data;
+        state.metaIsFallback = !!res.offlineFallback;
         populateStaticMeta();
         return state.meta;
       }
@@ -1839,7 +1841,11 @@ window.MrantasiAssessment = (function() {
   }
 
   function reverseGeocode(lat, lng, cb) {
-    var fb = { alamat: lat.toFixed(6) + ', ' + lng.toFixed(6), kapanewon: '', kelurahan: '', candidates: [], failed: true };
+    var fb = { alamat: lat.toFixed(6) + ', ' + lng.toFixed(6), kapanewon: '', kelurahan: '', candidates: [], failed: true, offline: navigator.onLine === false };
+    if (navigator.onLine === false) {
+      cb(fb);
+      return;
+    }
     var done = false;
     var fin = function(o) { if (!done) { done = true; cb(o || fb); } };
     var tm = setTimeout(function() { fin(fb); }, 6500);
@@ -1936,8 +1942,15 @@ window.MrantasiAssessment = (function() {
       if (kind === 'kerusakan') renderKerusakanList(); else renderPosList();
       markDirty();
     };
-    if (preGeo) apply(preGeo);
-    else reverseGeocode(lat, lng, function(g) { apply(g); if (g && !g.failed) notify('Koordinat & wilayah disesuaikan otomatis', 'success'); });
+    if (preGeo) {
+      apply(preGeo);
+    } else {
+      reverseGeocode(lat, lng, function(g) {
+        apply(g);
+        if (g && !g.failed) notify('Koordinat & wilayah disesuaikan otomatis', 'success');
+        else notify('Koordinat GPS terkunci (' + lat.toFixed(5) + ', ' + lng.toFixed(5) + '). Pilih Kapanewon/Kalurahan manual.', 'success');
+      });
+    }
   }
 
   function getGpsForItem(kind, idx) {
@@ -1953,7 +1966,11 @@ window.MrantasiAssessment = (function() {
   }
 
   function openMapPicker(kind, idx) {
-    if (state.readOnly || typeof L === 'undefined') return;
+    if (state.readOnly) return;
+    if (typeof L === 'undefined') {
+      notify('Peta belum tersedia dalam mode offline. Gunakan tombol GPS atau isi koordinat manual.', 'info');
+      return;
+    }
     var la = -7.8950, ln = 110.3500;
     if (kind === 'kejadian') {
       la = parseFloat(getVal('asmKejLat')) || (state.laporan && state.laporan.lat) || -7.8950;
@@ -2868,12 +2885,24 @@ window.MrantasiAssessment = (function() {
 
   function saveLocalDraft() {
     if (state.readOnly) return;
+    var note = document.getElementById('asmAutosaveNote');
+    var payload = collectPayload();
     try {
-      var snap = { savedAt: new Date().toISOString(), payload: collectPayload() };
-      localStorage.setItem(draftKey(), JSON.stringify(snap));
-      var note = document.getElementById('asmAutosaveNote');
+      localStorage.setItem(draftKey(), JSON.stringify({ savedAt: new Date().toISOString(), payload: payload }));
       if (note) note.textContent = 'Draf lokal tersimpan ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    } catch (e) {}
+    } catch (e) {
+      // Jika foto melebihi kuota 5MB localStorage, simpan draf teksnya saja agar input tidak hilang
+      try {
+        var light = Object.assign({}, payload, {
+          fotoPasca: [],
+          kejadian: Object.assign({}, payload.kejadian, { foto_pasca_list: [] }),
+          kerusakan: (payload.kerusakan || []).map(function(k) { return Object.assign({}, k, { foto_list: [] }); }),
+          pengungsian: (payload.pengungsian || []).map(function(p) { return Object.assign({}, p, { foto_list: [] }); })
+        });
+        localStorage.setItem(draftKey(), JSON.stringify({ savedAt: new Date().toISOString(), payload: light }));
+        if (note) note.textContent = 'Draf teks tersimpan (foto disimpan penuh saat klik Simpan)';
+      } catch (e2) {}
+    }
   }
 
   function clearLocalDraft() {
@@ -3073,33 +3102,66 @@ window.MrantasiAssessment = (function() {
       });
   }
 
+  function buildOfflineSitrepText() {
+    var p = collectPayload();
+    var k = p.kejadian || {};
+    var m = computeMetrics();
+    var lines = [
+      '*LAPORAN KAJI CEPAT (SITREP) — BPBD KAB. BANTUL*',
+      '• Kejadian: ' + (k.nama_kejadian || k.klasifikasi_bnpb || '-'),
+      '• Klasifikasi: ' + (k.klasifikasi_bnpb || '-') + ' (' + (k.klasifikasi_bencana || '-') + ')',
+      '• Waktu: ' + (k.tgl_kejadian || '-') + (k.jam_kejadian ? (' ' + k.jam_kejadian + ' WIB') : ''),
+      '• Lokasi: ' + [k.kampung_titik_kenal, k.pedukuhan ? ('Dk. ' + k.pedukuhan) : '', k.kelurahan ? ('Kal. ' + k.kelurahan) : '', k.kapanewon ? ('Kap. ' + k.kapanewon) : ''].filter(Boolean).join(', '),
+      '• Penyebab: ' + (k.penyebab || '-'),
+      '• Dampak Fisik: ' + (m.kerusakanRows > 0 ? (m.totObj + ' objek, ' + m.totKk + ' KK / ' + m.totJiwa + ' Jiwa, Est. ' + fmtRp(m.totRp)) : 'Nihil'),
+      '• Korban: ' + (m.totKorban > 0 ? ('MD ' + m.md + ', Hilang ' + m.hl + ', LB ' + m.lb + ', LR ' + m.lr) : 'Nihil'),
+      '• Pengungsi: ' + (m.posCount > 0 ? (m.posCount + ' pos (' + m.posKk + ' KK / ' + m.posJiwa + ' Jiwa)') : 'Nihil'),
+      '• Tindakan: ' + (k.tindakan_dilakukan || '-'),
+      '• Unsur Terlibat: ' + (k.sumber_daya_terlibat || '-'),
+      '• Hasil: ' + (k.hasil_penanganan || '-'),
+      '• Petugas: ' + (k.petugas_assessment || '-')
+    ];
+    return lines.join('\n');
+  }
+
+  function copyTextToClipboard(txt, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt)
+        .then(function() { notify(okMsg, 'success'); })
+        .catch(function() { prompt('Salin teks Sitrep WA:', txt); });
+    } else {
+      prompt('Salin teks Sitrep WA:', txt);
+    }
+  }
+
   function copySitrepWa() {
     var targetId = state.assessmentId || state.laporanId;
-    if (!targetId) { notify('Simpan Kaji Cepat terlebih dahulu sebelum menyalin Sitrep WA', 'warning'); return; }
+    if (navigator.onLine === false || !targetId || String(targetId).indexOf('OFF-') === 0) {
+      copyTextToClipboard(buildOfflineSitrepText(), 'Format Laporan WA (Sitrep) berhasil disalin (mode lokal)!');
+      return;
+    }
     if (typeof window.showLoading === 'function') window.showLoading('Menyusun Sitrep WA...');
     callApi('generateSitrepWaText', getToken(), targetId)
       .then(function(res) {
         if (typeof window.hideLoading === 'function') window.hideLoading();
         if (res && res.success && res.data && res.data.text) {
-          var txt = res.data.text;
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(txt).then(function() { notify('Format Laporan WA (Sitrep) berhasil disalin!', 'success'); })
-              .catch(function() { prompt('Salin teks Sitrep WA:', txt); });
-          } else {
-            prompt('Salin teks Sitrep WA:', txt);
-          }
+          copyTextToClipboard(res.data.text, 'Format Laporan WA (Sitrep) berhasil disalin!');
         } else {
-          notify((res && res.message) || 'Gagal menyusun Sitrep WA', 'warning');
+          copyTextToClipboard(buildOfflineSitrepText(), 'Format Laporan WA (Sitrep) berhasil disalin!');
         }
       })
-      .catch(function(err) {
+      .catch(function() {
         if (typeof window.hideLoading === 'function') window.hideLoading();
-        notify('Error: ' + (err && err.message ? err.message : 'Gagal'), 'error');
+        copyTextToClipboard(buildOfflineSitrepText(), 'Format Laporan WA (Sitrep) berhasil disalin (mode lokal)!');
       });
   }
 
   function deleteCurrent() {
     if (!state.isAdmin || !state.assessmentId) return;
+    if (navigator.onLine === false) {
+      notify('Penghapusan permanen data server memerlukan koneksi internet.', 'warning');
+      return;
+    }
     if (!confirm('Hapus permanen Kaji Cepat ' + state.assessmentId + ' beserta seluruh rincian kerusakan, korban, pengungsian, & kebutuhannya?')) return;
     if (typeof window.showLoading === 'function') window.showLoading('Menghapus Kaji Cepat...');
     callApi('deleteAssessment', getToken(), state.assessmentId)
