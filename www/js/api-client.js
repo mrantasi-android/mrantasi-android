@@ -1748,9 +1748,15 @@
       var prof = {};
       try { boot = JSON.parse(localStorage.getItem('mrantasi_user_bootstrap') || '{}') || {}; } catch (e) {}
       try { prof = JSON.parse(localStorage.getItem('mrantasi_live_profile_v1') || '{}') || {}; } catch (e) {}
+      var role = String(localStorage.getItem('user_role') || boot.role || '').toLowerCase();
+      var defaultPetugas = String(prof.nama || boot.displayName || localStorage.getItem('user_email') || '').trim();
 
       if (action === 'getMasterData') {
         return Promise.resolve({ success: true, fromOfflineCache: true, offlineFallback: true, data: masterCache });
+      }
+
+      if (action === 'getActiveEventMode') {
+        return Promise.resolve({ success: true, fromOfflineCache: true, offlineFallback: true, data: { active: false } });
       }
 
       if (action === 'getAssessmentMeta') {
@@ -1760,9 +1766,7 @@
           offlineFallback: true,
           data: Object.assign({}, DEFAULT_ASSESSMENT_META, {
             alamat: masterCache.alamat || {},
-            jenisBencana: masterCache.jenisBencana || [],
-            masterDampak: DEFAULT_MASTER_DAMPAK,
-            kejadianInduk: []
+            jenisBencana: masterCache.jenisBencana || []
           })
         });
       }
@@ -1793,7 +1797,7 @@
           offlineFallback: true,
           data: {
             email: localStorage.getItem('user_email') || '',
-            role: localStorage.getItem('user_role') || boot.role || '',
+            role: role,
             displayName: boot.displayName || prof.lembaga_nama || 'Petugas MRANTASI',
             lembagaId: boot.lembagaId || prof.lembaga_id || '',
             lembaga: {
@@ -1811,7 +1815,7 @@
         return Promise.resolve({ success: true, fromOfflineCache: true, offlineFallback: true, data: mc });
       }
 
-      // Aksi pembuka detail Assessment (per tiket / per ID) -> Cek Outbox + Data Tiket Lokal
+      // Pembuka Form Assessment (baik Mode Mandiri 'NEW' maupun berdasarkan Tiket/ID)
       if (/^getAssessment/i.test(action) && !/List|Meta|Stats|Rekap|Summary/i.test(action)) {
         var rawTarget = args[1];
         var targetId = '';
@@ -1819,6 +1823,35 @@
           targetId = String(rawTarget).trim();
         } else if (rawTarget && typeof rawTarget === 'object') {
           targetId = String(rawTarget.laporan_id || rawTarget.laporanId || rawTarget.assessment_id || rawTarget.assessmentId || rawTarget.id || '').trim();
+        }
+
+        var isNewStandalone = (!targetId || targetId.toUpperCase() === 'NEW' || targetId.toUpperCase() === 'MANDIRI');
+        var isReadOnly = (role === 'pimpinan');
+
+        if (isNewStandalone) {
+          return Promise.resolve({
+            success: true,
+            fromOfflineCache: true,
+            offlineFallback: true,
+            data: {
+              exists: false,
+              isStandalone: true,
+              readOnly: isReadOnly,
+              canAccessRescue: true,
+              laporan: null,
+              kejadian: {
+                id: '',
+                laporan_id: '',
+                petugas_assessment: defaultPetugas,
+                foto_pasca_list: []
+              },
+              kerusakan: [],
+              korban: [],
+              pengungsian: [],
+              kebutuhanUmum: [],
+              kejadianIndukOptions: { list: [], suggestedNewId: '' }
+            }
+          });
         }
 
         return Promise.all([
@@ -1829,6 +1862,11 @@
           var lap = pair[1];
           if (queued && queued.args && queued.args[1]) {
             var qp = queued.args[1];
+            var qKej = Object.assign({}, qp.kejadian || {});
+            qKej.id = qKej.id || String(qp.assessment_id || qp.assessmentId || ('OFF-ASM-' + String(queued.id).slice(-4)));
+            qKej.laporan_id = qKej.laporan_id || String(qp.laporan_id || qp.laporanId || (lap ? lap.id : targetId));
+            qKej.foto_pasca_list = Array.isArray(qp.fotoPasca) ? qp.fotoPasca : (Array.isArray(qKej.foto_pasca_list) ? qKej.foto_pasca_list : []);
+            if (!qKej.petugas_assessment) qKej.petugas_assessment = defaultPetugas;
             return {
               success: true,
               fromOfflineCache: true,
@@ -1836,18 +1874,16 @@
               offlineQueued: true,
               data: {
                 exists: true,
-                id: String(qp.assessment_id || qp.assessmentId || ('OFF-ASM-' + String(queued.id).slice(-4))),
-                assessmentId: String(qp.assessment_id || qp.assessmentId || ('OFF-ASM-' + String(queued.id).slice(-4))),
-                laporan_id: String(qp.laporan_id || qp.laporanId || targetId || ''),
-                laporanId: String(qp.laporan_id || qp.laporanId || targetId || ''),
+                isStandalone: !lap && !qKej.laporan_id,
+                readOnly: isReadOnly,
+                canAccessRescue: true,
                 laporan: lap || null,
-                kejadian: qp.kejadian || null,
+                kejadian: qKej,
                 kerusakan: Array.isArray(qp.kerusakan) ? qp.kerusakan : [],
                 korban: Array.isArray(qp.korban) ? qp.korban : [],
                 pengungsian: Array.isArray(qp.pengungsian) ? qp.pengungsian : [],
-                kebutuhan: Array.isArray(qp.kebutuhan) ? qp.kebutuhan : [],
-                fotoPasca: Array.isArray(qp.fotoPasca) ? qp.fotoPasca : [],
-                assessment: qp.kejadian || qp
+                kebutuhanUmum: Array.isArray(qp.kebutuhanUmum) ? qp.kebutuhanUmum : [],
+                kejadianIndukOptions: { list: [], suggestedNewId: '' }
               }
             };
           }
@@ -1858,34 +1894,35 @@
             offlineFallback: true,
             data: {
               exists: false,
-              id: '',
-              assessmentId: '',
-              laporan_id: targetId || '',
-              laporanId: targetId || '',
+              isStandalone: !lap,
+              readOnly: isReadOnly,
+              canAccessRescue: true,
               laporan: lap || null,
-              kejadian: lap ? {
-                laporan_id: lap.id || targetId || '',
-                rumpun_layanan: lap.rumpun_layanan || 'bencana',
-                klasifikasi_bnpb: lap.jenisBencana || lap.jenis_bencana_nama || '',
-                kapanewon: lap.kapanewon || '',
-                kelurahan: lap.kelurahan || '',
-                alamat: lap.alamat || '',
-                lat: lap.lat || '',
-                lng: lap.lng || '',
-                kronologi_ringkas: lap.deskripsi || ''
-              } : null,
+              kejadian: {
+                id: '',
+                laporan_id: lap ? String(lap.id) : (targetId.toUpperCase().indexOf('ASM-') === 0 ? '' : targetId),
+                petugas_assessment: defaultPetugas,
+                rumpun_layanan: (lap && lap.rumpun_layanan) || 'bencana',
+                klasifikasi_bnpb: (lap && (lap.jenisBencana || lap.jenis_bencana_nama)) || '',
+                nama_kejadian: (lap && (lap.sub_jenis || lap.jenisBencana || lap.jenis_bencana_nama)) || '',
+                kapanewon: (lap && lap.kapanewon) || '',
+                kelurahan: (lap && lap.kelurahan) || '',
+                kampung_titik_kenal: (lap && lap.alamat) || '',
+                lat: (lap && lap.lat) || '',
+                lng: (lap && lap.lng) || '',
+                kronologi_ringkas: (lap && lap.deskripsi) || '',
+                foto_pasca_list: []
+              },
               kerusakan: [],
               korban: [],
               pengungsian: [],
-              kebutuhan: [],
-              fotoPasca: [],
-              assessment: null
+              kebutuhanUmum: [],
+              kejadianIndukOptions: { list: [], suggestedNewId: '' }
             }
           };
         });
       }
 
-      // Fallback daftar kosong untuk aksi list lain saat cache benar-benar belum ada
       return Promise.resolve({
         success: true,
         fromOfflineCache: true,
