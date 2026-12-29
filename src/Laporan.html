@@ -2877,7 +2877,18 @@ function setCoordDetectStatus(text, type) {
 }
 
 function getGeoInfoFromCoords(lat, lng, callback, timeoutMs) {
-  var fallback = { alamat: lat.toFixed(6) + ', ' + lng.toFixed(6), kapanewon: '', kelurahan: '', candidates: [], failed: true };
+  var fallback = {
+    alamat: lat.toFixed(6) + ', ' + lng.toFixed(6),
+    kapanewon: '',
+    kelurahan: '',
+    candidates: [],
+    failed: true,
+    offline: navigator.onLine === false
+  };
+  if (navigator.onLine === false) {
+    callback(fallback);
+    return;
+  }
   var finished = false;
   var done = function(obj) { if (!finished) { finished = true; callback(obj || fallback); } };
   var timer = setTimeout(function() { done(fallback); }, timeoutMs || 7000);
@@ -2900,7 +2911,7 @@ function getGeoInfoFromCoords(lat, lng, callback, timeoutMs) {
           if (json.display_name) {
             String(json.display_name).split(',').forEach(function(p) { var c = p.trim(); if (c) candidates.push(c); });
           }
-          done({ alamat: parts.length > 0 ? parts.join(', ') : (json.display_name || fallback.alamat), kapanewon: rawKap, kelurahan: rawKel, candidates: candidates, failed: false });
+          done({ alamat: parts.length > 0 ? parts.join(', ') : (json.display_name || fallback.alamat), kapanewon: rawKap, kelurahan: rawKel, candidates: candidates, failed: false, offline: false });
         } else {
           done(fallback);
         }
@@ -3002,6 +3013,8 @@ function applyGeoToFormFields(geo, showNotif) {
       : ('Kap. ' + matched.kapanewon + ' — silakan pilih kalurahan');
     setCoordDetectStatus('✓ Wilayah terdeteksi: ' + lbl, 'success');
     if (showNotif) showToast('Wilayah disesuaikan: ' + lbl, 'info');
+  } else if (geo.offline) {
+    setCoordDetectStatus('Mode Offline: Koordinat GPS terkunci. Silakan pilih Kapanewon & Kalurahan manual.', 'default');
   } else if (geo.failed) {
     setCoordDetectStatus('Gagal mendeteksi wilayah otomatis. Klik "Deteksi Wilayah" atau pilih manual.', 'error');
   } else {
@@ -3101,49 +3114,114 @@ function triggerManualCoordDetect() {
   if (latEl) handleManualCoordInput(latEl, true);
 }
 
+var LAP_LAST_GPS_KEY = 'mrantasi_last_gps_v1';
+var LAP_LAST_GPS_MAX_AGE_MS = 2 * 60 * 60 * 1000; // 2 jam
+
+function saveLastValidGpsLap(lat, lng, acc) {
+  try {
+    localStorage.setItem(LAP_LAST_GPS_KEY, JSON.stringify({
+      lat: Number(lat),
+      lng: Number(lng),
+      acc: Math.round(Number(acc) || 0),
+      ts: Date.now()
+    }));
+  } catch (e) {}
+}
+
+function readLastValidGpsLap() {
+  try {
+    var raw = localStorage.getItem(LAP_LAST_GPS_KEY);
+    if (!raw) return null;
+    var obj = JSON.parse(raw);
+    if (!obj || !obj.ts || (Date.now() - obj.ts) > LAP_LAST_GPS_MAX_AGE_MS) return null;
+    if (!isInBantul(obj.lat, obj.lng)) return null;
+    return obj;
+  } catch (e) { return null; }
+}
+
+function isGpsPermDenied(err) {
+  return !!(err && (err.code === 1 || /denied|permission/i.test(String(err.message || err))));
+}
+
+function requestLapGpsOnce(opts) {
+  var cap = window.Capacitor;
+  var capGeo = cap && cap.Plugins && cap.Plugins.Geolocation;
+  var isNative = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+
+  if (isNative && capGeo && typeof capGeo.getCurrentPosition === 'function') {
+    return capGeo.getCurrentPosition({
+      enableHighAccuracy: !!opts.enableHighAccuracy,
+      timeout: opts.timeout || 20000,
+      maximumAge: opts.maximumAge || 0
+    }).then(function(pos) {
+      if (!pos || !pos.coords) throw new Error('Koordinat GPS kosong');
+      return { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy || 0 };
+    });
+  }
+
+  return new Promise(function(resolve, reject) {
+    if (!navigator.geolocation) {
+      reject(new Error('GPS tidak tersedia di perangkat ini'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      function(pos) {
+        resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy || 0 });
+      },
+      function(err) { reject(err || new Error('Timeout GPS')); },
+      opts
+    );
+  });
+}
+
 function handleGetGpsLocation() {
-  if (!navigator.geolocation) { showToast('Browser tidak mendukung GPS', 'error'); return; }
   var btn = document.getElementById('getLocationBtn');
   btn.classList.add('loading');
   btn.innerHTML = '<span class="material-icons-round">gps_fixed</span><span>Mengunci GPS...</span>';
 
-  var watchId = null, timeoutId = null, bestAcc = 999, bestPos = null;
   var resetBtn = function() {
     btn.classList.remove('loading');
     btn.innerHTML = '<span class="material-icons-round">gps_fixed</span><span>Lokasi GPS Saya</span>';
   };
 
-  timeoutId = setTimeout(function() {
-    if (watchId) navigator.geolocation.clearWatch(watchId);
+  var applyPoint = function(pt, customToast) {
     resetBtn();
-    if (bestPos && bestAcc < 120) {
-      setLocation(bestPos.coords.latitude, bestPos.coords.longitude, null, false, bestAcc);
-      showToast('Lokasi GPS diambil (akurasi ± ' + bestAcc.toFixed(0) + 'm)', 'info');
-    } else {
-      showToast('GPS belum terkunci akurat. Coba tombol "Pilih di Peta".', 'warning');
+    if (!isInBantul(pt.lat, pt.lng)) {
+      setLocation(pt.lat, pt.lng, null, false, pt.acc);
+      showToast('Koordinat GPS terdeteksi di luar wilayah Kabupaten Bantul.', 'warning');
+      return;
     }
-  }, 15000);
+    saveLastValidGpsLap(pt.lat, pt.lng, pt.acc);
+    setLocation(pt.lat, pt.lng, null, false, pt.acc);
+    showToast(customToast || ('Lokasi GPS terkunci! Akurasi ± ' + Math.round(pt.acc || 0) + 'm'), 'success');
+  };
 
-  watchId = navigator.geolocation.watchPosition(
-    function(pos) {
-      var acc = pos.coords.accuracy;
-      if (acc < bestAcc) { bestAcc = acc; bestPos = pos; }
-      if (acc <= 18) {
-        navigator.geolocation.clearWatch(watchId);
-        clearTimeout(timeoutId);
+  // Lapis 1: GNSS Native / Web Presisi Tinggi (toleransi cache 60 detik, timeout 20 detik)
+  requestLapGpsOnce({ enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 })
+    .then(function(pt) { applyPoint(pt); })
+    .catch(function(err1) {
+      if (isGpsPermDenied(err1)) {
         resetBtn();
-        setLocation(pos.coords.latitude, pos.coords.longitude, null, false, acc);
-        showToast('Lokasi GPS terkunci! Akurasi ± ' + acc.toFixed(1) + 'm', 'success');
+        showToast('Izin lokasi ditolak. Aktifkan izin Lokasi untuk MRANTASI di Pengaturan HP.', 'error');
+        return;
       }
-    },
-    function() {
-      if (watchId) navigator.geolocation.clearWatch(watchId);
-      if (timeoutId) clearTimeout(timeoutId);
-      resetBtn();
-      showToast('Gagal mengakses GPS. Pastikan izin lokasi aktif.', 'error');
-    },
-    { enableHighAccuracy: true, timeout: 18000, maximumAge: 0 }
-  );
+      // Lapis 2: Fallback lokasi cache sistem OS (hingga 10 menit terakhir, cepat di dalam ruangan)
+      return requestLapGpsOnce({ enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 })
+        .then(function(pt2) {
+          applyPoint(pt2, 'Lokasi GPS diambil dari cache perangkat (± ' + Math.round(pt2.acc || 0) + 'm)');
+        })
+        .catch(function() {
+          // Lapis 3: Fallback koordinat GPS valid terakhir yang tersimpan di HP
+          var cached = readLastValidGpsLap();
+          if (cached) {
+            var mins = Math.max(1, Math.round((Date.now() - cached.ts) / 60000));
+            applyPoint(cached, 'Sinyal satelit terhalang. Menggunakan titik GPS terakhir (' + mins + ' menit lalu) — cek kembali koordinat.');
+          } else {
+            resetBtn();
+            showToast('GPS belum terkunci (timeout). Di Mode Pesawat, pastikan Lokasi HP aktif & bawa ke area terbuka, atau pilih di peta/isi koordinat.', 'warning');
+          }
+        });
+    });
 }
 
 // ============================================
@@ -3506,10 +3584,28 @@ function openQuickReport() {
   if (a11yState.autoVoice) speakCurrentScreenGuide(false);
 }
 
+var quickGpsIsNativeWatch = false;
+
+function clearQuickGpsWatch() {
+  if (quickGpsWatchId === null || quickGpsWatchId === undefined) return;
+  var wid = quickGpsWatchId;
+  var wasNative = quickGpsIsNativeWatch;
+  quickGpsWatchId = null;
+  quickGpsIsNativeWatch = false;
+
+  try {
+    if (wasNative && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation) {
+      window.Capacitor.Plugins.Geolocation.clearWatch({ id: wid });
+    } else if (navigator.geolocation) {
+      navigator.geolocation.clearWatch(wid);
+    }
+  } catch (e) {}
+}
+
 function closeQuickReport() {
   stopVoiceGuide();
   document.getElementById('quickReportModal').classList.remove('active');
-  if (quickGpsWatchId) { navigator.geolocation.clearWatch(quickGpsWatchId); quickGpsWatchId = null; }
+  clearQuickGpsWatch();
   if (quickGpsFallbackTimer) { clearTimeout(quickGpsFallbackTimer); quickGpsFallbackTimer = null; }
   if (quickSubmitTimeout) { clearTimeout(quickSubmitTimeout); quickSubmitTimeout = null; }
   quickGpsLocked = false;
@@ -3548,10 +3644,13 @@ function resetQuickReportButton() {
   checkQuickSubmitReady();
 }
 
-function lockQuickGpsStep2(accVal) {
-  if (quickGpsWatchId) { navigator.geolocation.clearWatch(quickGpsWatchId); quickGpsWatchId = null; }
+function lockQuickGpsStep2(accVal, customHint) {
+  clearQuickGpsWatch();
   if (quickGpsFallbackTimer) { clearTimeout(quickGpsFallbackTimer); quickGpsFallbackTimer = null; }
   quickGpsLocked = true;
+  if (quickGpsData.lat && quickGpsData.lng && isInBantul(quickGpsData.lat, quickGpsData.lng)) {
+    saveLastValidGpsLap(quickGpsData.lat, quickGpsData.lng, accVal);
+  }
   document.getElementById('qrUseCurrentGpsBtn').classList.add('hidden');
   var radar = document.getElementById('gpsRadar');
   var text = document.getElementById('gpsAccuracyText');
@@ -3559,9 +3658,9 @@ function lockQuickGpsStep2(accVal) {
   radar.className = 'gps-radar locked';
   text.className = 'gps-status-text locked';
   text.textContent = 'Terkunci: ± ' + Number(accVal || 0).toFixed(1) + 'm';
-  hint.textContent = isInBantul(quickGpsData.lat, quickGpsData.lng)
+  hint.textContent = customHint || (isInBantul(quickGpsData.lat, quickGpsData.lng)
     ? 'Lokasi valid (Bantul). Ambil foto & isi nomor WA.'
-    : 'Peringatan: Koordinat terdeteksi di luar Kabupaten Bantul.';
+    : 'Peringatan: Koordinat terdeteksi di luar Kabupaten Bantul.');
   document.getElementById('qrStep2').style.display = 'block';
   checkQuickSubmitReady();
   if (a11yState.autoVoice) speakTextId('Lokasi GPS berhasil terkunci. Silakan ambil satu foto kebakaran dan isi nomor WhatsApp Anda.', false);
@@ -3572,7 +3671,41 @@ function forceUseQuickGps() {
   else showToast('Belum ada koordinat GPS yang diterima.', 'warning');
 }
 
+function runQuickGpsFallback() {
+  if (quickGpsLocked) return;
+  if (quickGpsData.lat && quickGpsData.lng && quickGpsData.accuracy <= 250) {
+    lockQuickGpsStep2(quickGpsData.accuracy);
+    return;
+  }
+
+  var text = document.getElementById('gpsAccuracyText');
+  var hint = document.getElementById('gpsHint');
+
+  // Lapis 2: Lokasi cache sistem OS (hingga 10 menit terakhir)
+  requestLapGpsOnce({ enableHighAccuracy: false, timeout: 6000, maximumAge: 600000 })
+    .then(function(pt) {
+      if (quickGpsLocked) return;
+      quickGpsData = { lat: pt.lat, lng: pt.lng, accuracy: pt.acc || 50 };
+      lockQuickGpsStep2(quickGpsData.accuracy, 'Lokasi diambil dari cache GPS HP. Ambil foto & isi nomor WA.');
+    })
+    .catch(function() {
+      if (quickGpsLocked) return;
+      // Lapis 3: Titik GPS valid terakhir tersimpan di HP
+      var cached = readLastValidGpsLap();
+      if (cached) {
+        var mins = Math.max(1, Math.round((Date.now() - cached.ts) / 60000));
+        quickGpsData = { lat: cached.lat, lng: cached.lng, accuracy: cached.acc || 50 };
+        lockQuickGpsStep2(quickGpsData.accuracy, 'Sinyal satelit lemah — memakai titik GPS ' + mins + ' menit lalu.');
+      } else {
+        text.textContent = 'Sinyal GPS Lemah';
+        text.className = 'gps-status-text error';
+        hint.textContent = 'Pastikan Lokasi (GPS) HP aktif dan geser ke area terbuka.';
+      }
+    });
+}
+
 function startGpsLock() {
+  clearQuickGpsWatch();
   var radar = document.getElementById('gpsRadar');
   var text = document.getElementById('gpsAccuracyText');
   var hint = document.getElementById('gpsHint');
@@ -3585,40 +3718,67 @@ function startGpsLock() {
   document.getElementById('qrStep2').style.display = 'none';
   document.getElementById('qrSubmitBtn').disabled = true;
 
-  if (!navigator.geolocation) {
-    text.textContent = 'GPS Tidak Didukung';
-    text.className = 'gps-status-text error';
+  var handlePos = function(pos) {
+    if (quickGpsLocked || !pos || !pos.coords) return;
+    var acc = pos.coords.accuracy || 0;
+    if (!quickGpsData.lat || acc <= quickGpsData.accuracy) {
+      quickGpsData = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: acc };
+    }
+    if (acc <= 25) {
+      lockQuickGpsStep2(acc);
+    } else {
+      text.className = 'gps-status-text searching';
+      text.textContent = 'Akurasi: ± ' + acc.toFixed(1) + 'm';
+      hint.textContent = 'Menunggu sinyal lebih presisi, atau ketuk tombol di bawah';
+      if (acc <= 200) useBtn.classList.remove('hidden');
+    }
+  };
+
+  var handleErr = function(err) {
+    if (quickGpsLocked) return;
+    if (isGpsPermDenied(err)) {
+      clearQuickGpsWatch();
+      text.textContent = 'Izin GPS Ditolak';
+      text.className = 'gps-status-text error';
+      hint.textContent = 'Aktifkan izin Lokasi untuk MRANTASI di Pengaturan HP.';
+      return;
+    }
+    runQuickGpsFallback();
+  };
+
+  if (quickGpsFallbackTimer) clearTimeout(quickGpsFallbackTimer);
+  quickGpsFallbackTimer = setTimeout(runQuickGpsFallback, 12000);
+
+  // Lapis 1: Native Capacitor Geolocation (jika APK) atau Web Geolocation
+  var cap = window.Capacitor;
+  var capGeo = cap && cap.Plugins && cap.Plugins.Geolocation;
+  var isNative = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+
+  if (isNative && capGeo && typeof capGeo.watchPosition === 'function') {
+    capGeo.watchPosition({ enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }, function(pos, err) {
+      if (err) handleErr(err);
+      else if (pos) handlePos(pos);
+    }).then(function(watchId) {
+      if (quickGpsLocked) {
+        capGeo.clearWatch({ id: watchId }).catch(function() {});
+      } else {
+        quickGpsWatchId = watchId;
+        quickGpsIsNativeWatch = true;
+      }
+    }).catch(handleErr);
     return;
   }
 
-  if (quickGpsFallbackTimer) clearTimeout(quickGpsFallbackTimer);
-  quickGpsFallbackTimer = setTimeout(function() {
-    if (!quickGpsLocked && quickGpsData.lat && quickGpsData.lng && quickGpsData.accuracy <= 150) {
-      lockQuickGpsStep2(quickGpsData.accuracy);
-    }
-  }, 12000);
+  if (!navigator.geolocation) {
+    runQuickGpsFallback();
+    return;
+  }
 
+  quickGpsIsNativeWatch = false;
   quickGpsWatchId = navigator.geolocation.watchPosition(
-    function(pos) {
-      var acc = pos.coords.accuracy;
-      if (!quickGpsData.lat || acc <= quickGpsData.accuracy) {
-        quickGpsData = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: acc };
-      }
-      if (acc <= 18) {
-        lockQuickGpsStep2(acc);
-      } else {
-        text.className = 'gps-status-text searching';
-        text.textContent = 'Akurasi: ± ' + acc.toFixed(1) + 'm';
-        hint.textContent = 'Menunggu sinyal lebih presisi, atau ketuk tombol di bawah';
-        if (acc <= 150) useBtn.classList.remove('hidden');
-      }
-    },
-    function(err) {
-      text.textContent = 'Gagal Kunci GPS';
-      text.className = 'gps-status-text error';
-      hint.textContent = err.message;
-    },
-    { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }
+    handlePos,
+    handleErr,
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }
   );
 }
 
