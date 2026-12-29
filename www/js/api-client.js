@@ -1474,42 +1474,61 @@
       trackLaporanByTicket: true
     };
 
-    // Data referensi bawaan agar Form Assessment tetap terbuka penuh meski belum pernah dibuka saat online
+    // Data referensi bawaan 100% seragam dengan AssessmentModal.html v8.5
     var DEFAULT_ASSESSMENT_META = {
-      klasifikasiBnpb: [
-        'Banjir', 'Banjir Bandang', 'Cuaca Ekstrem', 'Gerakan Tanah', 'Gempa Bumi',
-        'Tsunami', 'Gelombang Pasang & Abrasi', 'Kekeringan', 'Kebakaran Hutan & Lahan',
-        'Kebakaran Gedung & Pemukiman', 'Erupsi Gunung Api', 'Likuifaksi',
-        'Epidemi & Wabah Penyakit', 'Gagal Teknologi', 'Konflik Sosial', 'Non-Bencana / Rescue'
+      canAccessRescue: true,
+      jenisKejadianPresets: [
+        { id: 'banjir', label: 'Banjir', klasifikasiBencana: 'Bencana Alam', klasifikasiBnpb: 'Banjir', rumpun: 'bencana', templateMode: 'bencana', namaKejadianList: ['Banjir genangan', 'Banjir luapan sungai', 'Banjir rob', 'Tanggul jebol'] },
+        { id: 'banjir_bandang', label: 'Banjir Bandang', klasifikasiBencana: 'Bencana Alam', klasifikasiBnpb: 'Banjir Bandang', rumpun: 'bencana', templateMode: 'bencana', namaKejadianList: ['Banjir bandang'] },
+        { id: 'cuaca', label: 'Cuaca Ekstrem', klasifikasiBencana: 'Bencana Alam', klasifikasiBnpb: 'Cuaca Ekstrem', rumpun: 'bencana', templateMode: 'bencana', namaKejadianList: ['Angin kencang', 'Puting beliung', 'Pohon tumbang (angin)', 'Hujan es'] },
+        { id: 'longsor', label: 'Gerakan Tanah', klasifikasiBencana: 'Bencana Alam', klasifikasiBnpb: 'Gerakan Tanah', rumpun: 'bencana', templateMode: 'bencana', namaKejadianList: ['Tanah longsor', 'Talud / tebing ambrol', 'Tanah ambles', 'Erosi'] },
+        { id: 'gempa', label: 'Gempa Bumi', klasifikasiBencana: 'Bencana Alam', klasifikasiBnpb: 'Gempa Bumi', rumpun: 'bencana', templateMode: 'bencana', namaKejadianList: ['Gempa bumi'] },
+        { id: 'abrasi', label: 'Gelombang Pasang & Abrasi', klasifikasiBencana: 'Bencana Alam', klasifikasiBnpb: 'Gelombang Pasang & Abrasi', rumpun: 'bencana', templateMode: 'bencana', namaKejadianList: ['Gelombang pasang', 'Abrasi pantai'] },
+        { id: 'kekeringan', label: 'Kekeringan', klasifikasiBencana: 'Bencana Alam', klasifikasiBnpb: 'Kekeringan', rumpun: 'bencana', templateMode: 'bencana', namaKejadianList: ['Kekeringan / krisis air bersih'] },
+        { id: 'karhutla', label: 'Kebakaran Hutan & Lahan', klasifikasiBencana: 'Bencana Alam', klasifikasiBnpb: 'Kebakaran Hutan & Lahan', rumpun: 'kebakaran', templateMode: 'bencana', namaKejadianList: ['Kebakaran lahan / ilalang', 'Kebakaran hutan / kebun'] },
+        { id: 'kebakaran', label: 'Kebakaran Gedung & Pemukiman', klasifikasiBencana: 'Bencana Nonalam', klasifikasiBnpb: 'Kebakaran Gedung & Pemukiman', rumpun: 'kebakaran', templateMode: 'bencana', namaKejadianList: ['Kebakaran rumah / bangunan', 'Kebakaran tempat usaha', 'Kebakaran kendaraan'] },
+        { id: 'gagal_tek', label: 'Gagal Teknologi', klasifikasiBencana: 'Bencana Nonalam', klasifikasiBnpb: 'Gagal Teknologi', rumpun: 'bencana', templateMode: 'bencana', namaKejadianList: ['Kecelakaan industri / kebocoran gas'] },
+        { id: 'konflik', label: 'Konflik Sosial', klasifikasiBencana: 'Bencana Sosial', klasifikasiBnpb: 'Konflik Sosial', rumpun: 'bencana', templateMode: 'bencana', namaKejadianList: ['Konflik sosial'] },
+        { id: 'kejadian_lain', label: 'Kejadian Lainnya (Pohon Tumbang / Non-Bencana)', klasifikasiBencana: 'Non Bencana', klasifikasiBnpb: 'Kejadian Lainnya', rumpun: 'bencana', templateMode: 'bencana', namaKejadianList: ['Pohon tumbang', 'Atap / tembok ambrol', 'Kejadian lainnya'] },
+        { id: 'animal_rescue', label: 'Animal Rescue (Evakuasi Hewan)', klasifikasiBencana: 'Non Bencana', klasifikasiBnpb: 'Non-Bencana / Rescue', rumpun: 'animal_rescue', templateMode: 'rescue', namaKejadianList: ['Evakuasi Ular', 'Evakuasi Sarang Tawon', 'Evakuasi Biawak', 'Evakuasi Kucing / Hewan'] },
+        { id: 'human_rescue', label: 'Human Rescue (Penyelamatan Manusia)', klasifikasiBencana: 'Non Bencana', klasifikasiBnpb: 'Non-Bencana / Rescue', rumpun: 'human_rescue', templateMode: 'rescue', namaKejadianList: ['Pelepasan Cincin', 'Orang Terjebak / Terkunci', 'Evakuasi Korban Kecelakaan', 'Pencarian & Penyelamatan (SAR)'] }
       ],
-      sektorBnpb: ['Pemukiman', 'Fasos-Fasum', 'Infrastruktur', 'Ekonomi', 'Aset Lain'],
-      tingkatKerusakan: ['RB', 'RS', 'RR', 'Terendam', 'Terdampak'],
-      hasilPenanganan: ['Selesai/Terkondisi', 'Evakuasi Berhasil', 'Butuh Tindak Lanjut', 'Pemantauan'],
-      sumberDaya: ['BPBD Bantul', 'Damkarmat', 'TRC BPBD', 'FPRB Kalurahan', 'TNI', 'Polri', 'PMI', 'Tagana', 'PLN', 'Warga']
+      sektorKerusakanBnpb: {
+        'Pemukiman': ['Rumah Tinggal', 'Kos / Kontrakan', 'Pekarangan / Halaman'],
+        'Fasilitas Sosial & Umum': ['Fasilitas Peribadatan', 'Fasilitas Pendidikan', 'Fasilitas Kesehatan', 'Perkantoran / Pemerintahan', 'Fasilitas Umum Lainnya'],
+        'Infrastruktur Kritis': ['Akses Jalan', 'Jembatan / Sayap Jembatan', 'Talud / Tebing / Tanggul', 'Saluran Irigasi / Sungai / Pamsimas', 'Jaringan Listrik (PLN / PJU)', 'Jaringan Telekomunikasi / Internet'],
+        'Ekonomi & Produktif': ['Tempat Usaha / Toko / Warung', 'Gudang Usaha / Pabrik', 'Kandang Ternak / Hewan Ternak', 'Lahan Pertanian / Perkebunan', 'Lahan / Hutan'],
+        'Aset Lainnya': ['Kendaraan (Motor / Mobil / Truk)', 'Peralatan / Aset Lainnya']
+      },
+      tingkatKerusakan: [
+        { code: 'RB', label: 'Rusak Berat (RB)' },
+        { code: 'RS', label: 'Rusak Sedang (RS)' },
+        { code: 'RR', label: 'Rusak Ringan (RR)' },
+        { code: 'Terendam', label: 'Terendam' },
+        { code: 'Terdampak', label: 'Terdampak / Tertutup Akses' }
+      ],
+      satuanKerusakan: ['Unit', 'Titik', 'Meter', 'Ha', 'Ekor', 'Paket'],
+      hasilPenanganan: ['Selesai / Terkondisi', 'Evakuasi Berhasil', 'Butuh Tindak Lanjut / Bantuan', 'Dalam Pemantauan'],
+      statusHewanOptions: ['Berhasil Dievakuasi (Hidup)', 'Sarang Dimusnahkan', 'Dilepasliarkan', 'Berhasil Dievakuasi (Mati)', 'Hewan Kabur / Tidak Ditemukan'],
+      sumberDayaPreset: ['BPBD Bantul', 'Damkarmat', 'TRC BPBD', 'FPRB Kalurahan', 'TNI', 'Polri', 'PMI', 'Tagana', 'PLN', 'Pemkal', 'Warga'],
+      jenisKebutuhan: ['Papan / Terpal / Tenda', 'Logistik Pangan', 'Sandang & Selimut', 'Bahan Bangunan / Material', 'Peralatan / Alat Berat', 'Layanan Medis / Psikososial', 'Air Bersih / Sanitasi / PLN', 'Kebutuhan Khusus (Bayi/Lansia/Wanita)', 'Lainnya'],
+      statusPemenuhan: ['Belum Terpenuhi', 'Sebagian Terpenuhi', 'Terpenuhi'],
+      kelompokUmur: ['Balita (0-5 th)', 'Anak (6-17 th)', 'Dewasa (18-59 th)', 'Lansia (>= 60 th)'],
+      jenisDisabilitas: ['Tidak', 'Fisik', 'Intelektual', 'Mental', 'Sensorik', 'Ganda'],
+      jenisKorban: ['Meninggal', 'Hilang', 'Luka Berat', 'Luka Ringan', 'Terdampak'],
+      statusRawat: ['Rawat Inap', 'Rawat Jalan', 'Mandiri / Di Rumah', 'Meninggal'],
+      jenisPosPengungsian: ['Pos Terpusat (Balai/Sekolah/Masjid)', 'Tenda Darurat', 'Rumah Kerabat / Mandiri'],
+      kodeWilayahBantul: {
+        SRANDAKAN: '34.02.01', SANDEN: '34.02.02', KRETEK: '34.02.03', PUNDONG: '34.02.04',
+        BAMBANGLIPURO: '34.02.05', PANDAK: '34.02.06', BANTUL: '34.02.07', JETIS: '34.02.08',
+        IMOGIRI: '34.02.09', DLINGO: '34.02.10', PLERET: '34.02.11', PIYUNGAN: '34.02.12',
+        BANGUNTAPAN: '34.02.13', SEWON: '34.02.14', KASIHAN: '34.02.15', PAJANGAN: '34.02.16',
+        SEDAYU: '34.02.17'
+      },
+      logistik: {}
     };
 
-    var DEFAULT_MASTER_DAMPAK = [
-      { sektor: 'Pemukiman', obyek: 'Rumah Tinggal', satuan: 'Unit' },
-      { sektor: 'Pemukiman', obyek: 'Kos/Kontrakan', satuan: 'Unit' },
-      { sektor: 'Pemukiman', obyek: 'Pekarangan/Halaman', satuan: 'Titik' },
-      { sektor: 'Fasos-Fasum', obyek: 'Fasilitas Pendidikan', satuan: 'Unit' },
-      { sektor: 'Fasos-Fasum', obyek: 'Fasilitas Kesehatan', satuan: 'Unit' },
-      { sektor: 'Fasos-Fasum', obyek: 'Fasilitas Peribadatan', satuan: 'Unit' },
-      { sektor: 'Fasos-Fasum', obyek: 'Perkantoran/Pemerintahan', satuan: 'Unit' },
-      { sektor: 'Fasos-Fasum', obyek: 'Fasum Lainnya', satuan: 'Unit' },
-      { sektor: 'Infrastruktur', obyek: 'Akses Jalan', satuan: 'Titik' },
-      { sektor: 'Infrastruktur', obyek: 'Jembatan / Sayap Jembatan', satuan: 'Unit' },
-      { sektor: 'Infrastruktur', obyek: 'Talud / Tebing / Tanggul', satuan: 'Titik' },
-      { sektor: 'Infrastruktur', obyek: 'Jaringan Sungai / Irigasi', satuan: 'Titik' },
-      { sektor: 'Infrastruktur', obyek: 'Jaringan Listrik (PLN/PJU)', satuan: 'Titik' },
-      { sektor: 'Infrastruktur', obyek: 'Jaringan Telekomunikasi', satuan: 'Titik' },
-      { sektor: 'Ekonomi', obyek: 'Tempat Usaha / Toko / Warung', satuan: 'Unit' },
-      { sektor: 'Ekonomi', obyek: 'Gudang Usaha', satuan: 'Unit' },
-      { sektor: 'Ekonomi', obyek: 'Kandang Ternak & Ternak', satuan: 'Unit' },
-      { sektor: 'Ekonomi', obyek: 'Lahan Pertanian / Perkebunan', satuan: 'Ha' },
-      { sektor: 'Aset Lain', obyek: 'Kendaraan', satuan: 'Unit' },
-      { sektor: 'Aset Lain', obyek: 'Peralatan/Barang Lainnya', satuan: 'Unit' }
-    ];
+    var DEFAULT_MASTER_DAMPAK = [];
 
     var dbPromise = null;
     var isSyncing = false;
