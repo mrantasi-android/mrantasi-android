@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    
+    <linearGradient id="mrGoldRim" x1="15%" y1="5%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="35%" stop-color="#facc15" />
+      <stop offset="70%" stop-color="#eab308" />
+      <stop offset="100%" stop-color="#ca8a04" />
+    </linearGradient>
+
+    
+    <linearGradient id="mrOrangeBody" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#ffa94d" />
+      <stop offset="45%" stop-color="#f97316" />
+      <stop offset="85%" stop-color="#ea580c" />
+      <stop offset="100%" stop-color="#c2410c" />
+    </linearGradient>
+
+    
+    <radialGradient id="mrInnerDisc" cx="50%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#fb923c" />
+      <stop offset="68%" stop-color="#ea580c" />
+      <stop offset="100%" stop-color="#c2410c" />
+    </radialGradient>
+
+    
+    <linearGradient id="mrBlueTri" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="55%" stop-color="#1d4ed8" />
+      <stop offset="100%" stop-color="#1e3a8a" />
+    </linearGradient>
+  </defs>
+
+  
+  <path d="M 64 4 C 84 4 101 10.5 115 20.5 C 116 44 115 68.5 107 87 C 98.8 104 82.5 116 64 124 C 45.5 116 29.2 104 21 87 C 13 68.5 12 44 13 20.5 C 27 10.5 44 4 64 4 Z" fill="url(#mrGoldRim)" />
+
+  
+  <path d="M 64 8.8 C 81.8 8.8 97.5 14.6 110.4 23.8 C 111.3 45 110.3 67.4 102.7 84.4 C 95.3 100.3 80.5 111.4 64 119 C 47.5 111.4 32.7 100.3 25.3 84.4 C 17.7 67.4 16.7 45 17.6 23.8 C 30.5 14.6 46.2 8.8 64 8.8 Z" fill="url(#mrOrangeBody)" stroke="#0b1526" stroke-width="2.6" stroke-linejoin="round" />
+
+  
+  <path d="M 55.5 19.5 Q 64 13.5 72.5 19.5" fill="none" stroke="#fed7aa" stroke-width="2.1" stroke-linecap="round" />
+  <path d="M 59 23.2 Q 64 19.5 69 23.2" fill="none" stroke="#fef08a" stroke-width="2.1" stroke-linecap="round" />
+
+  
+  <circle cx="64" cy="60.5" r="30.2" fill="url(#mrInnerDisc)" stroke="#ffffff" stroke-width="4.8" />
+
+  
+  <path d="M 64 36.2 L 85.8 73.2 L 42.2 73.2 Z" fill="url(#mrBlueTri)" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" />
+
+  
+  <g fill="#ffffff">
+    <rect x="61.2" y="54.8" width="5.6" height="15.8" rx="1.2" />
+    <rect x="56.1" y="59.9" width="15.8" height="5.6" rx="1.2" />
+  </g>
+
+  
+  <path d="M 45.5 96.5 L 64 103.5 L 82.5 96.5" fill="none" stroke="#fde68a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 52 103.2 L 64 109.8 L 76 103.2" fill="none" stroke="#facc15" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
