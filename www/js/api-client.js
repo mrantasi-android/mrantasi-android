@@ -438,6 +438,9 @@
     gpsStreamer.lastSentTs = nowTs;
     gpsStreamer.lastLat = record.lat;
     gpsStreamer.lastLng = record.lng;
+    try {
+      localStorage.setItem('mrantasi_last_gps_v1', JSON.stringify({ lat: record.lat, lng: record.lng, acc: numAcc, ts: nowTs }));
+    } catch (e) {}
 
     return fbPut(lid + '/' + pid, record).then(function() {
       return {
