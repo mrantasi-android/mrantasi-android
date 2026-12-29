@@ -1953,16 +1953,102 @@ window.MrantasiAssessment = (function() {
     }
   }
 
+  var ASM_LAST_GPS_KEY = 'mrantasi_last_gps_v1';
+  var ASM_LAST_GPS_MAX_AGE_MS = 2 * 60 * 60 * 1000; // 2 jam
+
+  function saveLastValidGps(lat, lng, acc) {
+    try {
+      localStorage.setItem(ASM_LAST_GPS_KEY, JSON.stringify({
+        lat: Number(lat),
+        lng: Number(lng),
+        acc: Math.round(Number(acc) || 0),
+        ts: Date.now()
+      }));
+    } catch (e) {}
+  }
+
+  function readLastValidGps() {
+    try {
+      var raw = localStorage.getItem(ASM_LAST_GPS_KEY);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (!obj || !obj.ts || (Date.now() - obj.ts) > ASM_LAST_GPS_MAX_AGE_MS) return null;
+      if (!isInBantul(obj.lat, obj.lng)) return null;
+      return obj;
+    } catch (e) { return null; }
+  }
+
+  function requestGpsOnce(opts) {
+    var cap = window.Capacitor;
+    var capGeo = cap && cap.Plugins && cap.Plugins.Geolocation;
+    var isNative = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+
+    if (isNative && capGeo && typeof capGeo.getCurrentPosition === 'function') {
+      return capGeo.getCurrentPosition({
+        enableHighAccuracy: !!opts.enableHighAccuracy,
+        timeout: opts.timeout || 20000,
+        maximumAge: opts.maximumAge || 0
+      }).then(function(pos) {
+        if (!pos || !pos.coords) throw new Error('Koordinat GPS kosong');
+        return { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy || 0 };
+      });
+    }
+
+    return new Promise(function(resolve, reject) {
+      if (!navigator.geolocation) {
+        reject(new Error('GPS tidak tersedia di perangkat ini'));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy || 0 });
+        },
+        function(err) { reject(err || new Error('Timeout GPS')); },
+        opts
+      );
+    });
+  }
+
   function getGpsForItem(kind, idx) {
-    if (state.readOnly || !navigator.geolocation) { notify('GPS tidak tersedia di perangkat ini', 'error'); return; }
-    notify('Mengunci GPS...', 'info');
-    navigator.geolocation.getCurrentPosition(function(pos) {
-      if (!isInBantul(pos.coords.latitude, pos.coords.longitude)) {
+    if (state.readOnly) return;
+    notify('Mengunci sinyal satelit GPS...', 'info');
+
+    var onGotPosition = function(pt) {
+      if (!isInBantul(pt.lat, pt.lng)) {
         notify('Koordinat GPS di luar wilayah Kabupaten Bantul', 'warning');
         return;
       }
-      applyCoordsTarget(kind, idx, pos.coords.latitude, pos.coords.longitude, null);
-    }, function(err) { notify('Gagal GPS: ' + err.message, 'error'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      saveLastValidGps(pt.lat, pt.lng, pt.acc);
+      applyCoordsTarget(kind, idx, pt.lat, pt.lng, null);
+    };
+
+    var isPermDenied = function(err) {
+      return !!(err && (err.code === 1 || /denied|permission/i.test(String(err.message || err))));
+    };
+
+    // Lapis 1: GNSS Presisi Tinggi (toleransi cache 60 detik & tunggu satelit hingga 20 detik)
+    requestGpsOnce({ enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 })
+      .then(onGotPosition)
+      .catch(function(err1) {
+        if (isPermDenied(err1)) {
+          notify('Izin lokasi ditolak. Aktifkan izin Lokasi untuk MRANTASI di Pengaturan HP.', 'error');
+          return;
+        }
+        // Lapis 2: Fallback lokasi cache sistem OS (hingga 10 menit terakhir, cepat di dalam ruangan)
+        return requestGpsOnce({ enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 })
+          .then(onGotPosition)
+          .catch(function() {
+            // Lapis 3: Fallback koordinat GPS valid terakhir yang tersimpan di perangkat
+            var cached = readLastValidGps();
+            if (cached) {
+              var mins = Math.max(1, Math.round((Date.now() - cached.ts) / 60000));
+              applyCoordsTarget(kind, idx, cached.lat, cached.lng, null);
+              notify('Sinyal satelit terhalang. Menggunakan titik GPS terakhir (' + mins + ' menit lalu) — cek kembali koordinat.', 'warning');
+            } else {
+              notify('GPS gagal mengunci (timeout). Di Mode Pesawat, pastikan Lokasi HP aktif & bawa ke area terbuka, atau isi koordinat manual.', 'warning');
+            }
+          });
+      });
   }
 
   function openMapPicker(kind, idx) {
