@@ -90,7 +90,6 @@ tr.poc-row-selected td { background: #f5f3ff !important; }
   align-items: center; gap: 0.55rem; flex-wrap: wrap; max-width: calc(100vw - 24px);
 }
 #pocFloatingBulkBar.show { display: flex; animation: pocSlideIn 0.18s ease; }
-body.poc-bulk-bar-open #pocOpenCallFab { bottom: 84px; }
 
 /* Live Banner Notifikasi & Progress Bar Open Call di Atas Admin */
 #pocAdminLiveNotice {
@@ -128,26 +127,31 @@ body.poc-bulk-bar-open #pocOpenCallFab { bottom: 84px; }
 }
 .poc-prog-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 3px; }
 
-/* Floating Quick Launcher Open Call */
-.poc-fab-oc {
-  position: fixed; right: 18px; bottom: 18px; z-index: 8100;
-  display: inline-flex; align-items: center; gap: 7px; padding: 0.65rem 1rem;
-  border-radius: 999px; border: none; background: linear-gradient(135deg, #0d9488, #0f766e);
-  color: #ffffff; font-family: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer;
-  box-shadow: 0 10px 26px rgba(15, 118, 110, 0.42);
-  transition: bottom 0.2s ease;
+/* Tombol Open Call Relawan Terintegrasi di Bar Peta & Dispatch (#mrsWsBar) */
+.poc-ws-oc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 34px; padding: 0 0.82rem; border-radius: 9px;
+  border: 1.5px solid #5eead4; background: linear-gradient(135deg, #0d9488, #0f766e);
+  color: #ffffff; font-family: inherit; font-size: 0.76rem; font-weight: 800;
+  cursor: pointer; white-space: nowrap; transition: all 0.16s ease;
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.25);
 }
-.poc-fab-oc.pulse { animation: pocFabPulse 1.5s infinite; }
-@keyframes pocFabPulse {
-  0%,100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75); }
-  50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+.poc-ws-oc-btn:hover { background: linear-gradient(135deg, #0f766e, #115e59); border-color: #2dd4bf; }
+.poc-ws-oc-btn .material-icons { font-size: 16px; }
+.poc-ws-oc-btn.pulse { animation: pocWsPulse 1.6s infinite; border-color: #fbbf24; }
+@keyframes pocWsPulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65); }
+  50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
 }
-.poc-fab-badge {
-  display: none; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 999px;
-  background: #ef4444; color: #ffffff; font-size: 0.7rem; font-weight: 800;
+.poc-ws-badge {
+  display: none; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px;
+  background: #ef4444; color: #ffffff; font-size: 0.67rem; font-weight: 800;
   align-items: center; justify-content: center;
 }
-.poc-fab-badge.show { display: inline-flex; }
+.poc-ws-badge.show { display: inline-flex; }
+@media (max-width: 680px) {
+  .poc-ws-oc-btn { flex: 1 1 auto; height: 36px; font-size: 0.74rem; }
+}
 
 /* Modal Universal POC */
 .poc-modal-backdrop {
@@ -247,12 +251,7 @@ body.poc-bulk-bar-open #pocOpenCallFab { bottom: 84px; }
   <button type="button" class="poc-btn" onclick="MrantasiPusdalopsHub.clearTableSelection()">Batal</button>
 </div>
 
-<!-- TOMBOL CEPAT OPEN CALL RELAWAN -->
-<button type="button" class="poc-fab-oc" id="pocOpenCallFab" onclick="MrantasiPusdalopsHub.openOpenCallModal()">
-  <span class="material-icons" style="font-size:19px;">campaign</span>
-  <span>Open Call Relawan</span>
-  <span class="poc-fab-badge" id="pocPendingChkBadge">0</span>
-</button>
+<!-- Tombol Open Call Relawan kini terintegrasi di Bar Peta & Dispatch (#mrsWsBar) -->
 
 <!-- MODAL UNIVERSAL -->
 <div class="poc-modal-backdrop" id="pocModalBackdrop" onclick="if(event.target===this) MrantasiPusdalopsHub.closeModal()">
@@ -536,12 +535,14 @@ window.MrantasiPusdalopsHub = (function() {
       bar.className = 'poc-bar';
       bar.innerHTML =
         '<div class="poc-bar-top">' +
-          '<div class="poc-title"><span class="material-icons">hub</span><span>Kendali Peristiwa Masif (1 Kejadian Lintas Wilayah) &amp; Open Call</span></div>' +
+          '<div>' +
+            '<div class="poc-title"><span class="material-icons">hub</span><span>Kendali Peristiwa Masif (1 Kejadian Lintas Wilayah)</span></div>' +
+            '<div style="font-size:0.7rem;color:#94a3b8;margin-top:2px;">Menggabungkan laporan Kaji Cepat lapangan terpisah ke 1 Peristiwa Induk (<code>EVN-...</code>) • Untuk impor Excel multi-titik gunakan kolom <em>Kode Grup Kejadian</em></div>' +
+          '</div>' +
           '<div class="poc-btn-row">' +
             '<button type="button" class="poc-btn orange" onclick="MrantasiPusdalopsHub.openActiveEventModal()"><span class="material-icons">bolt</span>Mode Peristiwa Aktif</button>' +
             '<button type="button" class="poc-btn purple" onclick="MrantasiPusdalopsHub.openBulkMergeModal()"><span class="material-icons">merge_type</span>Bulk Merge 1-Klik</button>' +
             '<button type="button" class="poc-btn" onclick="MrantasiPusdalopsHub.openDuplicateAuditModal()"><span class="material-icons">fact_check</span>Cek Duplikat</button>' +
-            '<button type="button" class="poc-btn teal" onclick="MrantasiPusdalopsHub.openOpenCallModal()"><span class="material-icons">campaign</span>Open Call Relawan</button>' +
             '<button type="button" class="poc-btn" onclick="MrantasiPusdalopsHub.refreshAll(true)" title="Segarkan Peristiwa &amp; Saran"><span class="material-icons">refresh</span></button>' +
           '</div>' +
         '</div>' +
@@ -569,8 +570,27 @@ window.MrantasiPusdalopsHub = (function() {
     return bar;
   }
 
+  function mountOpenCallInPetaBar() {
+    if (!document.getElementById('adminMap')) return;
+    var wsRight = document.querySelector('#mrsWsBar .mrs-ws-right');
+    if (!wsRight || document.getElementById('pocWsOpenCallBtn')) return;
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'pocWsOpenCallBtn';
+    btn.className = 'poc-ws-oc-btn';
+    btn.title = 'Buka & Kelola Open Call Pengerahan Relawan Terkendali (FPRB, Komrel-PB, Mitra)';
+    btn.innerHTML =
+      '<span class="material-icons">campaign</span>' +
+      '<span>Open Call Relawan</span>' +
+      '<span class="poc-ws-badge" id="pocWsPendingBadge">0</span>';
+    btn.onclick = function() { openOpenCallModal(); };
+    wsRight.insertBefore(btn, wsRight.firstChild);
+  }
+
   function mountAdminContainers() {
     ensureCommandBarInAssessment();
+    mountOpenCallInPetaBar();
 
     if (!document.getElementById('pocAdminLiveNotice')) {
       var mainHost = document.querySelector('.main-content, .admin-main, main');
@@ -639,10 +659,11 @@ window.MrantasiPusdalopsHub = (function() {
       });
     });
 
-    var b = document.getElementById('pocPendingChkBadge');
-    var fab = document.getElementById('pocOpenCallFab');
+    mountOpenCallInPetaBar();
+    var b = document.getElementById('pocWsPendingBadge');
+    var wsOcBtn = document.getElementById('pocWsOpenCallBtn');
     if (b) { b.textContent = pendingItems.length; b.classList.toggle('show', pendingItems.length > 0); }
-    if (fab) fab.classList.toggle('pulse', pendingItems.length > 0);
+    if (wsOcBtn) wsOcBtn.classList.toggle('pulse', pendingItems.length > 0);
 
     var newPending = pendingItems.filter(function(x) { return !st.knownPendingIds[x.chk.id]; });
     pendingItems.forEach(function(x) { st.knownPendingIds[x.chk.id] = true; });
@@ -1101,15 +1122,14 @@ window.MrantasiPusdalopsHub = (function() {
     var curTrig = (ev.jenisTriggers && ev.jenisTriggers[0]) || 'hidrometeorologi';
     var curDur = parseInt(ev.durationHours, 10) || 24;
     var trigOpts = [
-      { v: 'hidrometeorologi', l: '🌧️ Hidrometeorologi Terpadu (Cuaca Ekstrem + Banjir + Longsor)' },
-      { v: '*', l: 'Semua Kejadian Bencana (Otomatis)' },
+      { v: 'hidrometeorologi', l: '🌧️ Hidrometeorologi Terpadu (Cuaca Ekstrem + Banjir + Gerakan Tanah)' },
+      { v: '*', l: 'Semua Bencana Alam Masif (Otomatis — Kecuali Non-Bencana & Kebakaran Gedung)' },
       { v: 'Cuaca Ekstrem', l: 'Khusus Cuaca Ekstrem / Angin Kencang' },
       { v: 'Banjir', l: 'Khusus Banjir' },
       { v: 'Banjir Bandang', l: 'Khusus Banjir Bandang' },
       { v: 'Gerakan Tanah', l: 'Khusus Gerakan Tanah / Tanah Longsor' },
       { v: 'Gempa Bumi', l: 'Khusus Gempa Bumi' },
-      { v: 'Kebakaran Gedung & Pemukiman', l: 'Khusus Kebakaran Gedung & Pemukiman' },
-      { v: 'Kebakaran Hutan & Lahan', l: 'Khusus Kebakaran Hutan & Lahan (Karhutla)' }
+      { v: 'Kebakaran Hutan & Lahan', l: 'Khusus Kebakaran Hutan & Lahan (Karhutla Meluas)' }
     ];
     var durOpts = [
       { v: 12, l: '12 Jam' },
@@ -1119,7 +1139,7 @@ window.MrantasiPusdalopsHub = (function() {
     ];
 
     var body =
-      '<p style="font-size:0.8rem;color:#475569;margin:0 0 0.85rem;">Saat mode ini aktif, seluruh Kaji Cepat Bencana yang masuk dari petugas lapangan akan <strong>otomatis digabung ke 1 Peristiwa Induk</strong> tanpa membebani petugas memilih kode.</p>' +
+      '<p style="font-size:0.8rem;color:#475569;margin:0 0 0.85rem;">Saat mode ini aktif, Kaji Cepat Bencana yang masuk dari petugas lapangan akan <strong>otomatis digabung ke 1 Peristiwa Induk (<code>EVN-...</code>)</strong> tanpa membebani petugas memilih kode. Sesuai standar PerBNPB No. 7/2023 (Opsi A), <em>Kebakaran Gedung/Pemukiman</em> independen dan <em>Kejadian Lainnya (Non Bencana)</em> tidak digabung otomatis.</p>' +
       '<div class="poc-grid-2">' +
         '<div class="poc-field"><label>Nama Peristiwa Besar *</label><input id="pocEvNama" class="poc-input" placeholder="Mis: Cuaca Ekstrem Kab. Bantul (21 Des 2026)" value="' + esc(ev.nama || '') + '" /></div>' +
         '<div class="poc-field"><label>Kode Induk (Kosongkan = Otomatis EVN-...)</label><input id="pocEvId" class="poc-input" style="font-family:monospace;" placeholder="EVN-YYYYMMDD-01" value="' + esc(ev.id || '') + '" /></div>' +
@@ -1197,9 +1217,20 @@ window.MrantasiPusdalopsHub = (function() {
     ld('Memuat daftar Kaji Cepat...');
     api('getAssessmentList', tok(), {}).then(function(res) {
       hld();
-      st.modalMergeRows = (res && res.success && Array.isArray(res.data))
-        ? res.data.filter(function(r) { return r.rumpun_layanan === 'bencana' || r.rumpun_layanan === 'kebakaran'; })
-        : [];
+      var rawList = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+      var excludedNonBenc = 0;
+      st.modalMergeRows = rawList.filter(function(r) {
+        var rmp = String(r.rumpun_layanan || '').trim().toLowerCase();
+        if (rmp !== 'bencana' && rmp !== 'kebakaran') return false;
+        var kBenc = String(r.klasifikasi_bencana || '').trim().toLowerCase();
+        var kBnpb = String(r.klasifikasi_bnpb || '').trim().toLowerCase();
+        if (kBenc === 'non bencana' || kBnpb === 'kejadian lainnya' || /^non[\s-]*bencana/.test(kBnpb)) {
+          excludedNonBenc++;
+          return false;
+        }
+        return true;
+      });
+      st.modalMergeExcludedNonBenc = excludedNonBenc;
       st.selectedMergeIds = {};
       var evOpts = '<option value="__NEW__">+ Buat Peristiwa Induk Baru (Otomatis)</option>' +
         (st.eventGroups || []).map(function(g) { return '<option value="' + esc(g.id) + '" data-nama="' + esc(g.nama) + '">' + esc(g.id + ' — ' + g.nama + ' (' + g.count + ' titik)') + '</option>'; }).join('');
@@ -1214,7 +1245,10 @@ window.MrantasiPusdalopsHub = (function() {
           '<label style="font-size:0.75rem;font-weight:700;color:#334155;display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="pocMergeOnlyUnlinked" checked onchange="MrantasiPusdalopsHub.renderBulkMergeList()" /> Hanya yang belum punya induk</label>' +
           '<button type="button" class="poc-btn light" style="padding:4px 9px;font-size:0.72rem;" onclick="MrantasiPusdalopsHub.selectAllVisibleMerge()">Pilih Semua Tampil</button>' +
         '</div>' +
-        '<div style="font-size:0.75rem;font-weight:700;color:#334155;margin-bottom:0.35rem;">Centang Kaji Cepat yang akan digabungkan (<span id="pocMergePickedCnt">0</span> dipilih):</div>' +
+        (st.modalMergeExcludedNonBenc > 0
+          ? '<div style="font-size:0.72rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:0.42rem 0.65rem;margin-bottom:0.5rem;">ℹ️ <strong>' + st.modalMergeExcludedNonBenc + '</strong> data <em>Kejadian Lainnya (Non Bencana)</em> dikecualikan otomatis agar tidak tercampur ke agregasi ambang batas DIBI BNPB.</div>'
+          : '') +
+        '<div style="font-size:0.75rem;font-weight:700;color:#334155;margin-bottom:0.35rem;">Centang Kaji Cepat Bencana yang akan digabungkan ke 1 Peristiwa Induk (<span id="pocMergePickedCnt">0</span> dipilih):</div>' +
         '<div id="pocBulkMergeListHost" style="max-height:340px;overflow-y:auto;padding-right:4px;"></div>';
 
       showModal('merge_type', 'Bulk Merge 1-Klik Kaji Cepat ke 1 Peristiwa', body,
@@ -1550,6 +1584,7 @@ window.MrantasiPusdalopsHub = (function() {
       window.switchTab = function(tabName) {
         var res = origSwitch.apply(this, arguments);
         ensureCommandBarInAssessment();
+        mountOpenCallInPetaBar();
         if (tabName === 'assessment') {
           hookAdminAssessmentTable();
           if (tok()) refreshAll(false);
@@ -1580,10 +1615,20 @@ window.MrantasiPusdalopsHub = (function() {
     });
 
     // Pastikan posisi panel terkunci di Kaji Cepat setelah semua file include selesai dimuat
+    if (typeof MutationObserver !== 'undefined') {
+      var petaTabEl = document.getElementById('tab-peta');
+      if (petaTabEl) {
+        new MutationObserver(function() {
+          if (!document.getElementById('pocWsOpenCallBtn')) mountOpenCallInPetaBar();
+        }).observe(petaTabEl, { childList: true, subtree: true });
+      }
+    }
+
     window.addEventListener('load', function() {
       ensureCommandBarInAssessment();
-      setTimeout(ensureCommandBarInAssessment, 1000);
-      setTimeout(ensureCommandBarInAssessment, 2500);
+      mountOpenCallInPetaBar();
+      setTimeout(function() { ensureCommandBarInAssessment(); mountOpenCallInPetaBar(); }, 1000);
+      setTimeout(function() { ensureCommandBarInAssessment(); mountOpenCallInPetaBar(); }, 2500);
     });
 
     setTimeout(function() {
