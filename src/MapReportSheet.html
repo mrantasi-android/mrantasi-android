@@ -1,5 +1,5 @@
 <!-- ============================================
-     MRANTASI v10.2 — ROLE-BASED COMMAND MAP SUITE & EXCEL EXPORT v5.0 (BAGIAN 1/3: CSS & HTML)
+     MRANTASI v10.2 — ROLE-BASED COMMAND MAP SUITE & EXCEL EXPORT v5.1-LITE (ANTI-DUPLIKAT #mrsWsBar & GLOBAL GUARD)
      File: MapReportSheet.html
      Cakupan 4 Peran (Admin, Lembaga, Anggota, & Pimpinan) — Zero New GAS Files — Android Capacitor Ready
      ============================================ -->
@@ -1021,6 +1021,38 @@
 <!-- === TEMPEL BAGIAN 2 MAPREPORTSHEET.HTML v5.0 TEPAT DI BAWAH BARIS INI === -->
 <script>
 window.MrantasiMapSheet = (function() {
+  function dedupeWorkspaceDom() {
+    var singleIds = ['mrsWsBar', 'mrsMapFilterBar', 'mrsSheet', 'mrsExcelModal', 'mrsLightbox', 'mrsUnifiedSplit', 'mrsDirWrap'];
+    singleIds.forEach(function(id) {
+      var nodes = document.querySelectorAll('#' + id);
+      if (nodes.length <= 1) return;
+      var keep = nodes[0];
+      for (var i = 1; i < nodes.length; i++) {
+        var dup = nodes[i];
+        if (id === 'mrsWsBar') {
+          var keepRight = keep.querySelector('.mrs-ws-right');
+          var dupRight = dup.querySelector('.mrs-ws-right');
+          if (keepRight && dupRight) {
+            Array.prototype.slice.call(dupRight.children).forEach(function(ch) {
+              if (ch && ch.id && !keepRight.querySelector('#' + ch.id)) {
+                keepRight.appendChild(ch);
+              }
+            });
+          }
+        }
+        if (dup && dup.parentElement) dup.parentElement.removeChild(dup);
+      }
+    });
+  }
+
+  if (window.__MRANTASI_MAP_SHEET_LOADED__ || (window.MrantasiMapSheet && typeof window.MrantasiMapSheet.setWorkspaceMode === 'function')) {
+    dedupeWorkspaceDom();
+    setTimeout(dedupeWorkspaceDom, 250);
+    setTimeout(dedupeWorkspaceDom, 1200);
+    return window.MrantasiMapSheet;
+  }
+  window.__MRANTASI_MAP_SHEET_LOADED__ = true;
+
   var curType = '';
   var curData = null;
   var curExtra = null;
@@ -3602,11 +3634,13 @@ window.MrantasiMapSheet = (function() {
 
     // 3. Admin Pusdalops (Command Center Penuh + Antrean + Daftar Laporan + Export Excel Multi-Choice)
     if (role === 'admin') {
+      dedupeWorkspaceDom();
       var ws = getWorkspaceContainers();
       if (!ws || !ws.mapBlocks.length || !ws.tableBlocks.length) return;
       wsState.initialized = true;
 
-      if (ws.queueBtn && ws.splitEl) {
+      if (ws.queueBtn && ws.splitEl && !ws.queueBtn.__mrsQueueBound) {
+        ws.queueBtn.__mrsQueueBound = true;
         ws.queueBtn.removeAttribute('onclick');
         ws.queueBtn.addEventListener('click', function(e) {
           e.preventDefault(); e.stopPropagation();
@@ -3615,17 +3649,19 @@ window.MrantasiMapSheet = (function() {
         setQueueOpen(window.innerWidth > 960);
       }
 
-      var bar = document.createElement('div');
-      bar.id = 'mrsWsBar';
-      bar.className = 'mrs-ws-bar';
-      bar.innerHTML =
-        '<div class="mrs-ws-seg">' +
-          '<button type="button" id="mrsWsBtnMap" class="mrs-ws-tab active" onclick="MrantasiMapSheet.setWorkspaceMode(\'map\')"><span class="material-icons">map</span><span>Peta Situasi</span></button>' +
-          '<button type="button" id="mrsWsBtnTable" class="mrs-ws-tab" onclick="MrantasiMapSheet.setWorkspaceMode(\'table\')"><span class="material-icons">table_rows</span><span>Daftar Tiket</span><span class="mrs-ws-cnt" id="mrsWsTableCnt">0</span></button>' +
-        '</div>' +
-        '<div class="mrs-ws-right"></div>';
-
-      tabPeta.insertBefore(bar, tabPeta.firstChild);
+      if (!document.getElementById('mrsWsBar')) {
+        var bar = document.createElement('div');
+        bar.id = 'mrsWsBar';
+        bar.className = 'mrs-ws-bar';
+        bar.innerHTML =
+          '<div class="mrs-ws-seg">' +
+            '<button type="button" id="mrsWsBtnMap" class="mrs-ws-tab active" onclick="MrantasiMapSheet.setWorkspaceMode(\'map\')"><span class="material-icons">map</span><span>Peta Situasi</span></button>' +
+            '<button type="button" id="mrsWsBtnTable" class="mrs-ws-tab" onclick="MrantasiMapSheet.setWorkspaceMode(\'table\')"><span class="material-icons">table_rows</span><span>Daftar Tiket</span><span class="mrs-ws-cnt" id="mrsWsTableCnt">0</span></button>' +
+          '</div>' +
+          '<div class="mrs-ws-right"></div>';
+        tabPeta.insertBefore(bar, tabPeta.firstChild);
+      }
+      dedupeWorkspaceDom();
       ensureMapFilterBar(ws.mapFilterAnchor, 'admin');
       setWorkspaceMode('map');
       renderQueuePro();
@@ -3635,63 +3671,73 @@ window.MrantasiMapSheet = (function() {
 
     // 4. Dashboard Lembaga (Operasional Sektor + Antrean + Daftar Laporan + Export Excel Ringkas Non-PII)
     if (role === 'relawan') {
+      dedupeWorkspaceDom();
       var dMapEl = document.getElementById('dashboardMap');
       if (!dMapEl) return;
       wsState.initialized = true;
 
-      var topChild = dMapEl;
-      while (topChild && topChild.parentElement && topChild.parentElement !== tabPeta) topChild = topChild.parentElement;
-      if (!topChild || topChild.parentElement !== tabPeta) return;
+      var existingSplit = document.getElementById('mrsUnifiedSplit');
+      if (!existingSplit) {
+        var topChild = dMapEl;
+        while (topChild && topChild.parentElement && topChild.parentElement !== tabPeta) topChild = topChild.parentElement;
+        if (!topChild || topChild.parentElement !== tabPeta) return;
 
-      Array.prototype.slice.call(tabPeta.children).forEach(function(ch) {
-        if (ch !== topChild && ch.id !== 'mrsWsBar' && ch.id !== 'mrsMapFilterBar' && ch.id !== 'mrsUnifiedSplit' && ch.id !== 'mrsDirWrap') {
-          ch.classList.add('mrs-legacy-replaced');
+        Array.prototype.slice.call(tabPeta.children).forEach(function(ch) {
+          if (ch !== topChild && ch.id !== 'mrsWsBar' && ch.id !== 'mrsMapFilterBar' && ch.id !== 'mrsUnifiedSplit' && ch.id !== 'mrsDirWrap') {
+            ch.classList.add('mrs-legacy-replaced');
+          }
+        });
+
+        if (!document.getElementById('mrsWsBar')) {
+          var uBar = document.createElement('div');
+          uBar.id = 'mrsWsBar';
+          uBar.className = 'mrs-ws-bar';
+          uBar.innerHTML =
+            '<div class="mrs-ws-seg">' +
+              '<button type="button" id="mrsWsBtnMap" class="mrs-ws-tab active" onclick="MrantasiMapSheet.setWorkspaceMode(\'map\')"><span class="material-icons">map</span><span>Peta Situasi</span></button>' +
+              '<button type="button" id="mrsWsBtnTable" class="mrs-ws-tab" onclick="MrantasiMapSheet.setWorkspaceMode(\'table\')"><span class="material-icons">table_rows</span><span>Daftar &amp; Filter Laporan</span><span class="mrs-ws-cnt" id="mrsWsTableCnt">0</span></button>' +
+            '</div>' +
+            '<div class="mrs-ws-right">' +
+              '<span class="mrs-ws-stat hide-sm" id="mrsWsWaitPill"><span class="dot" style="background:#10b981;"></span>Situasi Terkendali</span>' +
+              '<span class="mrs-ws-stat active-op hide-sm" id="mrsWsProcPill" style="display:none;"></span>' +
+              '<button type="button" class="mrs-ws-excel-btn" onclick="MrantasiMapSheet.openExportModal()" title="Export Rekap Kejadian ke Excel (.xlsx)"><span class="material-icons">download</span><span>Excel</span></button>' +
+              '<button type="button" id="mrsWsQueueBtn" class="mrs-ws-qbtn active" onclick="MrantasiMapSheet.setQueueOpen(null)">' +
+                '<span class="material-icons">bolt</span><span>Antrean</span><span class="qcnt" id="mrsWsQueueBtnCnt">0</span>' +
+              '</button>' +
+            '</div>';
+          tabPeta.insertBefore(uBar, topChild);
         }
-      });
 
-      var uBar = document.createElement('div');
-      uBar.id = 'mrsWsBar';
-      uBar.className = 'mrs-ws-bar';
-      uBar.innerHTML =
-        '<div class="mrs-ws-seg">' +
-          '<button type="button" id="mrsWsBtnMap" class="mrs-ws-tab active" onclick="MrantasiMapSheet.setWorkspaceMode(\'map\')"><span class="material-icons">map</span><span>Peta Situasi</span></button>' +
-          '<button type="button" id="mrsWsBtnTable" class="mrs-ws-tab" onclick="MrantasiMapSheet.setWorkspaceMode(\'table\')"><span class="material-icons">table_rows</span><span>Daftar &amp; Filter Laporan</span><span class="mrs-ws-cnt" id="mrsWsTableCnt">0</span></button>' +
-        '</div>' +
-        '<div class="mrs-ws-right">' +
-          '<span class="mrs-ws-stat hide-sm" id="mrsWsWaitPill"><span class="dot" style="background:#10b981;"></span>Situasi Terkendali</span>' +
-          '<span class="mrs-ws-stat active-op hide-sm" id="mrsWsProcPill" style="display:none;"></span>' +
-          '<button type="button" class="mrs-ws-excel-btn" onclick="MrantasiMapSheet.openExportModal()" title="Export Rekap Kejadian ke Excel (.xlsx)"><span class="material-icons">download</span><span>Excel</span></button>' +
-          '<button type="button" id="mrsWsQueueBtn" class="mrs-ws-qbtn active" onclick="MrantasiMapSheet.setQueueOpen(null)">' +
-            '<span class="material-icons">bolt</span><span>Antrean</span><span class="qcnt" id="mrsWsQueueBtnCnt">0</span>' +
-          '</button>' +
-        '</div>';
+        var split = document.createElement('div');
+        split.id = 'mrsUnifiedSplit';
+        split.className = 'mrs-unified-split';
 
-      var split = document.createElement('div');
-      split.id = 'mrsUnifiedSplit';
-      split.className = 'mrs-unified-split';
+        var mapCol = document.createElement('div');
+        mapCol.className = 'mrs-unified-map-col';
 
-      var mapCol = document.createElement('div');
-      mapCol.className = 'mrs-unified-map-col';
+        var qPane = document.createElement('div');
+        qPane.id = 'mrsQueuePane';
+        qPane.className = 'mrs-q-pane';
+        qPane.innerHTML = '<div id="mrsQueueBody" class="mrs-q-body"></div>';
 
-      var qPane = document.createElement('div');
-      qPane.id = 'mrsQueuePane';
-      qPane.className = 'mrs-q-pane';
-      qPane.innerHTML = '<div id="mrsQueueBody" class="mrs-q-body"></div>';
+        tabPeta.insertBefore(split, topChild);
+        mapCol.appendChild(topChild);
+        split.appendChild(mapCol);
+        split.appendChild(qPane);
+        existingSplit = split;
+      }
 
-      tabPeta.insertBefore(uBar, topChild);
-      tabPeta.insertBefore(split, topChild);
-      mapCol.appendChild(topChild);
-      split.appendChild(mapCol);
-      split.appendChild(qPane);
-
-      ensureMapFilterBar(split, 'relawan');
+      dedupeWorkspaceDom();
+      ensureMapFilterBar(existingSplit, 'relawan');
       hideLegacyDuplicateFilters('relawan');
 
-      var dirWrap = document.createElement('div');
-      dirWrap.id = 'mrsDirWrap';
-      dirWrap.className = 'mrs-dir-wrap mrs-ws-hidden';
-      dirWrap.innerHTML = buildUnifiedDirectoryShellHtml();
-      tabPeta.appendChild(dirWrap);
+      if (!document.getElementById('mrsDirWrap')) {
+        var dirWrap = document.createElement('div');
+        dirWrap.id = 'mrsDirWrap';
+        dirWrap.className = 'mrs-dir-wrap mrs-ws-hidden';
+        dirWrap.innerHTML = buildUnifiedDirectoryShellHtml();
+        tabPeta.appendChild(dirWrap);
+      }
 
       setQueueOpen(window.innerWidth > 960);
       setWorkspaceMode('map');
@@ -4364,6 +4410,7 @@ window.MrantasiMapSheet = (function() {
   }
 
   function runSelfHealingSync(forceRefilter) {
+    dedupeWorkspaceDom();
     initRoleWorkspace();
     installAllAutoHooks();
     var ctx = getPageContext();
@@ -4524,6 +4571,10 @@ window.MrantasiMapSheet = (function() {
 // ENHANCER TABEL BAWAAN ADMIN (MUTATION OBSERVER + FILTER MOBILE + TOMBOL EXCEL)
 // ============================================
 window.MrantasiAdminLaporanList = (function() {
+  if (window.__MRANTASI_ADMIN_LAPORAN_LIST_LOADED__ || (window.MrantasiAdminLaporanList && typeof window.MrantasiAdminLaporanList.setViewMode === 'function')) {
+    return window.MrantasiAdminLaporanList;
+  }
+  window.__MRANTASI_ADMIN_LAPORAN_LIST_LOADED__ = true;
   var st = { initialized: false, viewMode: (window.innerWidth <= 768 ? 'cards' : 'table'), userManualView: false, filtersOpen: false, observer: null, syncTimer: null };
 
   function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
