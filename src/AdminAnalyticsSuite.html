@@ -1,5 +1,5 @@
 <!-- ============================================
-     MRANTASI v12.5 — ADMIN & PIMPINAN ANALYTICS SUITE (MODUL TERPISAH DARI MapReportSheet.html)
+     MRANTASI v12.7 — ADMIN & PIMPINAN ANALYTICS SUITE (MODUL TERPISAH DARI MapReportSheet.html)
      File: AdminAnalyticsSuite.html
      Pasang HANYA di Admin.html & Pimpinan.html tepat di bawah <?!= include('MapReportSheet'); ?>:
        <?!= include('AdminAnalyticsSuite'); ?>
@@ -3961,12 +3961,10 @@ window.MrantasiInfografis = (function() {
               '<td><div><strong>' + obCnt + ' obyek</strong> • ' + (r.kk_terdampak || 0) + ' KK / ' + (r.jiwa_terdampak || 0) + ' Jiwa</div><div style="font-size:0.72rem;color:#b45309;font-weight:700;">' + fmtRpFull(r.estimasi_kerugian) + '</div></td>' +
               (isAdmin
                 ? '<td style="text-align:right;white-space:nowrap;">' +
-                      (r.lat && r.lng ? '<button type="button" class="mlr-btn sq" onclick="MrantasiDataAction.openMap(\'' + safeLap + '\',' + (parseFloat(r.lat) || 0) + ',' + (parseFloat(r.lng) || 0) + ')" title="Lihat Lokasi"><span class="material-icons" style="color:#2563eb;">my_location</span></button> ' : '') +
-                      '<button type="button" class="mlr-btn sq" onclick="MrantasiDataAction.openKajiCepat(\'' + safeAsm + '\',\'' + safeLap + '\')" title="Buka Kaji Cepat"><span class="material-icons" style="color:#ea580c;">assignment</span></button> ' +
-                      '<button type="button" class="mlr-btn sq" onclick="MrantasiDataAction.openDetail(\'' + safeAsm + '\',\'' + safeLap + '\')" title="Detail Lengkap &amp; Dampak"><span class="material-icons" style="color:#0f766e;">visibility</span></button>' +
-                    '</td>' +
-                    (hasT ? '<button type="button" class="mlr-btn sq" onclick="MrantasiInfografis.closeDrillModal(); if(typeof openAssessmentModal===\'function\') openAssessmentModal(\'' + safeT + '\');" title="Kaji Cepat"><span class="material-icons" style="color:#ea580c;">assignment</span></button>' : (safeA ? '<button type="button" class="mlr-btn sq" onclick="MrantasiInfografis.closeDrillModal(); if(typeof openAssessmentModalById===\'function\') openAssessmentModalById(\'' + safeA + '\');" title="Kaji Cepat"><span class="material-icons" style="color:#ea580c;">assignment</span></button>' : '')) +
-                  '</td>'
+                      (r.lat && r.lng ? '<button type="button" class="mlr-btn sq" onclick="MrantasiInfografis.closeDrillModal(); if(window.MrantasiDataAction){MrantasiDataAction.openMap(\'' + safeT + '\',' + (parseFloat(r.lat) || 0) + ',' + (parseFloat(r.lng) || 0) + ');}" title="Lihat Lokasi"><span class="material-icons" style="color:#2563eb;">my_location</span></button> ' : '') +
+                      '<button type="button" class="mlr-btn sq" onclick="MrantasiInfografis.closeDrillModal(); if(window.MrantasiDataAction){MrantasiDataAction.openKajiCepat(\'' + safeA + '\',\'' + safeT + '\');} else if(\'' + safeT + '\' && typeof openAssessmentModal===\'function\'){openAssessmentModal(\'' + safeT + '\');} else if(\'' + safeA + '\' && typeof openAssessmentModalById===\'function\'){openAssessmentModalById(\'' + safeA + '\');}" title="Buka Kaji Cepat"><span class="material-icons" style="color:#ea580c;">assignment</span></button> ' +
+                      '<button type="button" class="mlr-btn sq" onclick="MrantasiInfografis.closeDrillModal(); if(window.MrantasiDataAction){MrantasiDataAction.openDetail(\'' + safeA + '\',\'' + safeT + '\');}" title="Detail Lengkap &amp; Dampak"><span class="material-icons" style="color:#0f766e;">visibility</span></button>' +
+                    '</td>'
                 : '') +
             '</tr>';
           }).join('') + '</tbody></table></div>';
@@ -5124,54 +5122,6 @@ window.MrantasiInfografis = (function() {
   // ============================================
   // 9. MODAL STUDIO PUBLIKASI, UNDUH PNG, & BRIDGE ANDROID APK
   // ============================================
-  function openPosterModal() {
-    if (state._openingPoster) return;
-    var an = computeExecutiveAnalytics(getCurrentPayload());
-    if (!an) { toast('Data infografis belum selesai dimuat. Tunggu sebentar lalu coba lagi.', 'warning'); return; }
-
-    state._openingPoster = true;
-    var pimModal = document.getElementById('mifPimpinanModal');
-    state._reopenPimpinanAfterPoster = !!(pimModal && pimModal.classList.contains('active'));
-    if (state._reopenPimpinanAfterPoster) {
-      pimModal.classList.remove('active');
-    }
-
-    var modal = document.getElementById('mifPosterModal');
-    if (modal) {
-      if (modal.parentElement !== document.body) document.body.appendChild(modal);
-      modal.style.zIndex = '2147483000';
-      modal.classList.add('active');
-    }
-
-    try { populateEditorFields(an); } catch (e) {}
-    try { syncLogoPreviewUI(); } catch (e) {}
-
-    // Gambar poster segera dengan logo cache lokal tanpa menunggu server agar UI tidak hang
-    requestAnimationFrame(function() {
-      setTimeout(function() {
-        try {
-          setPosterRatio(state.posterRatio);
-        } catch (err) {
-          toast('Gagal menggambar pratinjau poster: ' + (err && err.message ? err.message : 'Error'), 'error');
-        } finally {
-          state._openingPoster = false;
-        }
-      }, 30);
-    });
-
-    // Sinkronkan logo dari server di latar belakang bila belum termuat
-    if (!state.logosLoaded) {
-      ensureLogosLoaded().then(function() {
-        syncLogoPreviewUI();
-        if (modal && modal.classList.contains('active')) {
-          requestAnimationFrame(function() {
-            try { redrawPosterCanvas(); } catch (e) {}
-          });
-        }
-      });
-    }
-  }
-
   function openPosterModal() {
     if (state._openingPoster) return;
     state._openingPoster = true;
@@ -15677,8 +15627,16 @@ window.MrantasiAdvancedSearch = (function() {
 
   function boot() {
     mountToolbarButton();
+    if (!isPimpinanView() || document.getElementById('masAdvOpenBtnPim')) return;
     if (typeof MutationObserver !== 'undefined') {
-      new MutationObserver(function() { mountToolbarButton(); }).observe(document.body, { childList: true, subtree: true });
+      var obs = new MutationObserver(function() {
+        mountToolbarButton();
+        if (document.getElementById('masAdvOpenBtnPim')) {
+          try { obs.disconnect(); } catch (e) {}
+        }
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+      setTimeout(function() { try { obs.disconnect(); } catch (e) {} }, 15000);
     }
   }
   if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', function() { setTimeout(boot, 500); });
