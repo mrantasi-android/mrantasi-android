@@ -105,7 +105,7 @@
     .lp-reveal.is-visible { opacity: 1; transform: translateY(0); }
 
     /* ==========================================
-       1. TOP NAVBAR
+1. TOP NAVBAR
        ========================================== */
     .lp-nav {
       position: sticky; top: 0; z-index: 900;
@@ -161,7 +161,7 @@
     .lp-nav-login-btn .material-icons { font-size: 17px; color: #fb923c; }
 
     /* ==========================================
-       2. HERO SECTION (RESPONSIF ANTI-TERPOTONG)
+2. HERO SECTION (RESPONSIF ANTI-TERPOTONG)
        ========================================== */
     .lp-hero {
       position: relative;
@@ -299,7 +299,7 @@
     .lp-qc-val { font-size: 0.78rem; font-weight: 800; color: #ffffff; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* ==========================================
-       3. SECTIONS, FILTER & KPI BENTO
+3. SECTIONS, FILTER & KPI BENTO
        ========================================== */
     .lp-section { padding: 26px 0 36px; width: 100%; max-width: 100%; }
     .lp-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -393,7 +393,7 @@
     .lp-card-title .material-icons { color: var(--lp-orange); font-size: 19px; }
 
     /* ==========================================
-       4. GRAFIK PER KEJADIAN PER BULAN (ANTI-TABRAKAN RATA-RATA)
+4. GRAFIK PER KEJADIAN PER BULAN (ANTI-TABRAKAN RATA-RATA)
        ========================================== */
     .lp-trend-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .lp-trend-select {
@@ -485,7 +485,7 @@
     .lp-b-col.selected .lp-b-lbl { color: var(--bar-col, #ea580c); font-weight: 800; }
 
     /* ==========================================
-       5. PANEL DAMPAK, PETA CHOROPLETH BANTUL (GEOJSON SVG), & 2 KOLOM BAWAH
+5. PANEL DAMPAK, PETA CHOROPLETH BANTUL (GEOJSON SVG), & 2 KOLOM BAWAH
        ========================================== */
     .lp-impact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
     @media (max-width: 860px) { .lp-impact-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -674,7 +674,7 @@
     .lp-footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 
     /* ==========================================
-       6. FITUR INKLUSIF (1 FAB TUNGGAL + PANEL)
+6. FITUR INKLUSIF (1 FAB TUNGGAL + PANEL)
        ========================================== */
     .a11y-fab {
       position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px));
@@ -727,7 +727,22 @@
     .a11y-toggle-row.active .a11y-pill-state { background: #2563eb; color: #ffffff; }
     .a11y-tts-box { padding: 12px; border-radius: 12px; background: #f0f9ff; border: 1.5px solid #bae6fd; display: flex; flex-direction: column; gap: 8px; }
     .a11y-tts-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .a11y-tts-speed-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .a11y-tts-speed-btn {
+      padding: 6px 6px; border-radius: 8px; border: 1.5px solid #cbd5e1;
+      background: #ffffff; color: #334155; font-family: inherit; font-size: 0.72rem; font-weight: 700;
+      cursor: pointer; text-align: center;
+    }
+    .a11y-tts-speed-btn.active { background: #0284c7; border-color: #0284c7; color: #ffffff; }
+    .a11y-tts-status {
+      display: none; padding: 8px 10px; border-radius: 9px;
+      background: #ffffff; border: 1px solid #bae6fd;
+      font-size: 0.74rem; line-height: 1.45; color: #0c4a6e;
+    }
+    .a11y-tts-status.show { display: block; }
+    .a11y-tts-engine { font-weight: 800; color: #0369a1; display: block; margin-bottom: 2px; }
     .a11y-foot { padding: 11px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #e2e8f0; background: #f8fafc; display: flex; gap: 8px; }
+    #toastContainer { z-index: 99999 !important; }
 
     /* Mode Inklusif Aktif */
     body.a11y-dyslexia, body.a11y-dyslexia * { letter-spacing: 0.045em !important; word-spacing: 0.14em !important; line-height: 1.7 !important; }
@@ -742,17 +757,20 @@
     body.a11y-high-contrast .lp-sector-pill, body.a11y-high-contrast .lp-dleg-row, body.a11y-high-contrast .lp-trend-tooltip,
     body.a11y-high-contrast .lp-active-filters, body.a11y-high-contrast .lp-af-chip,
     body.a11y-high-contrast .lp-bantul-map-panel, body.a11y-high-contrast .lp-map-info-bar, body.a11y-high-contrast .lp-chart-avg-pill,
-    body.a11y-high-contrast .a11y-panel, body.a11y-high-contrast .lp-modal {
+    body.a11y-high-contrast .a11y-panel, body.a11y-high-contrast .a11y-tts-box, body.a11y-high-contrast .a11y-tts-status,
+    body.a11y-high-contrast .a11y-foot, body.a11y-high-contrast .lp-modal {
       background: #000000 !important; color: #ffffff !important; border: 2px solid #facc15 !important; box-shadow: none !important;
     }
     body.a11y-high-contrast .lp-hero-title span, body.a11y-high-contrast .lp-kpi-val, body.a11y-high-contrast .lp-imp-val,
     body.a11y-high-contrast .lp-inc-stat-val, body.a11y-high-contrast .lp-donut-center-val, body.a11y-high-contrast .lp-sec-eyebrow,
-    body.a11y-high-contrast .lp-af-chip { color: #facc15 !important; -webkit-text-fill-color: #facc15 !important; }
+    body.a11y-high-contrast .lp-af-chip, body.a11y-high-contrast .a11y-tts-engine { color: #facc15 !important; -webkit-text-fill-color: #facc15 !important; }
     body.a11y-high-contrast .lp-sec-title, body.a11y-high-contrast .lp-card-title, body.a11y-high-contrast .lp-kpi-lbl,
     body.a11y-high-contrast .lp-kpi-sub, body.a11y-high-contrast .lp-hbar-name, body.a11y-high-contrast .lp-hbar-val,
     body.a11y-high-contrast .lp-dleg-left, body.a11y-high-contrast .lp-dleg-val, body.a11y-high-contrast .lp-imp-lbl,
     body.a11y-high-contrast .lp-inc-stat-lbl, body.a11y-high-contrast .lp-b-num, body.a11y-high-contrast .lp-b-lbl,
-    body.a11y-high-contrast .lp-kap-list-head, body.a11y-high-contrast .a11y-toggle-row { color: #ffffff !important; background: #000000 !important; }
+    body.a11y-high-contrast .lp-kap-list-head, body.a11y-high-contrast .a11y-toggle-row,
+    body.a11y-high-contrast .a11y-opt-btn, body.a11y-high-contrast .a11y-tts-speed-btn { color: #ffffff !important; background: #000000 !important; border-color: #facc15 !important; }
+    body.a11y-high-contrast .a11y-opt-btn.active, body.a11y-high-contrast .a11y-tts-speed-btn.active { background: #facc15 !important; color: #000000 !important; }
     body.a11y-high-contrast select, body.a11y-high-contrast input, body.a11y-high-contrast textarea {
       background: #111111 !important; color: #facc15 !important; border: 2px solid #facc15 !important;
     }
@@ -761,7 +779,7 @@
     }
 
     /* ==========================================
-       7. MODALS (LOGIN TERSEMBUNYI, TIKET, REGISTRASI)
+7. MODALS (LOGIN TERSEMBUNYI, TIKET, REGISTRASI)
        ========================================== */
     .lp-modal-backdrop {
       display: none; position: fixed; inset: 0; z-index: 9500;
@@ -1216,15 +1234,24 @@
 
         <div class="a11y-tts-box">
           <div class="a11y-group-lbl" style="margin:0;color:#0369a1;">Pembaca Suara (Bahasa Indonesia)</div>
-          <div style="font-size:0.78rem;color:#334155;">Dengarkan ringkasan data kejadian, dampak tervalidasi, dan panduan melapor secara audio.</div>
+          <div style="font-size:0.78rem;color:#334155;">Dengarkan ringkasan data kejadian, dampak tervalidasi, dan panduan melapor secara audio (kompatibel HP &amp; APK).</div>
           <div class="a11y-tts-actions">
             <button type="button" class="a11y-opt-btn" id="a11ySpeakInfoBtn" onclick="toggleSpeakSummary()">
               <span class="material-icons" style="font-size:17px;">volume_up</span><span>Baca Data</span>
             </button>
-            <button type="button" class="a11y-opt-btn" onclick="speakPublicGuide()">
+            <button type="button" class="a11y-opt-btn" id="a11ySpeakGuideBtn" onclick="toggleSpeakGuide()">
               <span class="material-icons" style="font-size:17px;">record_voice_over</span><span>Panduan</span>
             </button>
           </div>
+          <div>
+            <div class="a11y-group-lbl" style="margin-bottom:4px;">Kecepatan Suara</div>
+            <div class="a11y-tts-speed-row">
+              <button type="button" class="a11y-tts-speed-btn" id="a11yRateSlow" onclick="setA11yTtsRate(0.85)">0,85x Lambat</button>
+              <button type="button" class="a11y-tts-speed-btn active" id="a11yRateNormal" onclick="setA11yTtsRate(1.0)">1,0x Normal</button>
+              <button type="button" class="a11y-tts-speed-btn" id="a11yRateFast" onclick="setA11yTtsRate(1.2)">1,2x Cepat</button>
+            </div>
+          </div>
+          <div id="a11yTtsStatus" class="a11y-tts-status" role="status" aria-live="polite"></div>
         </div>
 
         <div>
@@ -1480,7 +1507,8 @@
       highContrast: false,
       dyslexia: false,
       reduceMotion: false,
-      highlightLinks: false
+      highlightLinks: false,
+      ttsRate: 1.0
     };
 
     function navigateTo(page, params) {
@@ -1583,8 +1611,24 @@
     }
 
     // ============================================
-    // 2. FITUR INKLUSIF (AKSESIBILITAS + TEXT-TO-SPEECH)
+    // 2. FITUR INKLUSIF (AKSESIBILITAS + PEMBACA SUARA HYBRID 3-LAPIS HP & APK)
     // ============================================
+    var ttsState = {
+      speaking: false,
+      mode: '',                // 'summary' | 'guide' | ''
+      engine: '',              // 'native' | 'webspeech' | 'audio' | ''
+      sessionId: 0,
+      voices: [],
+      webSpeechBroken: false,
+      activeUtterance: null,
+      watchdogTimer: null,
+      keepAliveTimer: null,
+      audioEl: null,
+      audioUnlocked: false,
+      activeBlobUrl: ''
+    };
+    var SILENT_WAV_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
     function loadA11ySettings() {
       try {
         var raw = localStorage.getItem(A11Y_STORAGE_KEY);
@@ -1596,12 +1640,15 @@
             a11yState.dyslexia = !!parsed.dyslexia;
             a11yState.reduceMotion = !!parsed.reduceMotion;
             a11yState.highlightLinks = !!parsed.highlightLinks;
+            var r = parseFloat(parsed.ttsRate);
+            a11yState.ttsRate = (r === 0.85 || r === 1.2) ? r : 1.0;
           }
         } else if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           a11yState.reduceMotion = true;
         }
       } catch (e) {}
       applyA11ySettings();
+      initTtsVoicesAndLifecycle();
     }
 
     function saveA11ySettings() {
@@ -1634,6 +1681,9 @@
       setBtnActive('a11yBtnDyslexia', a11yState.dyslexia);
       setBtnActive('a11yBtnMotion', a11yState.reduceMotion);
       setBtnActive('a11yBtnLinks', a11yState.highlightLinks);
+      setBtnActive('a11yRateSlow', a11yState.ttsRate === 0.85);
+      setBtnActive('a11yRateNormal', a11yState.ttsRate === 1.0);
+      setBtnActive('a11yRateFast', a11yState.ttsRate === 1.2);
     }
 
     function toggleA11yPanel(forceOpen) {
@@ -1649,6 +1699,16 @@
       saveA11ySettings();
     }
 
+    function setA11yTtsRate(rateVal) {
+      var r = parseFloat(rateVal);
+      a11yState.ttsRate = (r === 0.85 || r === 1.2) ? r : 1.0;
+      applyA11ySettings();
+      saveA11ySettings();
+      if (ttsState.audioEl) {
+        try { ttsState.audioEl.playbackRate = a11yState.ttsRate; } catch (e) {}
+      }
+    }
+
     function toggleA11yFlag(flagName) {
       if (!a11yState.hasOwnProperty(flagName)) return;
       a11yState[flagName] = !a11yState[flagName];
@@ -1658,56 +1718,509 @@
 
     function resetA11ySettings() {
       stopTts();
-      a11yState = { font: 'normal', highContrast: false, dyslexia: false, reduceMotion: false, highlightLinks: false };
+      a11yState = { font: 'normal', highContrast: false, dyslexia: false, reduceMotion: false, highlightLinks: false, ttsRate: 1.0 };
       applyA11ySettings();
       saveA11ySettings();
       showToast('Pengaturan inklusif dikembalikan ke default.', 'info');
     }
 
-    function syncTtsButtonsUI(speaking) {
+    function getCapacitorTtsPlugin() {
+      try {
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech &&
+            typeof window.Capacitor.Plugins.TextToSpeech.speak === 'function') {
+          return window.Capacitor.Plugins.TextToSpeech;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function isCapacitorNativeApp() {
+      try {
+        return !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+      } catch (e) { return false; }
+    }
+
+    function hasWebSpeechApi() {
+      try {
+        return typeof window !== 'undefined' &&
+          'speechSynthesis' in window &&
+          window.speechSynthesis &&
+          typeof window.speechSynthesis.speak === 'function' &&
+          typeof window.SpeechSynthesisUtterance === 'function';
+      } catch (e) { return false; }
+    }
+
+    function refreshWebSpeechVoices() {
+      if (!hasWebSpeechApi()) return [];
+      try {
+        var list = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        if (Array.isArray(list) && list.length > 0) ttsState.voices = list;
+      } catch (e) {}
+      return ttsState.voices || [];
+    }
+
+    function pickBestIndonesianVoice() {
+      var list = refreshWebSpeechVoices();
+      if (!list.length) return null;
+      var exactPreferred = list.find(function(v) {
+        return /^id([-_]|$)/i.test(v.lang || '') && /google|damayanti|gadis|ardi|indonesia/i.test(v.name || '');
+      });
+      if (exactPreferred) return exactPreferred;
+      var anyId = list.find(function(v) { return /^id([-_]|$)/i.test(v.lang || ''); });
+      if (anyId) return anyId;
+      return list.find(function(v) { return /indonesia|bahasa/i.test(v.name || ''); }) || null;
+    }
+
+    function initTtsVoicesAndLifecycle() {
+      if (hasWebSpeechApi()) {
+        refreshWebSpeechVoices();
+        try {
+          if (typeof window.speechSynthesis.addEventListener === 'function') {
+            window.speechSynthesis.addEventListener('voiceschanged', refreshWebSpeechVoices);
+          } else {
+            window.speechSynthesis.onvoiceschanged = refreshWebSpeechVoices;
+          }
+        } catch (e) {}
+      }
+
+      if (!window.__mrantasiTtsLifecycleBound) {
+        window.__mrantasiTtsLifecycleBound = true;
+        window.addEventListener('pagehide', function() { stopTts(); });
+        window.addEventListener('beforeunload', function() { stopTts(); });
+        document.addEventListener('visibilitychange', function() {
+          if (document.hidden && ttsState.speaking) stopTts();
+        });
+
+        // Integrasi tombol Back hardware Android APK untuk menutup panel/modal
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App &&
+            typeof window.Capacitor.Plugins.App.addListener === 'function') {
+          window.Capacitor.Plugins.App.addListener('backButton', function() {
+            var a11yBd = document.getElementById('a11yBackdrop');
+            var loginBd = document.getElementById('loginModalBackdrop');
+            var ticketBd = document.getElementById('ticketModalBackdrop');
+            var regBd = document.getElementById('registerBackdrop');
+            if (a11yBd && a11yBd.classList.contains('active')) { toggleA11yPanel(false); return; }
+            if (loginBd && loginBd.classList.contains('active')) { closeLoginModal(); return; }
+            if (ticketBd && ticketBd.classList.contains('active')) { closeTicketModal(); return; }
+            if (regBd && regBd.classList.contains('active')) { closeRegisterModal(); return; }
+            if (ttsState.speaking) { stopTts(); return; }
+          });
+        }
+      }
+    }
+
+    function ensureAudioElement() {
+      if (!ttsState.audioEl) {
+        var a = new Audio();
+        a.preload = 'auto';
+        a.setAttribute('playsinline', '');
+        a.setAttribute('webkit-playsinline', '');
+        ttsState.audioEl = a;
+      }
+      return ttsState.audioEl;
+    }
+
+    function unlockAudioOnUserGesture() {
+      if (ttsState.audioUnlocked) return;
+      try {
+        var a = ensureAudioElement();
+        a.muted = true;
+        a.src = SILENT_WAV_URI;
+        var p = a.play();
+        if (p && typeof p.then === 'function') {
+          p.then(function() {
+            a.pause();
+            a.muted = false;
+            ttsState.audioUnlocked = true;
+          }).catch(function() { a.muted = false; });
+        } else {
+          a.pause();
+          a.muted = false;
+          ttsState.audioUnlocked = true;
+        }
+      } catch (e) {}
+    }
+
+    function setTtsStatusBox(engineLabel, transcriptText, visible) {
+      var box = document.getElementById('a11yTtsStatus');
+      if (!box) return;
+      if (!visible) {
+        box.classList.remove('show');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.add('show');
+      box.innerHTML =
+        '<span class="a11y-tts-engine">' + escapeHtml(engineLabel || 'Pembaca Suara Aktif') + '</span>' +
+        '<span>' + escapeHtml(transcriptText || '') + '</span>';
+    }
+
+    function syncTtsButtonsUI(speaking, modeKey) {
       isTtsSpeaking = !!speaking;
-      var panelBtn = document.getElementById('a11ySpeakInfoBtn');
-      if (panelBtn) {
-        panelBtn.classList.toggle('active', isTtsSpeaking);
-        panelBtn.innerHTML = isTtsSpeaking
+      ttsState.speaking = isTtsSpeaking;
+      ttsState.mode = isTtsSpeaking ? (modeKey || ttsState.mode || 'summary') : '';
+
+      var infoBtn = document.getElementById('a11ySpeakInfoBtn');
+      if (infoBtn) {
+        var infoActive = isTtsSpeaking && ttsState.mode === 'summary';
+        infoBtn.classList.toggle('active', infoActive);
+        infoBtn.innerHTML = infoActive
           ? '<span class="material-icons" style="font-size:17px;">stop</span><span>Hentikan</span>'
           : '<span class="material-icons" style="font-size:17px;">volume_up</span><span>Baca Data</span>';
       }
+
+      var guideBtn = document.getElementById('a11ySpeakGuideBtn');
+      if (guideBtn) {
+        var guideActive = isTtsSpeaking && ttsState.mode === 'guide';
+        guideBtn.classList.toggle('active', guideActive);
+        guideBtn.innerHTML = guideActive
+          ? '<span class="material-icons" style="font-size:17px;">stop</span><span>Hentikan</span>'
+          : '<span class="material-icons" style="font-size:17px;">record_voice_over</span><span>Panduan</span>';
+      }
+
+      if (!isTtsSpeaking) {
+        setTtsStatusBox('', '', false);
+      }
     }
 
-    function stopTts() {
-      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
-      syncTtsButtonsUI(false);
+    function clearTtsTimersAndBlob() {
+      if (ttsState.watchdogTimer) { clearTimeout(ttsState.watchdogTimer); ttsState.watchdogTimer = null; }
+      if (ttsState.keepAliveTimer) { clearInterval(ttsState.keepAliveTimer); ttsState.keepAliveTimer = null; }
+      ttsState.activeUtterance = null;
+      if (ttsState.activeBlobUrl) {
+        try { URL.revokeObjectURL(ttsState.activeBlobUrl); } catch (e) {}
+        ttsState.activeBlobUrl = '';
+      }
     }
 
-    function speakTextId(text) {
-      if (!('speechSynthesis' in window)) {
-        showToast('Perangkat ini belum mendukung pembaca suara otomatis.', 'warning');
+    function stopTts(keepStatusVisible) {
+      ttsState.sessionId++;
+      clearTtsTimersAndBlob();
+      try {
+        var nativeTts = getCapacitorTtsPlugin();
+        if (nativeTts && typeof nativeTts.stop === 'function') nativeTts.stop();
+      } catch (e) {}
+      try {
+        if (hasWebSpeechApi() && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {}
+      try {
+        if (ttsState.audioEl) {
+          ttsState.audioEl.onended = null;
+          ttsState.audioEl.onerror = null;
+          ttsState.audioEl.pause();
+          ttsState.audioEl.removeAttribute('src');
+          ttsState.audioEl.load();
+        }
+      } catch (e) {}
+      ttsState.engine = '';
+      if (keepStatusVisible) {
+        isTtsSpeaking = false;
+        ttsState.speaking = false;
+        ttsState.mode = '';
+        var infoBtn = document.getElementById('a11ySpeakInfoBtn');
+        if (infoBtn) {
+          infoBtn.classList.remove('active');
+          infoBtn.innerHTML = '<span class="material-icons" style="font-size:17px;">volume_up</span><span>Baca Data</span>';
+        }
+        var guideBtn = document.getElementById('a11ySpeakGuideBtn');
+        if (guideBtn) {
+          guideBtn.classList.remove('active');
+          guideBtn.innerHTML = '<span class="material-icons" style="font-size:17px;">record_voice_over</span><span>Panduan</span>';
+        }
+      } else {
+        syncTtsButtonsUI(false, '');
+      }
+    }
+
+    function normalizeTextForIndonesianTts(rawText) {
+      return String(rawText || '')
+        .replace(/•/g, ', ')
+        .replace(/Kap\.\s*/gi, 'Kapanewon ')
+        .replace(/Kal\.\s*/gi, 'Kalurahan ')
+        .replace(/Kab\.\s*/gi, 'Kabupaten ')
+        .replace(/BPBD/g, 'B P B D')
+        .replace(/PUSDALOPS-PB/gi, 'Pusdalops P B')
+        .replace(/PUSDALOPS/gi, 'Pusdalops')
+        .replace(/GPS/g, 'G P S')
+        .replace(/KK/g, 'kepala keluarga')
+        .replace(/WA/g, 'WhatsApp')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function splitTextToTtsChunks(text, maxLen) {
+      var limit = maxLen || 150;
+      var clean = normalizeTextForIndonesianTts(text);
+      if (!clean) return [];
+      var sentences = clean.replace(/([.!?])\s+/g, '$1|__SPLIT__|').split('|__SPLIT__|');
+      var chunks = [];
+
+      var pushPieces = function(segment) {
+        var s = String(segment || '').trim();
+        if (!s) return;
+        if (s.length <= limit) { chunks.push(s); return; }
+        var clauses = s.replace(/([,;:])\s+/g, '$1|__CL__|').split('|__CL__|');
+        var buf = '';
+        clauses.forEach(function(cl) {
+          if ((buf ? buf + ' ' + cl : cl).length <= limit) {
+            buf = buf ? (buf + ' ' + cl) : cl;
+          } else {
+            if (buf) { chunks.push(buf); buf = ''; }
+            if (cl.length <= limit) {
+              buf = cl;
+            } else {
+              var words = cl.split(/\s+/);
+              words.forEach(function(w) {
+                if ((buf ? buf + ' ' + w : w).length <= limit) buf = buf ? (buf + ' ' + w) : w;
+                else { if (buf) chunks.push(buf); buf = w; }
+              });
+            }
+          }
+        });
+        if (buf) chunks.push(buf);
+      };
+
+      sentences.forEach(pushPieces);
+      return chunks;
+    }
+
+    function buildTtsAudioUrl(chunk, providerIdx) {
+      var q = encodeURIComponent(chunk);
+      if (providerIdx === 1) {
+        return 'https://translate.google.com/translate_tts?ie=UTF-8&tl=id&client=tw-ob&q=' + q;
+      }
+      return 'https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=id&client=gtx&q=' + q;
+    }
+
+    function speakQueueViaAudio(chunks, startIdx, sessionId, modeKey, fullText) {
+      if (sessionId !== ttsState.sessionId) return;
+      ttsState.engine = 'audio';
+      var audio = ensureAudioElement();
+      var rate = a11yState.ttsRate || 1.0;
+
+      var handleFinalAudioError = function() {
+        if (sessionId !== ttsState.sessionId) return;
+        setTtsStatusBox('Ringkasan Teks (Audio memerlukan koneksi internet / mesin suara HP):', fullText, true);
+        stopTts(true);
+        showToast('Audio tidak dapat diputar. Pastikan volume aktif dan HP terhubung internet, atau aktifkan Google Speech Services di setelan HP.', 'warning');
+      };
+
+      var playChunk = function(idx, providerIdx, triedNativeFetch) {
+        if (sessionId !== ttsState.sessionId) return;
+        if (idx >= chunks.length) {
+          stopTts();
+          return;
+        }
+        var chunk = chunks[idx];
+        var label = '🔊 Membacakan (Audio Bahasa Indonesia • ' + (idx + 1) + '/' + chunks.length + ')';
+        setTtsStatusBox(label, chunk, true);
+
+        if (ttsState.activeBlobUrl) {
+          try { URL.revokeObjectURL(ttsState.activeBlobUrl); } catch (e) {}
+          ttsState.activeBlobUrl = '';
+        }
+
+        var url = buildTtsAudioUrl(chunk, providerIdx);
+        var handleFail = function() {
+          if (sessionId !== ttsState.sessionId) return;
+          if (providerIdx < 1) {
+            playChunk(idx, providerIdx + 1, false);
+            return;
+          }
+          // Jalur khusus APK Capacitor (CapacitorHttp bebas CORS & tanpa Referer)
+          if (!triedNativeFetch && isCapacitorNativeApp() && typeof fetch === 'function') {
+            fetch(buildTtsAudioUrl(chunk, 0), { referrerPolicy: 'no-referrer' })
+              .then(function(r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.blob();
+              })
+              .then(function(blob) {
+                if (sessionId !== ttsState.sessionId) return;
+                ttsState.activeBlobUrl = URL.createObjectURL(blob);
+                audio.muted = false;
+                audio.src = ttsState.activeBlobUrl;
+                try { audio.playbackRate = rate; } catch (e) {}
+                audio.onended = function() { playChunk(idx + 1, 0, false); };
+                audio.onerror = function() { handleFinalAudioError(); };
+                var pr = audio.play();
+                if (pr && typeof pr.catch === 'function') pr.catch(handleFinalAudioError);
+              })
+              .catch(handleFinalAudioError);
+            return;
+          }
+          handleFinalAudioError();
+        };
+
+        audio.muted = false;
+        audio.onended = function() { playChunk(idx + 1, 0, false); };
+        audio.onerror = handleFail;
+        audio.src = url;
+        try { audio.playbackRate = rate; } catch (e) {}
+        var playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(handleFail);
+        }
+      };
+
+      syncTtsButtonsUI(true, modeKey);
+      playChunk(startIdx || 0, 0, false);
+    }
+
+    function speakQueueViaNative(nativeTts, chunks, sessionId, modeKey, fullText) {
+      ttsState.engine = 'native';
+      syncTtsButtonsUI(true, modeKey);
+      var rate = a11yState.ttsRate || 1.0;
+
+      var runIdx = function(idx) {
+        if (sessionId !== ttsState.sessionId) return;
+        if (idx >= chunks.length) {
+          stopTts();
+          return;
+        }
+        var chunk = chunks[idx];
+        setTtsStatusBox('🔊 Membacakan (Suara Native HP • ' + (idx + 1) + '/' + chunks.length + ')', chunk, true);
+        Promise.resolve(nativeTts.speak({
+          text: chunk,
+          lang: 'id-ID',
+          rate: rate,
+          pitch: 1.0,
+          volume: 1.0,
+          category: 'ambient'
+        })).then(function() {
+          runIdx(idx + 1);
+        }).catch(function() {
+          if (sessionId !== ttsState.sessionId) return;
+          speakQueueViaAudio(chunks, idx, sessionId, modeKey, fullText);
+        });
+      };
+      runIdx(0);
+    }
+
+    function speakQueueViaWebSpeech(chunks, sessionId, modeKey, fullText) {
+      ttsState.engine = 'webspeech';
+      syncTtsButtonsUI(true, modeKey);
+      var voiceId = pickBestIndonesianVoice();
+      var rate = a11yState.ttsRate || 1.0;
+
+      var triggerAudioFallback = function(fromIdx) {
+        if (sessionId !== ttsState.sessionId) return;
+        clearTtsTimersAndBlob();
+        ttsState.webSpeechBroken = true;
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+        speakQueueViaAudio(chunks, fromIdx, sessionId, modeKey, fullText);
+      };
+
+      var speakIdx = function(idx) {
+        if (sessionId !== ttsState.sessionId) return;
+        if (idx >= chunks.length) {
+          stopTts();
+          return;
+        }
+        var chunk = chunks[idx];
+        setTtsStatusBox('🔊 Membacakan (Suara Bahasa Indonesia • ' + (idx + 1) + '/' + chunks.length + ')', chunk, true);
+
+        try {
+          var utter = new SpeechSynthesisUtterance(chunk);
+          utter.lang = 'id-ID';
+          utter.rate = rate;
+          utter.pitch = 1.0;
+          utter.volume = 1.0;
+          if (voiceId) utter.voice = voiceId;
+          ttsState.activeUtterance = utter;
+
+          var started = false;
+          if (ttsState.watchdogTimer) clearTimeout(ttsState.watchdogTimer);
+          ttsState.watchdogTimer = setTimeout(function() {
+            if (sessionId !== ttsState.sessionId) return;
+            if (!started && !window.speechSynthesis.speaking) {
+              triggerAudioFallback(idx);
+            }
+          }, 2000);
+
+          utter.onstart = function() {
+            if (sessionId !== ttsState.sessionId) return;
+            started = true;
+            if (ttsState.watchdogTimer) { clearTimeout(ttsState.watchdogTimer); ttsState.watchdogTimer = null; }
+          };
+          utter.onend = function() {
+            if (sessionId !== ttsState.sessionId) return;
+            if (ttsState.watchdogTimer) { clearTimeout(ttsState.watchdogTimer); ttsState.watchdogTimer = null; }
+            speakIdx(idx + 1);
+          };
+          utter.onerror = function(ev) {
+            if (sessionId !== ttsState.sessionId) return;
+            var errCode = ev && ev.error ? String(ev.error) : '';
+            if (errCode === 'canceled' || errCode === 'interrupted') return;
+            triggerAudioFallback(idx);
+          };
+
+          if (window.speechSynthesis.paused) {
+            try { window.speechSynthesis.resume(); } catch (e) {}
+          }
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          triggerAudioFallback(idx);
+        }
+      };
+
+      // Heartbeat ringan mencegah bug jeda otomatis pada Chrome Android
+      if (ttsState.keepAliveTimer) clearInterval(ttsState.keepAliveTimer);
+      ttsState.keepAliveTimer = setInterval(function() {
+        if (sessionId !== ttsState.sessionId || ttsState.engine !== 'webspeech') {
+          clearInterval(ttsState.keepAliveTimer);
+          ttsState.keepAliveTimer = null;
+          return;
+        }
+        try {
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        } catch (e) {}
+      }, 6000);
+
+      // Hindari tabrakan cancel() + speak() pada tick yang sama di Chrome Android / Safari iOS
+      var wasBusy = false;
+      try { wasBusy = !!(window.speechSynthesis.speaking || window.speechSynthesis.pending); } catch (e) {}
+      if (wasBusy) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+        setTimeout(function() { speakIdx(0); }, 80);
+      } else {
+        speakIdx(0);
+      }
+    }
+
+    function speakTextId(text, modeKey) {
+      var mode = modeKey || 'summary';
+      stopTts();
+      var sessionId = ttsState.sessionId;
+      var chunks = splitTextToTtsChunks(text, 150);
+      if (!chunks.length) return;
+      var fullNormalized = chunks.join(' ');
+
+      // Lapis 1: Native Android/iOS TTS (Capacitor TextToSpeech Plugin jika terpasang)
+      var nativeTts = getCapacitorTtsPlugin();
+      if (nativeTts) {
+        speakQueueViaNative(nativeTts, chunks, sessionId, mode, fullNormalized);
         return;
       }
-      try {
-        window.speechSynthesis.cancel();
-        var utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'id-ID';
-        utter.rate = 0.96;
-        var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        var idVoice = voices.find(function(v) { return /id[-_]?ID/i.test(v.lang || ''); });
-        if (idVoice) utter.voice = idVoice;
-        utter.onstart = function() { syncTtsButtonsUI(true); };
-        utter.onend = function() { syncTtsButtonsUI(false); };
-        utter.onerror = function() { syncTtsButtonsUI(false); };
-        syncTtsButtonsUI(true);
-        window.speechSynthesis.speak(utter);
-      } catch (e) {
-        syncTtsButtonsUI(false);
+
+      // Lapis 2: Web Speech API Mobile-Hardened (lewatkan langsung ke Lapis 3 bila Android WebView / sudah terdeteksi gagal)
+      if (hasWebSpeechApi() && !ttsState.webSpeechBroken && !isCapacitorNativeApp()) {
+        // Buka izin audio secara sinkron dalam sentuhan user agar Lapis 3 tetap lancar bila Watchdog terpanggil
+        unlockAudioOnUserGesture();
+        speakQueueViaWebSpeech(chunks, sessionId, mode, fullNormalized);
+        return;
       }
+
+      // Lapis 3: Audio HTML5 Bahasa Indonesia langsung (sinkron dalam user gesture — jalan di APK & In-App Browser WA/IG)
+      speakQueueViaAudio(chunks, 0, sessionId, mode, fullNormalized);
     }
 
     function toggleSpeakSummary() {
-      if (isTtsSpeaking) { stopTts(); return; }
+      if (ttsState.speaking && ttsState.mode === 'summary') { stopTts(); return; }
       var s = lastRenderedSummary;
       if (!s) {
-        speakTextId('Selamat datang di portal layanan darurat MRANTASI BPBD Kabupaten Bantul. Data tervalidasi sedang dimuat.');
+        speakTextId('Selamat datang di portal layanan darurat MRANTASI BPBD Kabupaten Bantul. Data tervalidasi sedang dimuat.', 'summary');
         return;
       }
       var msg =
@@ -1719,16 +2232,22 @@
         s.totKorban + ' korban luka atau jiwa, dan ' + s.totPengungsi + ' jiwa mengungsi. ' +
         (s.topJenis ? ('Jenis kejadian terbanyak adalah ' + s.topJenis + '. ') : '') +
         (s.topKap ? ('Wilayah terbanyak adalah Kapanewon ' + s.topKap + '. ') : '');
-      speakTextId(msg);
+      speakTextId(msg, 'summary');
     }
 
-    function speakPublicGuide() {
+    function toggleSpeakGuide() {
+      if (ttsState.speaking && ttsState.mode === 'guide') { stopTts(); return; }
       speakTextId(
         'Panduan layanan inklusif MRANTASI BPBD Kabupaten Bantul. ' +
         'Tekan tombol oranye Lapor Kejadian Darurat untuk melapor cepat dengan GPS tanpa login. ' +
         'Bagi teman tuli atau wicara, gunakan tombol hijau Lapor Teks WhatsApp Ramah Tuli. ' +
-        'Gunakan kolom Kode Tiket Laporan untuk memantau perkembangan penanganan laporan Anda.'
+        'Gunakan kolom Kode Tiket Laporan untuk memantau perkembangan penanganan laporan Anda.',
+        'guide'
       );
+    }
+
+    function speakPublicGuide() {
+      toggleSpeakGuide();
     }
 
     // ============================================
@@ -2153,13 +2672,9 @@
       if (!kapName || kapName === 'all') {
         var topKap = '';
         var topVal = 0;
-        var maxVal = 0;
-      Object.keys(lastKapAggMap).forEach(function(k) {
-        if (lastKapAggMap[k] > maxVal) maxVal = lastKapAggMap[k];
-      });
-
-      var legendMaxEl = document.getElementById('pubMapLegendMax');
-      if (legendMaxEl) legendMaxEl.textContent = fmtInt(maxVal);
+        Object.keys(lastKapAggMap).forEach(function(k) {
+          if (lastKapAggMap[k] > topVal) { topVal = lastKapAggMap[k]; topKap = k; }
+        });
         bar.innerHTML = topKap
           ? '<span>Tertinggi: <strong>Kap. ' + escapeHtml(topKap) + '</strong> (' + fmtInt(topVal) + ' kejadian)</span><span style="color:#64748b;">Ketuk wilayah untuk filter</span>'
           : '<span>Belum ada kejadian tervalidasi pada filter terpilih.</span>';
@@ -2186,6 +2701,9 @@
       Object.keys(lastKapAggMap).forEach(function(k) {
         if (lastKapAggMap[k] > maxVal) maxVal = lastKapAggMap[k];
       });
+
+      var legendMaxEl = document.getElementById('pubMapLegendMax');
+      if (legendMaxEl) legendMaxEl.textContent = fmtInt(maxVal);
 
       updateMapInfoBar(lastKapActiveVal);
 
